@@ -15,7 +15,7 @@
 
 * **Gateway includes (preview):** Source-aware versioned includes, site-specific configuration, and new commands to install, repair and prune them.
 
-* **Incident integrations:** More reliable ServiceNow and ServiceDesk Plus workflows, with stricter authentication, correlation and error handling.
+* **Incident integrations:** More reliable ServiceNow and ServiceDesk Plus workflows, with stricter authentication, correlation and error handling, and a migration path from `servicenow2` to `ims-gateway` and `geneos incident`.
 
 * **Background processes:** `servicenow2 proxy`, `ims-gateway` and `gdna` gain working lifecycle commands and checked startup.
 
@@ -33,6 +33,8 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **Background services:** `servicenow2 proxy`, `ims-gateway` and `gdna` support `stop`, `restart`, `reload` and `status`, with locked PID files, startup checks and configuration reloads that preserve work in progress.
 
+* **Migrating from `servicenow2`:** New `ims-gateway migrate proxy` and `ims-gateway migrate client` commands translate `servicenow2` proxy and client configuration files to `ims-gateway.yaml` and the `ims.yaml` used by `geneos incident`, keeping comments and correlation IDs, and list anything to check by hand. `geneos incident raise` gains `--field field=value`, replacing the `field=value` arguments of `servicenow2 client`, and honours `--quiet`.
+
 * **Release documentation:** Versioned highlights and update notes are included in Markdown and PDF.
 
 ## Version v1.31.0 Changes
@@ -43,7 +45,7 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **Profiles and TLS:** Reapplying a profile now follows its saved TLS settings. Custom ports are preserved, and standard ports change only when appropriate and available.
 
-* **Incident integrations:** Require authentication tokens and incident correlation IDs, report upstream failures consistently, and fail clients when an incident was not accepted. Request values are treated as literal data.
+* **Incident integrations:** Require authentication tokens and incident correlation IDs, report upstream failures consistently, and fail clients when an incident was not accepted. The proxy and gateway use the field values and queries they receive as they are, without expanding them; clients still expand their own configuration. The IMS Gateway always sends `__snow_` prefixed fields to ServiceNow without the prefix, not only when there is a transformation for the state of the incident, and the example `ims.yaml` sets ServiceNow impact and urgency with `__snow_impact` and `__snow_urgency`.
 
 * **GDNA and reporting:** Stricter configuration and report error handling, corrected filtering and source identification, and consistent log settings. Email reports are withheld if an included report fails.
 
@@ -60,6 +62,8 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 * **Credentials and request safety:** Prevent unintended expansion of request data, unsafe query construction, credential exposure through redirects or logs, and secret values reaching audit logs. Tighten certificate, SMTP and webhook handling.
 
 * **GDNA:** Roll back partially fetched source data, correct licence and coverage reports, and keep scheduled processing running after a failed run.
+
+* **Incident integrations:** The IMS Gateway no longer sends its own `__snow_cmdb_ci_default`, `__snow_cmdb_search`, `__snow_cmdb_table` and `__snow_table` fields to ServiceNow, without the prefix, when a transformation applies, and reports an invalid transformation pattern as a `500` configuration error, as the `servicenow2` proxy does. ServiceDesk Plus requests now behave as ServiceNow ones: a new request returns `201`, and `__incident_update_only` with no existing request is `Ignored` instead of failing. The example `ims.yaml` read its TLS chain from a setting the client does not use, and the `servicenow2` client example set `_row` from the wrong environment variable.
 
 * **Output and alerting:** Restore readable setup output in `geneos show`, valid multi-value JSON, and working `libalert` entry points and Teams delivery.
 

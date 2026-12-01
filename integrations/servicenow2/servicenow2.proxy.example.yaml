@@ -8,9 +8,10 @@
 #
 
 server:
-  # answer requests on a concatenation of `proxy.listen`, `proxy.path`
-  # and table name, where the table is looked up against the "tables"
-  # section below
+  # answer requests on `server.listen` and the path `server.path`
+  # followed by the table name, where the table is looked up in
+  # `servicenow.tables` below. The clients' `proxy.url` is the address
+  # and path
   listen: localhost:3000
   path: /snow/api/v2
 
@@ -81,7 +82,9 @@ servicenow:
       #
       # In addition to referring to other configuration values in the
       # proxy configuration file as `${config:servicenow.parameter}`,
-      # other dynamically set parameters available are:
+      # the values from the request available are below. They are
+      # inserted exactly as received, except that `^` is escaped so a
+      # value cannot add conditions:
       #
       #   * ${cmdb_ci}
       #   * ${correlation_id}

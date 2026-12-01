@@ -4,16 +4,25 @@
 
 The Geneos ServiceNow integration (Version 2) connects your Gateways to ServiceNow to raise and manage incidents. The integration understands the environment set-up by Gateway Actions and Alert/Effects, transforming them into ServiceNow field values.
 
-The integration is divided into two commands; A _client_, executed by Gateways, and a background _router_. The proxy acts both as a proxy and an additional layer of configuration driven data transformation. There is also a _query_ command to fetch incidents assigned to a specific user.
+The integration is divided into two commands, each with its own configuration file:
 
-The _client_ command uses environment variables and command line flags, while the _router_ then accepts the resulting key/value pairs from clients and creates and sends a ServiceNow table data set. The _client_ command has no direct link to the ServiceNow instance.
+* The _client_ (`servicenow2 client`), run by Geneos Gateways, reads `servicenow2.client.yaml`. It turns the environment variables set by Gateway Actions and Effects into incident fields, using its configuration, and sends them to the proxy. It has no direct link to the ServiceNow instance.
+
+* The _proxy_ (`servicenow2 proxy`), a background process, reads `servicenow2.proxy.yaml`. It accepts the fields from clients, applies its own configuration to them, and creates or updates the incident in ServiceNow. It is the only part that connects to ServiceNow.
+
+There is also a _query_ command, which uses the client configuration, to fetch incidents through the proxy.
+
+Both configuration files support `${...}` expansion, but each program only expands its own file. The client expands its configuration when building the fields, for example `${_ROWNAME}`. The proxy expands its configuration, such as the `search` and `response` templates, but uses the field values it receives from clients exactly as they are.
 
 >[!NOTE]
 >Previous versions of this integration also required a wrapper script to perform the initial mapping of Gateway Action/Effect environment variables, but these functions have now all been incorporated into the client command. This version also uses two distinct configuration files for client and proxy.
 
+>[!NOTE]
+>This integration is replaced by the `ims-gateway` and the `geneos incident` commands, which support ServiceNow and ServiceDesk Plus. Use `ims-gateway migrate proxy` and `ims-gateway migrate client` to translate your configuration files. See the [IMS Gateway](../../tools/ims-gateway/README.md) documentation.
+
 ## Getting Started
 
-The ServiceNow integration is delivered as a single binary. A command argument is used to select _client_, _router_ or _query_ modes. You will need to install the binary (**`servicenow2`**) in a suitable directory so that it can be executed by Geneos Gateways as a client and, if the same host is used to connect to your ServiceNow instance, run as a proxy.
+The ServiceNow integration is delivered as a single binary. A command argument is used to select _client_, _proxy_ or _query_ modes. You will need to install the binary (**`servicenow2`**) in a suitable directory so that it can be executed by Geneos Gateways as a client and, if the same host is used to connect to your ServiceNow instance, run as a proxy.
 
 If your ServiceNow instance can only be contacted from a specific network endpoint then you must also install the binary there and ensure you select a listening port that the Geneos Gateway's ServiceNow _client_ process can connect to.
 
@@ -26,7 +35,9 @@ Copy the **`servicenow2`** binary to a suitable directory. If you are not sure w
 Create a proxy configuration file using the example one provided with the binary. This configuration file should go in one of three locations that are checked on start-up (in the order given, first one found is used):
 
 * `./servicenow2.proxy.yaml`
+
 * `${HOME}/.config/geneos/servicenow2.proxy.yaml`
+
 * `/etc/geneos/servicenow2.proxy.yaml`
 
 In most cases you will select the first option (the current working directory) for a Gateway if there is a different configuration for each Gateway, or the second for the user running the Geneos Gateways on the server. You may need to create the user config directory with `mkdir -p ${HOME}/.config/geneos` first. So, for example:
@@ -46,7 +57,7 @@ servicenow2 proxy
 
 If the directory you installed the binary is not in your executable path (such as if you had just created the `${HOME}/bin` directory and not logged out and in again) then use the full path to the binary.
 
-In another terminal session test the proxy by issuing a `curl` command to query existing incidents. To do this you will need the plaintext value of the proxy's authentication token (in the `proxy.authentication.token` configuration field). Then run:
+In another terminal session test the proxy by issuing a `curl` command to query existing incidents. To do this you will need the plaintext value of the proxy's authentication token (`server.authentication.token` in the proxy configuration, which is the same as `proxy.authentication.token` in the client configuration). Then run:
 
 ```bash
 curl -H 'Authorization: Bearer EXAMPLE' http://localhost:3000/snow/api/v2/incident
@@ -55,11 +66,7 @@ curl -H 'Authorization: Bearer EXAMPLE' http://localhost:3000/snow/api/v2/incide
 >[!NOTE]
 > If you have changed the listening address or port or the API endpoint path then you must, of course, adjust the URL above to match.
 
-Where `EXAMPLE` should be replaced by your token, in plaintext. You should see output in JSON format with all the configured user's incidents. If you see an empty list (`[]`) then that may be OK. On the proxy side you should see a corresponding log entry, like this:
-
-```log
-2025-05-07T15:52:47+01:00  HTTP/1.1 200 0/5524 1.794s 127.0.0.1 GET /snow/api/v2/incident ""
-```
+Where `EXAMPLE` should be replaced by your token, in plaintext. You should see output in JSON format with the incidents found by the proxy's default query, which is `name=` followed by the proxy's ServiceNow `username`. A result with no incidents may be OK. The proxy logs a `request completed` entry for the request.
 
 Any other results means you need to review the configuration, the ServiceNow user details and the connectivity to your ServiceNow instance.
 
@@ -78,8 +85,11 @@ While it runs, the proxy holds a PID file, and a second proxy cannot be started 
 Use these sub-commands to control a proxy running in the background. Give them the same `--conf` or `--pidfile` options if you started the proxy with them, or if it uses a configuration file that is not in the default locations:
 
 * `servicenow2 proxy status` - show whether the proxy is running. The exit code is zero only if it is.
+
 * `servicenow2 proxy stop` - stop the proxy. It stops accepting requests and lets those in progress complete, for up to 15 seconds, before exiting. The command waits for this, and fails after `--timeout` unless `--force` is used, which kills the process.
+
 * `servicenow2 proxy restart` - stop the proxy, as above, and start it again with the same arguments. Use this to run a new version of the program after an upgrade.
+
 * `servicenow2 proxy reload` - make the proxy read its configuration again, without stopping.
 
 `reload` checks the configuration first, and only tells the proxy to reload if it is valid, so a mistake in the file is reported straight away. The proxy checks it again, and if it fails the proxy carries on with the configuration it has and logs the error. A reload changes everything in the configuration that the proxy uses to handle requests, such as the authentication token, the ServiceNow connection details and the tables, and a changed TLS certificate and key. If the listening address is changed then the proxy listens on the new address before it stops listening on the old one. Requests that are in progress complete using the configuration that they started with, and all new requests use the new one. Changes to the logging, and turning TLS on or off, need a `restart`. You can also reload by sending the proxy process the `SIGUSR1` signal. Reload is not available on Windows.
@@ -91,10 +101,12 @@ Now that the proxy is running you can build the client configuration file and th
 Just like for the proxy functionality, the client looks for a configuration file in this order:
 
 * `./servicenow2.client.yaml`
+
 * `${HOME}/.config/geneos/servicenow2.client.yaml`
+
 * `/etc/geneos/servicenow2.client.yaml`
   
-If you want to use a different location or filename you can use the `--config /path` option on the command line. For typical use with a Gateway you can put the configuration file in the Gateway working directory (the first in the list above).
+If you want to use a different location or filename you can use the `--conf /path` (or `-c`) option on the command line. For typical use with a Gateway you can put the configuration file in the Gateway working directory (the first in the list above).
 
 For the initial implementation you should start with the example configuration file packages with the binary and edit it as suggested by the comments.
 
@@ -125,8 +137,8 @@ sequenceDiagram
     G ->> C: Action/Effect Data<br/>(Environment Variables)
     C ->> R: Incident field updates
 
-    R ->> S: user and cmdb_ci Lookup
-    S ->> R: user sys_id and cmbd_ci sys_id returned,<br/> or use configured default
+    R ->> S: cmdb_ci Lookup<br/>(if _cmdb_search is set)
+    S ->> R: cmdb_ci sys_id returned,<br/> or use _cmdb_ci_default
 
     R ->> S: Lookup incident<br/>(using cmdb_ci and correlation_id)
     S ->> R: Incident sys_id<br/>(or none)
@@ -143,17 +155,24 @@ sequenceDiagram
 
 ### Query Command
 
-There is also a `query` command that will fetch the incidents for the given user. If no user is specified on the command line then the user the proxy uses to connect to the ServiceNow instance will be used. The table to query, which defaults to `incident`, can also be set on the command line. Finally, the output format can be in JSON or a CSV table, suitable for Geneos Toolkit samplers.
+There is also a `query` command that fetches incidents through the proxy. The output format can be JSON or a CSV table, suitable for Geneos Toolkit samplers.
 
-The `query` command uses the `servicenow2.client.yaml` configuration file for proxy connection information. The fields that are returned, and the query sent to ServiceNow, are both defined in the proxy configuration and cannot be controlled by the `query` command.
+The `query` command uses the `servicenow2.client.yaml` configuration file for the proxy connection details. What is fetched is decided on both sides:
+
+* The client sends the ServiceNow encoded query, from `--query` (`-q`) or `proxy.default-query` in the client configuration, and the table, from `--table` (`-t`), which defaults to `incident`.
+
+* The proxy decides which fields are returned, from `query.fields` for the table in the proxy configuration, and only answers for tables with `query.enabled` set. If the client sends no query, the proxy uses `name=` followed by its ServiceNow `username`.
 
 ### Exit Codes And Errors
 
 The `client` and `query` commands only exit with a zero exit code if a proxy answered and reported success: the incident was created, updated or deliberately ignored (`_update_only`), or the query returned results. In all other cases an error is written to standard error and the exit code is non-zero. This includes:
 
 * the client configuration file cannot be read or has no `proxy.url`
+
 * no proxy can be reached, or the proxy rejects the request (for example, an invalid token)
+
 * the proxy reports that ServiceNow failed the request, even if the HTTP status is successful
+
 * the response is not one the proxy would send, for example from a web server or captive portal in the way
 
 The one exception is the `exit` client action, which exits with the code given, without sending a request, when its conditions match.
@@ -164,7 +183,7 @@ The proxy logs every request, including rejected ones, at `info` for successful 
 
 ## Client Configuration
 
-The client configuration file controls the transformation of Geneos Action/Effect environment variables to ServiceNow files in the form of name/value pairs. The file is in YAML format but supports Cordial's "expandable" format for almost all values (right of the `:`). See below for more information.
+The client configuration file, `servicenow2.client.yaml`, controls the transformation of Geneos Action/Effect environment variables to ServiceNow fields in the form of name/value pairs. The file is in YAML format and the client expands almost all values (right of the `:`) using Cordial's "expandable" format. See [Value Expansion](#value-expansion) below.
 
 The configuration file is evaluated for each execution, so changes to the file will take effect on the next run.
 
@@ -182,31 +201,36 @@ This processing is done in two _sections_, `defaults` and a selected _profile_, 
 Each _action group_ supports the following actions (more details [below](#actions-groups)):
 
 * `if` - Continue processing this group if the value(s) evaluate to `true`. The default is to act as if `if: true` is used.
+
 * `set` - A list of key/value pairs. Evaluates the right side and sets the named field, overwriting any previous value
+
 * `unset` - Removes the field from the currently defined set
+
 * `subgroup` - Starts a new, lower level, group which is then processed in order and recursively
+
 * `break` - Stop further processing of the **_containing_** group
+
 * `exit` - Stop further processing and exit the program immediately with the given exit code
 
 The order that action are defined in a group is not important as they are always processed in the order above.
 
 ### ServiceNow Fields
 
-All the fields built on the client-side are passed to the proxy process, which will perform further processing. Those stages are described further below, but it is worth noting the following behaviour; All fields that start with an underscore (`_`) are internal to the integration and are discarded by the proxy after processing and are used to pass values that control that processing. For example, the `_subject` field can be used as the `short_description` when creating a new incident or included in the `work_notes` when updating an existing incident (or dropped entirely). Other internal fields may be simply to pass query information, such as `_cmdb_ci_default`.
+All the fields built by the client are passed to the proxy, which processes them further using its own configuration, described in the [proxy configuration reference](#proxy-configuration-reference). All fields that start with an underscore (`_`) are internal to the integration: the proxy uses them during processing and then removes them, so they are never sent to ServiceNow. Some are used by the proxy itself, such as `_cmdb_search`. Others are only used if the proxy configuration refers to them, for example the `_subject` field is renamed to `short_description` when creating a new incident by the `rename` settings in the example proxy configuration.
 
-Internal fields with special meanings are:
+The internal fields with special meanings are below. Each says which side uses it. The values given as "Example" are those set by the example client configuration, not built-in defaults.
 
-* `_subject` - Default `Geneos Alert on ${select:_NETPROBE_HOST:Unknown} | ${select:_DATAVIEW:None} | ${_ROWNAME} | ${_COLUMN}${_HEADLINE} is ${_VALUE}`
+* `_subject` - Example `Geneos Alert on ${select:_NETPROBE_HOST:Unknown} | ${select:_DATAVIEW:None} | ${_ROWNAME} | ${_COLUMN}${_HEADLINE} is ${_VALUE}`
 
-  This field is used to populate the `short_description` field when creating new incidents and discarded otherwise.
+  Used by the proxy only where its configuration refers to it. The example proxy configuration renames it to `short_description` when creating new incidents, and removes it otherwise.
 
-* `_text` - Default is a multiline summary of the alert
+* `_text` - Example is a multiline summary of the alert
 
-  This field is used to populate the `description` field for new incidents and the `work_notes` field for incident updates.
+  Used by the proxy only where its configuration refers to it. The example proxy configuration renames it to `description` for new incidents and to `work_notes` for incident updates.
 
 * `_cmdb_ci_default` - No default
 
-  The `sys_id` value for the default configuration item if the search returns nothing. For example, defining a Managed Entity Attribute with a known `sys_id` and then using that like:
+  Used by the proxy. The `sys_id` value of the configuration item to use if there is no `_cmdb_search`, or the search finds nothing. It can also be set in the `defaults` of the table in the proxy configuration. For example, defining a Managed Entity Attribute with a known `sys_id` and then using that like:
 
   ```yaml
   defaults:
@@ -214,36 +238,37 @@ Internal fields with special meanings are:
       _cmdb_ci_default: ${SNOW_SYS_ID}
   ```
 
-* `_cmdb_search` - Default `name=${_NETPROBE_HOST}`
+* `_cmdb_search` - Example `name=${_NETPROBE_HOST}`
 
-  The Service Now formatted search string to lookup the CMDB_CI. The supported format is documented across these pages:
+  Used by the proxy, if the client does not set `cmdb_ci` itself. The ServiceNow encoded query that the proxy uses to look up the `sys_id` of the configuration item. The supported format is documented across these pages:
 
   * <https://www.servicenow.com/docs/bundle/xanadu-platform-user-interface/page/use/using-lists/concept/c_EncodedQueryStrings.html>
+
   * <https://www.servicenow.com/docs/bundle/xanadu-platform-user-interface/page/use/common-ui-elements/reference/r_OpAvailableFiltersQueries.html>
 
-* `_cmdb_table` - Default `cmdb_ci`. It must be the name of a table, which is letters, digits and underscores, and not a path, otherwise the request is rejected.
+* `_cmdb_table` - Default `cmdb_ci`
 
-  The name of the table to search for the configuration item using `_cmdb_search` above.
+  Used by the proxy. The name of the table to search for the configuration item using `_cmdb_search` above. It must be the name of a table, which is letters, digits and underscores, and not a path, otherwise the proxy rejects the request.
 
 * `_table` - Default `incident`
 
-  The name of the incident table to use. This can be overridden by the command line `--table/-t` flags.
+  Used by the client, to choose the proxy endpoint, and so the table in the proxy configuration, that the fields are sent to. This can be overridden by the command line `--table/-t` flags.
 
 * `_profile` - Default `default`
 
-  The name of the Action Group profile to use. This can be overridden by the command line `--profile/-p` flags.
+  Used by the client. The name of the Action Group profile to use. This can be overridden by the command line `--profile/-p` flags.
 
-* `_correlation_id` - Default `${_GATEWAY}${_NETPROBE_HOST}${_MANAGED_ENTITY}${_SAMPLER}${_DATAVIEW}${select:_ROWNAME+$_COLUMN:_HEADLINE:}`
+* `_correlation_id` - Example `${_GATEWAY}${_NETPROBE_HOST}${_MANAGED_ENTITY}${_SAMPLER}${_DATAVIEW}${select:_ROWNAME+$_COLUMN:_HEADLINE:}`
 
-  This is the textual correlation string used to generate the real `correlation_id` field that is used to search for an existing incident. The `correlation_id` field is formed from the SHA1 checksum/hash of the given string. If a `correlation_id` field is defined then this internal field is not used.
+  Used by the client. This is the text used to make the `correlation_id` field, which the proxy uses to search for an existing incident. The client sets `correlation_id` to the SHA1 hash of this text and does not send `_correlation_id` to the proxy. If a `correlation_id` field is set then this internal field is not used.
 
 * `_update_only` - Default `false`
 
-  If set to true, then incidents are only updated if they already exist. This can be useful where your monitoring should only update an existing incident, for example if a WARNING severity event is triggered that should only update an existing CRITICAL, but not raise it's own incident.
+  Used by the proxy. If set to true, then incidents are only updated if they already exist. This can be useful where your monitoring should only update an existing incident, for example if a WARNING severity event is triggered that should only update an existing CRITICAL, but not raise it's own incident.
 
 ### Value Expansion
 
-Almost all the right-hand side values in the YAML configuration file support a custom expansion syntax. Expansion is nested, so that the value of a configuration item or the result of a function that itself contains an expansion is expanded in turn (to a depth of 10), but the values taken from the incident fields and from the environment are always used exactly as they are and are never expanded. Multiple expansion functions can be given in one entry and are concatenated as if they were all one string value, e.g.:
+The client expands almost all the right-hand side values in its configuration file using the syntax below, when it builds the fields to send to the proxy. The proxy does not expand the values it receives. Expansion is nested, so that the value of a configuration item or the result of a function that itself contains an expansion is expanded in turn (to a depth of 10), but the values taken from the incident fields and from the environment are always used exactly as they are and are never expanded. Multiple expansion functions can be given in one entry and are concatenated as if they were all one string value, e.g.:
 
 ```yaml
     _subject: Geneos Alert on ${select:_NETPROBE_HOST:Unknown} | ${select:_DATAVIEW:None} | ${_ROWNAME} ${_COLUMN}
@@ -292,6 +317,7 @@ Additional custom functions:
   When `_ROWNAME` is `row`, `_COLUMN` is `data1` and `_HEADLINE` is `headline1` group:
 
   * `${select:_ROWNAME+_COLUMN:_HEADLINE:None}` becomes `rowdata1`
+
   * `${select:_ROWNAME/_COLUMN:_HEADLINE:None}` becomes `row/data1`
 
   And when `_ROWNAME` and `_COLUMN` are unset then:
@@ -300,7 +326,7 @@ Additional custom functions:
 
   Other separators are not valid and result in the field being ignored. Separators may appear before or after the environment variable names as well, but are not taken into account when checking if the values are set.
 
-* `${field:FIELD1:FIELD2:...:DEFAULT}` - returns to current value of the first ServiceNow field set. As per `select` above, DEFAULT is a string that is returned if non of the fields are set.
+* `${field:FIELD1:FIELD2:...:DEFAULT}` - returns the current value of the first of the fields, as built so far by the client, that is set. As per `select` above, DEFAULT is a string that is returned if none of the fields are set.
 
 ### Client Actions Groups
 
@@ -408,21 +434,19 @@ See `break` below as a way of exiting a list of groups based on a test.
 
   * `url`
 
-    The URL of the proxy. This is normally of the form `https://HOSTNAME:PORT/snow/api/v2` where `HOSTNAME` is likely to be `localhost` and the default port is 3000. These values are set in the proxy configuration, and if you are not responsible for configuring the proxy part of this integration then please obtain the correct value from the administrator.
+    The URL of the proxy. This is normally of the form `https://HOSTNAME:PORT/snow/api/v2` where `HOSTNAME` is likely to be `localhost` and the default port is 3000. The port and path are `server.listen` and `server.path` in the proxy configuration, and if you are not responsible for configuring the proxy part of this integration then please obtain the correct value from the administrator.
 
-  * `default-query` - Default `user=admin`
+  * `default-query` - No default
 
-    This is the default ServiceNow user name to use for the `query` command and is ignored for the `client` command.
-
-    The default value of `name=admin` is only useful for testing and should be set carefully.
+    The ServiceNow encoded query that the `query` command sends to the proxy if there is no `--query` flag. It is ignored by the `client` command. If neither is set, the proxy uses `name=` followed by its ServiceNow `username`, which is only useful for testing.
 
   * `authentication`
 
-    The `authentication` section needs to match the settings in the proxy. At this time only `token` is supported.
+    The `authentication` section needs to match `server.authentication` in the proxy configuration. At this time only `token` is supported.
 
     * `token`
 
-      A string which must match the setting on the proxy. This value can be opaqued by using a _cordial_ AES encoded expansion value, such as that generated by `geneos aes password`.
+      A string which must match `server.authentication.token` in the proxy configuration. This value can be opaqued by using a _cordial_ AES encoded expansion value, such as that generated by `geneos aes password`.
 
   * `tls`
 
@@ -449,6 +473,8 @@ See `break` below as a way of exiting a list of groups based on a test.
   Each profile is made up of a list of [Action Groups](#client-actions-groups) and is processed in order.
 
 ## Proxy Configuration Reference
+
+The proxy reads `servicenow2.proxy.yaml` from the same locations as above. The proxy expands the values in its own configuration file, using the standard functions in [Value Expansion](#value-expansion) (the client functions such as `match` and `select` are not available), but never the field values it receives from clients. Where a template, such as `search` or `response`, refers to a field, for example `${_subject}`, the value from the client is inserted exactly as it is.
 
 ### Proxy Configuration Sections
 
@@ -492,9 +518,9 @@ See `break` below as a way of exiting a list of groups based on a test.
 
     The maximum time to wait for a response from ServiceNow, defaulting to `10s`.
 
-* `tables`
+* `servicenow.tables`
 
-  Incidents can be applied to different tables, depending on the configuration. By default only the `incident` table is configured. The `tables` section can include a list of tables, each containing the keys below.
+  Incidents can be applied to different tables, depending on the configuration. The example configures only the `incident` table. The `tables` section, under `servicenow`, is a list of tables, each containing the keys below. The client chooses the table with `_table` or `--table`, and the proxy rejects a request for a table that is not listed.
 
   * `name` - No default
 
@@ -502,31 +528,31 @@ See `break` below as a way of exiting a list of groups based on a test.
 
   * `search`
 
-    `search` is the ServiceNow filter query used to lookup existing incidents
+    `search` is the ServiceNow encoded query the proxy uses to look up an existing incident. `${cmdb_ci}` and `${correlation_id}` are replaced with the values from the request, exactly as received except that `^` is escaped so a value cannot add conditions. If not set, the proxy uses `active=true^cmdb_ci=${cmdb_ci}^correlation_id=${correlation_id}^ORDERBYDESCnumber`.
 
   * `response`
 
-    This section defines the three messages returned to the caller on incident creation, update or failure. It can be used to format custom messages which include values of interest to your specific installation. Expansion values include fields by name after all other processing is complete but before internal fields are removed.
+    This section defines the three messages, `created`, `updated` and `failed`, the proxy returns to the client, which the client prints. They can include the fields, by name, after all other processing is complete but before internal fields are removed, for example `${_subject}`, and `${_number}`, `${_timestamp}` and, for `failed`, `${_error}`, which the proxy sets. Field values are inserted exactly as they are received.
 
   * `defaults`
 
-    The `defaults` section contains key/value pairs of field values that are used as defaults if they are not set by the client or by processing (see below) in the proxy.
+    The `defaults` section contains key/value pairs of field values that the proxy uses for any fields the client does not send.
 
   * `current-state`
 
-    The `current-states` section is evaluated based on the existing numeric value of the state of the incident in ServiceNow, and using `0` if no existing incident is found.
+    The proxy selects the block in `current-state` using the numeric state of the existing incident in ServiceNow, `0` if no existing incident is found, or `-1` for any state that has no block of its own. With no block for the state, the fields are sent as they are, less the internal fields.
 
     Each state-valued block can include the following (evaluated in the the order shown):
 
     * `defaults`
 
-      `defaults` sets default values for the given current state. These override the general defaults above but only take effect if the fields are not defined by the client.
+      `defaults` sets default values for the given current state. They only take effect for fields that are not already set, by the client or by the table `defaults` above.
 
     * `remove`
 
       A list of fields to remove.
 
-      Note that all internal fields, those prefixed with an underscore (`_`) are removed after the evaluation done in `current-states`.
+      Note that all internal fields, those prefixed with an underscore (`_`), are removed after the evaluation done in `current-state`, whether or not there is a block for the state.
 
     * `rename`
 
@@ -536,13 +562,17 @@ See `break` below as a way of exiting a list of groups based on a test.
 
       A list of fields that must be present in the set at the point of evaluation, or an error is returned to the caller.
 
-    * `filter`
+    * `exclude`
 
-      If defined, a list of regular expression filters that are applied to the ServiceNow fields, and fields not matching at least one of the filters is removed from the set to ServiceNow. If there is no filter list defined then no filtering is performed.
+      If defined, a list of regular expressions. Fields that match any of them are removed.
+
+    * `include` (or `filter`)
+
+      If defined, a list of regular expressions. Fields that do not match at least one of them are removed. If there is no list then no filtering is performed. The expressions are not anchored, so `state` also matches `substate`; use `^state$` to match one field only. An invalid expression makes the proxy fail the request.
 
   * `query`
 
-    The `query` section controls how the proxy handles queries to the API endpoint.
+    The `query` section controls how the proxy answers the `query` command for this table.
 
     * `enabled` - Default `false`
 
@@ -550,5 +580,5 @@ See `break` below as a way of exiting a list of groups based on a test.
 
     * `fields` - No default
 
-      A list of fields names to fetch for the query.
+      A list of fields names the proxy fetches and returns. The client cannot change these.
 

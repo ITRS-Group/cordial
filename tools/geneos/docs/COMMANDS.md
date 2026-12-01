@@ -2631,9 +2631,17 @@ geneos incident
 
 <sub>[Up: geneos incident](#geneos-incident) | [Top: geneos](#geneos)</sub>
 
-Query for a list of incidents and their details. This command is used to query the `tools/ims-gateway` program for a list of incidents and their details. The command can be used to filter the list of incidents based on various criteria such as status, priority, assignee, etc. The command can also be used to display the details of a specific incident by providing the incident ID.
+Query for a list of incidents and their details, through the IMS Gateway (`ims-gateway`).
 
-The command relies on a configuration file, normally locates in `${HOME}/.config/geneos/ims.yaml`, to provide the connection details for the `ims-gateway` program. If the configuration file is not found or is invalid then an error will be returned. You can specify an alternative configuration file using the `--config`/`-C` option.
+The command relies on a configuration file, normally `${HOME}/.config/geneos/ims.yaml`, for the connection details of the IMS Gateway. If the configuration file is not found or is invalid then an error is returned. You can give another configuration file with the `--config`/`-c` option.
+
+What is returned is decided on both sides:
+
+* For ServiceNow, this command sends an encoded query, from `--query` or `ims-gateway.snow.default-query`, and the table, from `--snow-table` or `ims-gateway.snow.default-table`, which defaults to `incident`. The IMS Gateway decides which fields are returned, from `query.fields` for the table in `ims-gateway.yaml`, and only answers for tables with `query.enabled` set.
+
+* For ServiceDesk Plus, this command sends the JSON query from `--query` or `ims-gateway.sdp.default-query`, and the IMS Gateway passes it to ServiceDesk Plus exactly as it is. If there is no query, the IMS Gateway uses `sdp.requests.get` from its own configuration. The IMS Gateway decides the columns returned, from `sdp.requests.columns`.
+
+Any `${...}` in a query is not expanded by the IMS Gateway. The output is a CSV table, suitable for Geneos Toolkit samplers, or JSON with `--format json`.
 
 ## Usage
 
@@ -2667,7 +2675,17 @@ geneos incident query [FLAGS] [flags]
 
 Raise or update an incident.
 
-Used with the environment variables Geneos sets as part of an Alert or an Action, or defined on the command line as NAME=VALUE parameters, these key/value pairs are processed using the settings in the `${HOME}/.config/geneos/ims.yaml` file to determine the content of the incident to be raised or updated.
+Used with the environment variables Geneos sets as part of an Alert or an Action, or defined on the command line as NAME=VALUE parameters, these key/value pairs are processed using the settings in the `${HOME}/.config/geneos/ims.yaml` file to build the fields of the incident. The fields are sent to the IMS Gateway (`ims-gateway`), which applies its own configuration to them and creates or updates the incident. This command does not connect to the IMS platform itself.
+
+The `${...}` references in `ims.yaml`, such as `${_ROWNAME}`, are expanded by this command. The IMS Gateway does not expand the values it receives.
+
+To set incident fields directly, use `--field field=value`, once for each field. These are applied after the configuration file and replace any value it sets. An empty value removes the field. For example, `--field __itrs_profile=infra` or `--field urgency=1`.
+
+The values given with `--field` are used exactly as they are and are not expanded, as they often contain data from the alert. To build a field from environment variables, such as `${_ROWNAME}`, use `set` in the configuration file. To pass in another value for the configuration to use, give it as a `NAME=VALUE` parameter and refer to it as `${NAME}`.
+
+The result from the IMS Gateway is written to standard output unless the `--quiet` flag is given.
+
+To use a `servicenow2.client.yaml` file from the older `servicenow2` integration, translate it with `ims-gateway migrate client`.
 
 ## Usage
 
@@ -2682,6 +2700,7 @@ geneos incident raise [FLAGS] [field=value ...] [flags]
   -i, --ims string                IMS type, e.g. snow or sdp. default taken from config file
   -p, --profile string            profile to use for field creation
   -t, --snow-table incident       ServiceNow table, typically incident
+  -F, --field field=value         set incident field, as field=value, after the configuration is applied. An empty value removes the field. Repeat as required
       --allow-root[=true|false]   allow running as root (not recommended)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4587,7 +4606,7 @@ The licence daemon settings are cleared and set again whenever the profile is ap
 
 ### Gateway Ports
 
-A TLS capable Gateway on the conventional insecure port 7039 is moved to the TLS port 7038, and a Gateway without TLS on 7038 is moved to 7039, but only if the other port is free. Any other port is never changed, and if the other port is in use then the Gateway keeps its configured port.
+A TLS capable Gateway on the conventional insecure port 7039 is moved to the TLS port 7038, and a Gateway without TLS on 7038 is moved to 7039, unless that port is in use. If it is in use, the next free port in the range for Gateways is allocated instead, and the `geneos` command reports which port was wanted and which was used. Any other port is never changed.
 
 ## Changing TLS when a Profile Is Applied Again
 
