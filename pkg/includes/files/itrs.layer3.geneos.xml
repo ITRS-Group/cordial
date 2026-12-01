@@ -2840,6 +2840,105 @@ the history catches up again.-->
 					</block>
 				</rule>
 			</ruleGroup>
+			<ruleGroup name="Data Freshness">
+				<rule name="lastUpdatedTime">
+					<!--lastUpdatedTime is when the Gateway last wrote its load statistics, as local
+time in the form "Tue Dec  1 16:58:47 2026". A value more than 2 minutes old,
+one minute for the sampler plus the time to collect the data, means the
+statistics have stopped updating, so every other Gateway load value is stale.
+
+The rule goes to warning after 15 samples and to critical after a further 45.
+
+The time is local to the monitored Gateway, so it is corrected by the
+timeOffsetFromGatewayHours variable: the number of hours, possibly fractional,
+that the monitored Gateway's local time is ahead of the local time of the
+Gateway doing the monitoring, for example 5.5 for a location 5.5 hours east or
+-5 for one 5 hours west. The offset is from the monitoring Gateway's location,
+not from UTC. It is not defined by this include, and a value that is not set
+anywhere counts as 0, which assumes both Gateways are in the same timezone. Set
+it on the managed entity that reads that Gateway's statistics, not in the
+Type's Environment, whose value would take precedence.-->
+					<targets>
+						<target>/geneos/gateway/directory/probe/managedEntity/sampler[(param(&quot;PluginName&quot;)=&quot;Gateway-gatewayLoad&quot;)]/dataview/rows/row/cell[(@column=&quot;lastUpdatedTime&quot;)]</target>
+						<target>/geneos/gateway/directory/probe/managedEntity/sampler[(param(&quot;PluginName&quot;)=&quot;Gateway-gatewayLoad&quot;)]/dataview/headlines/cell[(@name=&quot;lastUpdatedTime&quot;)]</target>
+					</targets>
+					<priority>10000</priority>
+					<block>
+						<set>
+							<var ref="updated"/>
+							<dataItem>
+								<property>@value</property>
+							</dataItem>
+						</set>
+						<if>
+							<equal>
+								<var ref="updated"/>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<gt>
+									<subtract>
+										<now/>
+										<subtract>
+											<parseDate>
+												<string>%a %b %d %H:%M:%S %Y</string>
+												<var ref="updated"/>
+											</parseDate>
+											<multiply>
+												<var ref="timeOffsetFromGatewayHours"/>
+												<integer>3600</integer>
+											</multiply>
+										</subtract>
+									</subtract>
+									<integer>120</integer>
+								</gt>
+								<if>
+									<equal>
+										<dataItem>
+											<property>state/@severity</property>
+										</dataItem>
+										<severity>warning</severity>
+									</equal>
+									<transaction>
+										<delay unit="samples">45</delay>
+										<update>
+											<property>state/@severity</property>
+											<severity>critical</severity>
+										</update>
+									</transaction>
+									<if>
+										<notEqual>
+											<dataItem>
+												<property>state/@severity</property>
+											</dataItem>
+											<severity>critical</severity>
+										</notEqual>
+										<transaction>
+											<delay unit="samples">15</delay>
+											<update>
+												<property>state/@severity</property>
+												<severity>warning</severity>
+											</update>
+										</transaction>
+									</if>
+								</if>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>ok</severity>
+									</update>
+								</transaction>
+							</if>
+						</if>
+					</block>
+				</rule>
+			</ruleGroup>
 		</ruleGroup>
 	</rules>
 	<environments>
@@ -2867,10 +2966,12 @@ Load monitoring samplers can be computationally expensive when reading the
 statistics files of very large Gateways, so be prepared to increase these
 values further.
 
-The statsFilePath and logFilePath variables are deliberately not defined here.
-Variables in a Type's environment take precedence over those set on a managed
-entity, so a default here would hide the per-entity values. Set both on each
-Gateway load managed entity.-->
+The statsFilePath, logFilePath and timeOffsetFromGatewayHours variables are
+deliberately not defined here. Variables in a Type's environment take
+precedence over those set on a managed entity, so a default here would hide the
+per-entity values. Set statsFilePath and logFilePath on each Gateway load
+managed entity; timeOffsetFromGatewayHours is optional and counts as 0 when it
+is not set.-->
 				<var name="SLOW_SAMPLE">
 					<integer>300</integer>
 				</var>

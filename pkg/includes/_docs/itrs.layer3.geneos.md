@@ -239,7 +239,22 @@ The include defines no defaults for the following variables. Set them directly o
 | `consoleLogFilePath` | `gateway.txt` | Component: console log file. |
 | `caLogFilePath` | none | Netprobe Additions: Collection Agent log file path. |
 
-The values shown are examples, not defaults supplied by the functional include. Paths are read by the Netprobe, so use full paths, or paths relative to the Netprobe working directory.
+The values shown are examples, not defaults supplied by the functional include.
+
+#### Time offset
+
+`timeOffsetFromGatewayHours` is an optional variable for the Gateway load Types. It tells the `Data Freshness` rule how far the monitored Gateway's clock is from the clock of the Gateway doing the monitoring, because the `lastUpdatedTime` it reads is local time in the monitored Gateway's timezone.
+
+The offset is relative to the location of the monitoring Gateway, not to UTC. It is the number of hours, possibly fractional, by which the monitored Gateway's local time is ahead of the monitoring Gateway's local time:
+
+| Monitored Gateway | Monitoring Gateway | `timeOffsetFromGatewayHours` |
+| --- | --- | --- |
+| London, UTC+0 | London | `0` |
+| Mumbai, UTC+5:30 | London in winter | `5.5` |
+| New York, UTC-5 | London in winter | `-5` |
+| London, UTC+0 | New York in winter | `5` |
+
+The include does not define the variable, so an entity that does not set it uses `0`, which assumes both Gateways are in the same timezone. One Managed Entity reads the statistics of one Gateway, so set the variable on that Managed Entity, either manually in the GSE or through a profile. Do not define it in an Environment attached to a Type, because a variable from the Type's Environment would take precedence over the value on the Managed Entity. The offset is fixed, so it must be changed when either location changes between summer and winter time. Paths are read by the Netprobe, so use full paths, or paths relative to the Netprobe working directory.
 
 ## Override Environments
 
@@ -310,7 +325,7 @@ stateDiagram-v2
 ```
 
 >[!NOTE]
->The delayed rules in this include are single-stage, so they stop at `warning` after the delay and do not escalate to `critical`. Their normal result is `undefined`, so they always wait the full N.
+>The delayed rules in this include are single-stage, so they stop at `warning` after the delay and do not escalate to `critical`. Their normal result is `undefined`, so they always wait the full N. The exception is the Gateway Load `Data Freshness` rule, which is two-stage: `warning` after 15 samples and `critical` after a further 45.
 
 ### Instance Rules
 
@@ -344,7 +359,7 @@ These rules are in the `Layer 3 - Geneos Instances Diagnostics` rule group and t
 
 ### Gateway Load Rules
 
-The rules in the `Layer 3 - Geneos Gateway Load` rule group do not set severities. They calculate the values of the added columns from the history of other cells.
+The `Load History Compute` and `Data Quality Compute` rules in the `Layer 3 - Geneos Gateway Load` rule group do not set severities. They calculate the values of the added columns from the history of other cells. The `Data Freshness` rule sets severities and is described after the table.
 
 | Rule group | Rules | Columns | Source cell | Result |
 | ---------- | ----- | ------- | ----------- | ------ |
@@ -356,6 +371,8 @@ The rules in the `Layer 3 - Geneos Gateway Load` rule group do not set severitie
 The `time` and `updates` rules target the named samplers of the `Layer 3 - Geneos Gateway Load` Type. The `totalTime` rules target any `Gateway-gatewayLoad` sampler with a `totalTime` column, including the XPath samplers. The periods are the `1 minute`, `5 minutes`, `1 hour` and `1 day` history periods; Data Quality `today` uses the `today` history period.
 
 The source cells are cumulative totals since the Gateway started collecting statistics, so they only increase or stay the same. Each rule takes the difference between the minimum and maximum of the source cell over the history period. If the current value differs from that maximum, the statistics have been reset and the history period is not valid. As the history period cannot be reset directly, the rule leaves the cell empty until the history catches up.
+
+The `Data Freshness` rule `lastUpdatedTime` targets the `lastUpdatedTime` cell of every `Gateway-gatewayLoad` sampler, in both rows and headlines. The value is the local time at which the Gateway last updated its load statistics, in the form `Tue Dec  1 16:58:47 2026`. If it is more than 2 minutes old, one minute for the sampler plus the time to collect the data, the statistics have stopped updating and every other load value is stale. The rule becomes `warning` after 15 samples and `critical` after a further 45; an empty value is `undefined`, and a current value is `ok`. The value is local to the monitored Gateway, so it is corrected by the optional `timeOffsetFromGatewayHours` variable before the comparison. See [Time offset](#time-offset).
 
 ## Commands
 
