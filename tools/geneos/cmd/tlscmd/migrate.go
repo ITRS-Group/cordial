@@ -43,6 +43,7 @@ func init() {
 	migrateCmd.Flags().BoolVarP(&migrateCmdCheck, "check", "c", false, "check if instance is already migrated")
 
 	tlsCmd.AddCommand(migrateCmd)
+	cmd.AddProtectedFlag(migrateCmd)
 	cmd.AddDryRunFlag(migrateCmd)
 }
 
@@ -114,6 +115,10 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 
 	if migrateCmdCheck {
 		resp.Completed = append(resp.Completed, "not migrated ❌")
+		return
+	}
+
+	if resp.Err = instance.CheckProtected(i, cmd.AllowProtected); resp.Err != nil {
 		return
 	}
 

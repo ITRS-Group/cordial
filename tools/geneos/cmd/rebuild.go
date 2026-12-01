@@ -36,6 +36,7 @@ var rebuildCmdForce, rebuildCmdReload bool
 
 func init() {
 	Cmd.AddCommand(rebuildCmd)
+	AddProtectedFlag(rebuildCmd)
 	AddDryRunFlag(rebuildCmd)
 
 	rebuildCmd.Flags().BoolVarP(&rebuildCmdForce, "force", "F", false, "Force rebuild")
@@ -83,6 +84,9 @@ func writeWithRebuild(i geneos.Instance, rebuild, force bool) *responses.General
 
 func rebuildInstance(i geneos.Instance, force, reload bool) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
+	if resp.Err = instance.CheckProtected(i, AllowProtected); resp.Err != nil {
+		return
+	}
 	if config.Get[string](i.Config(), config.Join("config", "rebuild")) == "never" {
 		return
 	}

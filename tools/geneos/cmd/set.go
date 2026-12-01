@@ -48,6 +48,7 @@ var setCmdDescription string
 
 func init() {
 	Cmd.AddCommand(setCmd)
+	AddProtectedFlag(setCmd)
 	AddDryRunFlag(setCmd)
 
 	setCmd.Flags().VarP(&setCmdKeyfile, "keyfile", "k", "keyfile to use for encoding secrets\ndefault is instance configured keyfile,\nor user keyfile if not used by the instance type")
@@ -130,6 +131,13 @@ geneos set netprobe cloudapps1 -e SOME_CLIENT_ID=abcde -E SOME_CLIENT_SECRET
 			}
 		}
 
+		// anything that is not an instance name must be a setting, so
+		// that a mistyped name is not applied to every instance
+		for _, p := range params {
+			if !config.ValidSetting(p) {
+				return fmt.Errorf("%q is neither an instance name nor a KEY=VALUE setting", p)
+			}
+		}
 		setCmdValues.Params = params
 		return instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, setValues, setCmdValues, instance.ProfileOnly).Report(os.Stdout)
 	},
@@ -137,6 +145,9 @@ geneos set netprobe cloudapps1 -e SOME_CLIENT_ID=abcde -E SOME_CLIENT_SECRET
 
 func setValues(i geneos.Instance, args ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
+	if resp.Err = instance.CheckProtected(i, AllowProtected); resp.Err != nil {
+		return
+	}
 
 	cf := i.Config()
 	keyfile := setCmdKeyfile

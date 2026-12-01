@@ -41,6 +41,7 @@ var newCmdShared, newCmdSaveUser, newCmdOverwriteKeyfile, newCmdUpdate bool
 
 func init() {
 	aesCmd.AddCommand(newCmd)
+	cmd.AddProtectedFlag(newCmd)
 
 	newCmd.Flags().VarP(&newCmdKeyfile, "keyfile", "k", "Path to key file, defaults to STDOUT")
 	newCmd.Flags().BoolVar(&newCmdSaveUser, "user", false, `Write to user key file (typically "${HOME}/.config/geneos/keyfile.aes")`)
@@ -70,9 +71,11 @@ geneos aes new -S gateway
 `,
 	SilenceUsage: true,
 	Annotations: map[string]string{
-		cmd.CmdGlobal:        "true",
-		cmd.CmdRequireHome:   "true",
-		cmd.CmdWildcardNames: "true",
+		cmd.CmdGlobal:                "true",
+		cmd.CmdRequireHome:           "true",
+		cmd.CmdWildcardNames:         "true",
+		cmd.CmdAllInstancesMustMatch: "true",
+		cmd.CmdNonInstanceArgsError:  "true",
 	},
 	RunE: func(command *cobra.Command, _ []string) (err error) {
 		// create new key values, may be overwritten later
@@ -134,6 +137,9 @@ geneos aes new -S gateway
 
 func aesNewSetInstance(i geneos.Instance, params ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
+	if resp.Err = instance.CheckProtected(i, cmd.AllowProtected); resp.Err != nil {
+		return
+	}
 	if len(params) == 0 {
 		resp.Err = geneos.ErrInvalidArgs
 		return
@@ -157,6 +163,9 @@ func aesNewSetInstance(i geneos.Instance, params ...any) (resp *responses.Genera
 
 func aesNewSetInstanceShared(i geneos.Instance, params ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
+	if resp.Err = instance.CheckProtected(i, cmd.AllowProtected); resp.Err != nil {
+		return
+	}
 
 	if len(params) == 0 {
 		resp.Err = geneos.ErrInvalidArgs

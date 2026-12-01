@@ -34,6 +34,7 @@ var deleteCmdStop, deleteCmdForce bool
 
 func init() {
 	Cmd.AddCommand(deleteCmd)
+	AddProtectedFlag(deleteCmd)
 	AddDryRunFlag(deleteCmd)
 
 	deleteCmd.Flags().BoolVarP(&deleteCmdStop, "stop", "S", false, "Stop instances first")
@@ -71,7 +72,7 @@ var deleteCmd = &cobra.Command{
 func deleteInstance(i geneos.Instance, _ ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
 
-	if instance.IsProtected(i) && !deleteCmdForce {
+	if instance.IsProtected(i) && !deleteCmdForce && !AllowProtected {
 		resp.Err = geneos.ErrProtected
 		return
 	}

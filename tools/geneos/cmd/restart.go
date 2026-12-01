@@ -38,6 +38,7 @@ var restartCmdPort uint16
 
 func init() {
 	Cmd.AddCommand(restartCmd)
+	AddProtectedFlag(restartCmd)
 	AddDryRunFlag(restartCmd)
 
 	restartCmd.Flags().BoolVarP(&restartCmdAll, "all", "a", false, "Start all matching instances, not just those already running")
@@ -123,7 +124,7 @@ func restartInstance(i geneos.Instance) error {
 	if instance.IsRunning(i) {
 		oldPid, _ = instance.GetPID(i)
 	}
-	err := instance.Stop(i, instance.WithStopForce(restartCmdForce), instance.WithStopKill(restartCmdKill), instance.WithoutStopAudit())
+	err := instance.Stop(i, instance.WithStopForce(restartCmdForce || AllowProtected), instance.WithStopKill(restartCmdKill), instance.WithoutStopAudit())
 	if err == nil || restartCmdAll {
 		err = instance.Start(i,
 			instance.StartingExtras(restartCmdExtras),

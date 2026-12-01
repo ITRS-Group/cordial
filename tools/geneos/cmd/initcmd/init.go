@@ -206,8 +206,9 @@ geneos init
 				"To retain the existing trust chain, run `geneos tls export` on the original or\n" +
 				"central server, then provide the exported bundle with `--signing-bundle` (use `-`\n" +
 				"to paste a PEM bundle on stdin).\n\n" +
-				"Alternatively, import the bundle after restore with `geneos tls import`, then use\n" +
-				"`geneos tls renew` on this server to replace the restored instance certificates.\n\n" +
+				"Alternatively, import the bundle after restore with `geneos tls import --force`,\n" +
+				"replacing the local signing chain created now, then use `geneos tls renew --force`\n" +
+				"on this server to replace the restored instance certificates.\n\n" +
 				"If the signing bundle is unavailable, use `geneos tls create` on the central/original\n" +
 				"server to create replacement instance bundles, then import each one on this server."
 			cmd.WriteWarningMarkdown(os.Stderr, msg)

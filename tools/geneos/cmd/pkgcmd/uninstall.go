@@ -42,6 +42,7 @@ var uninstallCmdAll, uninstallCmdForce, uninstallCmdKeep, uninstallCmdUpdate boo
 
 func init() {
 	packageCmd.AddCommand(uninstallCmd)
+	cmd.AddProtectedFlag(uninstallCmd)
 
 	uninstallCmd.Flags().StringVarP(&uninstallCmdBase, "base", "b", "", "Remove the base link `BASE` for matching TYPEs if no instances reference it.\nThis overrides other options below.")
 
@@ -183,7 +184,7 @@ geneos uninstall --version 7.4.2
 					// if we are updating and the instance is protected
 					// then only update if forced
 					if instance.IsProtected(i) {
-						if !uninstallCmdForce {
+						if !uninstallCmdForce && !cmd.AllowProtected {
 							fmt.Printf("%s is marked protected and uses version %s, skipping\n", i, version)
 							removeReleases = slices.DeleteFunc(removeReleases, func(r *geneos.ReleaseDetails) bool { return version == r.Version })
 							continue

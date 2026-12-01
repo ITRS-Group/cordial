@@ -29,5 +29,5 @@ import (
 // instance.Do and the related functions, or that check
 // instance.DryRun before doing so.
 func AddDryRunFlag(c *cobra.Command) {
-	c.Flags().BoolVarP(&instance.DryRun, "dry-run", "n", false, "List the instances that would be acted on, without changing them")
+	c.Flags().BoolVarP(&instance.DryRun, "dry-run", "n", false, "List the instances selected, without acting on them.\nPer-instance checks, such as protection or expiry, are not applied")
 }

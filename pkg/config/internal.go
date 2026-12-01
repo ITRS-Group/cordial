@@ -609,6 +609,12 @@ func (c *Config) setEnvPrefix(prefix string) {
 // captures the key, separator and value in three groups.
 var itemRE = regexp.MustCompile(`^([\w\.\:-]+)(\+=|\+|=)(.*)`)
 
+// ValidSetting returns true if item is a setting in a form accepted by
+// SetKeyValues, `key=value`, `key+=value` or `key+value`.
+func ValidSetting(item string) bool {
+	return itemRE.MatchString(item)
+}
+
 // setKeyValuePairs takes a list of `key=value` pairs as strings and
 // applies them to the config object. Any item that is not of the form
 // `key=value`, `key+=value` or `key+value` causes an error to be

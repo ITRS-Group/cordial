@@ -37,6 +37,7 @@ var setCmdShared, setCmdNoRoll bool
 
 func init() {
 	aesCmd.AddCommand(setCmd)
+	cmd.AddProtectedFlag(setCmd)
 
 	setCmd.Flags().StringVarP(&setCmdKeyfile, "keyfile", "k", "", "Key file to use. `PATH|URL|-`\nPath to a local file, a URL or a dash for STDIN.\nThe default, unless --crc is given, is to read from STDIN.")
 	setCmd.Flags().StringVarP(&setCmdCRC, "crc", "c", "", "`CRC` of an existing shared keyfile to use")
@@ -107,6 +108,9 @@ var setCmd = &cobra.Command{
 
 func aesSetAESInstance(i geneos.Instance, params ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
+	if resp.Err = instance.CheckProtected(i, cmd.AllowProtected); resp.Err != nil {
+		return
+	}
 
 	if len(params) == 0 {
 		resp.Err = geneos.ErrInvalidArgs
@@ -148,6 +152,9 @@ func aesSetAESInstance(i geneos.Instance, params ...any) (resp *responses.Genera
 
 func aesSetSharedAESInstance(i geneos.Instance, params ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
+	if resp.Err = instance.CheckProtected(i, cmd.AllowProtected); resp.Err != nil {
+		return
+	}
 
 	if len(params) == 0 {
 		resp.Err = geneos.ErrInvalidArgs

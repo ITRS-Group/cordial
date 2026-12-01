@@ -34,6 +34,7 @@ var stopCmdPort uint16
 
 func init() {
 	Cmd.AddCommand(stopCmd)
+	AddProtectedFlag(stopCmd)
 	AddDryRunFlag(stopCmd)
 
 	stopCmd.Flags().Uint16VarP(&stopCmdPort, "port", "p", 0, "Stop instance matching port (overrides TYPE and NAME)")
@@ -77,7 +78,7 @@ var stopCmd = &cobra.Command{
 			return instance.DoInstances(cmd.CommandPath(), instances,
 				func(i geneos.Instance, a ...any) (resp *responses.General) {
 					resp = responses.New[responses.General](i)
-					resp.Err = instance.Stop(i, instance.WithStopForce(stopCmdForce), instance.WithStopKill(stopCmdKill))
+					resp.Err = instance.Stop(i, instance.WithStopForce(stopCmdForce || AllowProtected), instance.WithStopKill(stopCmdKill))
 					resp.Audited = true
 					return
 				},
@@ -93,7 +94,7 @@ var stopCmd = &cobra.Command{
 		}
 		return instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, func(i geneos.Instance, a ...any) (resp *responses.General) {
 			resp = responses.New[responses.General](i)
-			resp.Err = instance.Stop(i, instance.WithStopForce(stopCmdForce), instance.WithStopKill(stopCmdKill))
+			resp.Err = instance.Stop(i, instance.WithStopForce(stopCmdForce || AllowProtected), instance.WithStopKill(stopCmdKill))
 			resp.Audited = true
 			return
 		}).Report(os.Stdout,

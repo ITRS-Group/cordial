@@ -30,9 +30,9 @@ import (
 // Clean removes all the files and directories listed in the component
 // type of the instance i for removal. First all entries in the
 // CleanList are removed and then, if full is true, the instance is
-// stopped and the entries in FullClean are removed. Any instances
-// stopped are started up, but any that were already stopped will be
-// left stopped.
+// stopped and the entries in FullClean are removed. Instances that
+// were stopped are only started again if the RestartClean option is
+// true.
 func Clean(i geneos.Instance, options ...CleanOption) (err error) {
 	var stopped bool
 
@@ -68,8 +68,8 @@ func Clean(i geneos.Instance, options ...CleanOption) (err error) {
 		stopped = true
 	}
 
-	// an instance that was running is always restarted, even if some
-	// paths could not be removed
+	// an instance that was running is restarted if asked, even if
+	// some paths could not be removed
 	if len(cleanlist) > 0 {
 		err = RemovePaths(i, cleanlist...)
 	}
@@ -79,7 +79,7 @@ func Clean(i geneos.Instance, options ...CleanOption) (err error) {
 	if err == nil {
 		i.Log().Debug("created files removed")
 	}
-	if stopped {
+	if stopped && opts.restart {
 		err = errors.Join(err, Start(i))
 	}
 	return

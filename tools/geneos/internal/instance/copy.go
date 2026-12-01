@@ -112,6 +112,12 @@ func Copy(ct *geneos.Component, source, destination string, options ...CopyOptio
 		return fmt.Errorf("%w: %q %q", err, ct, source)
 	}
 
+	if opts.move {
+		if err = CheckProtected(src, opts.allowProtected); err != nil {
+			return fmt.Errorf("%s: %w", src, err)
+		}
+	}
+
 	if resp := Migrate(src); resp.Err != nil {
 		return fmt.Errorf("%s %s cannot be migrated to new configuration format", ct, source)
 	}
@@ -262,8 +268,9 @@ func Copy(ct *geneos.Component, source, destination string, options ...CopyOptio
 }
 
 type copyOptions struct {
-	move   bool
-	params []string
+	move           bool
+	allowProtected bool
+	params         []string
 }
 
 func evalCopyOptions(options ...CopyOption) (co *copyOptions) {
@@ -282,6 +289,13 @@ type CopyOption func(*copyOptions)
 func Move() CopyOption {
 	return func(co *copyOptions) {
 		co.move = true
+	}
+}
+
+// AllowProtected allows a protected instance to be moved
+func AllowProtected(allow bool) CopyOption {
+	return func(co *copyOptions) {
+		co.allowProtected = allow
 	}
 }
 

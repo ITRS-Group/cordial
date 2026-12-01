@@ -34,6 +34,7 @@ var importCmdCommon string
 
 func init() {
 	Cmd.AddCommand(importCmd)
+	AddProtectedFlag(importCmd)
 
 	importCmd.Flags().StringVarP(&importCmdCommon, "common", "c", "", "Import files to a component directory named TYPE_`SUFFIX`")
 
@@ -93,6 +94,9 @@ geneos import gateway -c shared common_include.xml
 // history track older files (date/time?) no restart or reload of
 // components?
 func ImportFiles(cmd *cobra.Command, ct *geneos.Component, args []string, params []string) (err error) {
+	if importCmdCommon == "" && ct == nil && len(args) == 0 {
+		return fmt.Errorf("give a component TYPE, instance NAMEs or `all` to import to")
+	}
 	if importCmdCommon != "" {
 		// ignore args, use ct & params
 		if ct == nil {
@@ -139,6 +143,10 @@ func importInstance(i geneos.Instance, params ...any) (resp *responses.General) 
 
 	if i.Type() == &geneos.RootComponent {
 		resp.Err = geneos.ErrNotSupported
+		return
+	}
+
+	if resp.Err = instance.CheckProtected(i, AllowProtected); resp.Err != nil {
 		return
 	}
 

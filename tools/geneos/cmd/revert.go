@@ -38,6 +38,7 @@ var revertCmdExecutables bool
 
 func init() {
 	Cmd.AddCommand(revertCmd)
+	AddProtectedFlag(revertCmd)
 
 	revertCmd.Flags().BoolVarP(&revertCmdExecutables, "executables", "X", false, "Revert 'ctl' executables")
 	revertCmd.Flags().SortFlags = false
@@ -71,8 +72,7 @@ var revertCmd = &cobra.Command{
 		return instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, func(i geneos.Instance, _ ...any) (resp *responses.General) {
 			resp = responses.New[responses.General](i)
 
-			if instance.IsProtected(i) {
-				resp.Err = geneos.ErrProtected
+			if resp.Err = instance.CheckProtected(i, AllowProtected); resp.Err != nil {
 				return
 			}
 

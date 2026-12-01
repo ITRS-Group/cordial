@@ -590,7 +590,7 @@ func dryRun(action string, fn func(geneos.Instance, ...any) *responses.General) 
 	}
 	return func(i geneos.Instance, _ ...any) *responses.General {
 		resp := responses.New[responses.General](i)
-		resp.Completed = append(resp.Completed, fmt.Sprintf("dry run, would be changed by %q", action))
+		resp.Completed = append(resp.Completed, fmt.Sprintf("dry run, selected by %q", action))
 		resp.Audited = true
 		return resp
 	}

@@ -34,6 +34,7 @@ var newCmdExpiry int
 
 func init() {
 	tlsCmd.AddCommand(newCmd)
+	cmd.AddProtectedFlag(newCmd)
 
 	newCmd.Flags().IntVarP(&newCmdExpiry, "expiry", "E", 365, "Certificate expiry duration in days")
 }
@@ -63,6 +64,15 @@ var newCmd = &cobra.Command{
 }
 
 func newInstanceCert(i geneos.Instance, _ ...any) *responses.General {
+	// an instance with a valid certificate is not changed, so only
+	// check protection when a certificate would be created
+	if _, err := instance.ReadLeafCertificate(i); err != nil {
+		if err = instance.CheckProtected(i, cmd.AllowProtected); err != nil {
+			resp := responses.New[responses.General](i)
+			resp.Err = err
+			return resp
+		}
+	}
 	resp := instance.NewCertificate(i, certs.Days(newCmdExpiry))
 	if resp.Err == nil {
 		resp = responses.MergeResponse(resp, instance.Write(i))
