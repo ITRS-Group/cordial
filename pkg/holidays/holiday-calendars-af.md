@@ -1,9 +1,132 @@
-# Africa (AF) holiday calendars
+# Africa holiday calendars
 
 > [!IMPORTANT]
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot gathered **2026-11-20**. See the [overall holiday calendar guide](README.md) for coverage limits, source-confidence grades and scheduling examples.
+Africa sources were gathered **2026-12-01**. The other regional snapshots were gathered on 2026-11-20, and the package snapshot version remains `v2026.11.20` because not every source was rescanned. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
-No verified African calendars are included in this snapshot, so there is no AF XML include yet. This does not mean that African jurisdictions have no holidays. Public, bank and exchange calendars need jurisdiction-specific sources; a regional grouping does not imply a shared calendar across countries.
+Gateway include: `holidays.layer0.af.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - Africa - Country** groups hold the named calendars.
+
+Three calendars are encoded: South African public holidays, the Nigerian Exchange and the BRVM regional exchange. A regional grouping does not imply a shared calendar across countries, and a public holiday does not establish an exchange closure. Africa has many more jurisdictions and venues than are encoded here; [markets not encoded](#markets-not-encoded) records what was found for the others.
+
+## Calendars
+
+| Country or territory | Calendar |
+| --- | --- |
+| Côte d'Ivoire (BRVM, WAEMU) | [`Holidays - CI BRVM - Exchange`](#holidays---ci-brvm---exchange) |
+| Nigeria | [`Holidays - NG NGX - Exchange`](#holidays---ng-ngx---exchange) |
+| South Africa | [`Holidays - ZA - Public`](#holidays---za---public) |
+
+## Côte d'Ivoire
+
+### Exchange closures
+
+#### `Holidays - CI BRVM - Exchange`
+
+Centre: Abidjan, Côte d'Ivoire. The BRVM serves the West African Economic and Monetary Union and follows public holidays declared in Côte d'Ivoire.
+
+Recorded source format: Official text-based PDF trading calendar. Source confidence: Medium; moon-dependent dates are marked as subject to change.
+
+Timezone: `Africa/Abidjan`. Source: [BRVM 2026 trading calendar](https://www.brvm.org/sites/default/files/20251219_-_calendar_2026_fran_-_ang.pdf), fetched **2026-12-01**. The PDF file metadata is dated 2025-12-19. The BRVM [jours fériés page](https://www.brvm.org/fr/jours-feries) was also checked.
+
+Only 2026 is published; no later year is available yet. The notice lists "anticipated" public holidays. Four Islamic dates marked `(*)` as subject to change are not encoded, because they were not confirmed from an announcement: 17-03-2026, 20-03-2026 (Ramadan), 27-05-2026 (Tabaski) and 26-08-2026 (Maouloud). The BRVM web page also lists 26-12-2026, which the PDF does not, so it is not encoded. The web page and the PDF disagree here; the PDF is the dated trading calendar.
+
+| Year | Date (DD-MM) | Holiday / closure |
+| --- | --- | --- |
+| 2026 | 01-01 | New Year's Day |
+| 2026 | 06-04 | Easter Monday |
+| 2026 | 01-05 | Labour Day |
+| 2026 | 14-05 | Ascension Day |
+| 2026 | 25-05 | Whit Monday |
+| 2026 | 07-08 | Independence Day |
+| 2026 | 25-12 | Christmas Day |
+
+## Nigeria
+
+### Exchange closures
+
+#### `Holidays - NG NGX - Exchange`
+
+Centre: Lagos, Nigeria.
+
+Recorded source format: Official human-readable exchange table. Source confidence: Medium; announcement-dependent dates.
+
+Timezone: `Africa/Lagos`. Source: [NGX trading holidays](https://ngxgroup.com/exchange/trade/becoming-an-investor/trading-holidays/), fetched **2026-12-01**.
+
+The page lists 2026 only and says there is no trading on those days. It also says all holidays depend on public announcements from the Federal Government of Nigeria, with changes effective on confirmation. NGX lists Boxing Day as Monday 28 December, which the Federal Government may still change. 2027 is not published; the Ministry of Interior typically announces it late in December, and replacement days for weekend holidays only a few days ahead. This is an exchange calendar, not a Nigerian public or bank holiday calendar.
+
+| Year | Date (DD-MM) | Holiday / closure |
+| --- | --- | --- |
+| 2026 | 01-01 | New Year's Day |
+| 2026 | 20-03 | Eidul-Fitr |
+| 2026 | 23-03 | Eidul-Fitr |
+| 2026 | 03-04 | Good Friday |
+| 2026 | 06-04 | Easter Monday |
+| 2026 | 01-05 | Workers' Day |
+| 2026 | 27-05 | Eid el-Kabir |
+| 2026 | 28-05 | Eid el-Kabir |
+| 2026 | 12-06 | Democracy Day |
+| 2026 | 01-10 | Independence Day |
+| 2026 | 25-12 | Christmas Day |
+| 2026 | 28-12 | Boxing Day |
+
+## South Africa
+
+### Public holidays
+
+#### `Holidays - ZA - Public`
+
+Centre: Johannesburg, South Africa.
+
+Recorded source format: Official human-readable government page and statute. Source confidence: Medium; observed-day rules and one-off declarations need review.
+
+Timezone: `Africa/Johannesburg`. Sources, fetched **2026-12-01**:
+
+- [South African Government public holidays](https://www.gov.za/about-sa/public-holidays), which lists 2026 and 2027.
+
+- [Public Holidays Act 36 of 1994](https://www.gov.za/documents/public-holidays-act).
+
+- The [SARB notice](https://www.resbank.co.za/en/home/publications/publication-detail-pages/Financial-Markets/Notices/FMD-Notices/2026/public-holiday-and-non-trading-day-on-wednesday--4-november-2026) titled "Public holiday and non-trading day on Wednesday, 4 November 2026", published 2026-10-15. It states that the SARB will be closed for trading and settlement on that official public holiday.
+
+Fixed-date holidays are annually recurring, following the Act. Good Friday, Family Day and Monday observed days are dated for the two published years. When a holiday falls on a Sunday the following Monday is also a public holiday; a Saturday holiday has no substitute. In 2027, 1 May and 25 December fall on Saturdays and 26 December on a Sunday. The government page does not list a Monday observed day for 26 December 2027; by the Act, 27 December 2027 would also be a holiday, but it is rule-derived and is not encoded until published. Later years lack their moving dates until published.
+
+4 November 2026 was a one-off public holiday for local government elections. It is on the SARB notice but not the government page. Other one-off declarations are not inferred.
+
+This is a public holiday calendar, not a JSE, SARB or settlement calendar. The JSE and SARB can also close early on 24 and 31 December.
+
+| Year | Date (DD-MM) | Holiday / closure |
+| --- | --- | --- |
+| Every year | 01-01 | New Year's Day |
+| Every year | 21-03 | Human Rights Day |
+| Every year | 27-04 | Freedom Day |
+| Every year | 01-05 | Workers' Day |
+| Every year | 16-06 | Youth Day |
+| Every year | 09-08 | National Women's Day |
+| Every year | 24-09 | Heritage Day |
+| Every year | 16-12 | Day of Reconciliation |
+| Every year | 25-12 | Christmas Day |
+| Every year | 26-12 | Day of Goodwill |
+| 2026 | 03-04 | Good Friday |
+| 2026 | 06-04 | Family Day |
+| 2026 | 10-08 | National Women's Day observed |
+| 2026 | 04-11 | Local government elections (one-off) |
+| 2027 | 22-03 | Human Rights Day observed |
+| 2027 | 26-03 | Good Friday |
+| 2027 | 29-03 | Family Day |
+
+## Markets not encoded
+
+These were researched on 2026-12-01 and have no calendar here. This is a coverage limit, not a statement that they have no holidays.
+
+| Market | Reason not encoded |
+| --- | --- |
+| Kenya, public holidays | The [Public Holidays Act](https://www.interior.go.ke/wp-content/uploads/2026/06/36.-Public-Holidays-Act-CAP-110.pdf) PDF is a scanned image with no text layer and could not be read without OCR. Eid days are added by Gazette notice, usually about two days beforehand, so a dated calendar needs the Kenya Gazette. |
+| Kenya, NSE | No official calendar found; the [NSE FAQ](https://www.nse.co.ke/faqs/) only says it closes on public holidays. |
+| Morocco, Casablanca Bourse | The official [market holidays page](https://www.casablanca-bourse.com/en/market-holidays) and futures notice MAT-AV-2026-003 failed TLS certificate verification, so their content was not retrieved. Search summaries describe an official 2026 list. |
+| Ghana, GSE | The [GSE events page](https://gse.com.gh/events/today/) leaves Eid dates blank and gives Republic Day as 1 or 3 July and Boxing Day as 26 or 28 December. |
+| Egypt, EGX | Closures are announced individually by EGX and the cabinet, with shifted days, and no complete calendar page was found. |
+| South Africa, JSE and SARB | They publish year-end schedules and per-event notices rather than an annual calendar. No 2027 notice was found. |
+| Botswana, Mauritius, Namibia, Tanzania, Uganda, Zambia, Zimbabwe, Rwanda | No official dated calendar was found; only secondary sites, which disagree. |
+
+Other African financial centres that may be worth adding when official sources are found include Nairobi, Casablanca, Cairo, Accra, Port Louis and Gaborone.

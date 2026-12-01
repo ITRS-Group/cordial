@@ -1,14 +1,14 @@
-# Australia (AU) holiday calendars
+# Oceania holiday calendars
 
 > [!IMPORTANT]
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot gathered **2026-11-20**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot gathered **2026-11-20**; every Oceania source was rescanned on **2026-12-01** (the package snapshot version is unchanged because other regions were not all rescanned). See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
-Gateway include: `holidays.layer0.au.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - AU - Country** groups hold the named calendars.
+Gateway include: `holidays.layer0.oc.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - Oceania - Country** groups hold the named calendars.
 
-Australia has separate state and territory public calendars, including the named city-specific observances. These are not interchangeable with trading calendars: ASX cash, ASX 24 and TMX Australia have distinct schedules. Partial-day holidays, bank-only days and regional exceptions are included or excluded as explained with each calendar, rather than inferred from a national list.
+Oceania holds Australian and New Zealand calendars. Australia has separate state and territory public calendars, including the named city-specific observances. These are not interchangeable with trading calendars: ASX cash, ASX 24 and TMX Australia have distinct schedules. Partial-day holidays, bank-only days and regional exceptions are included or excluded as explained with each calendar, rather than inferred from a national list.
 
 ## Calendars
 
@@ -25,6 +25,8 @@ Australia has separate state and territory public calendars, including the named
 | Australia | [`Holidays - AU ASX 24 - Exchange`](#holidays---au-asx-24---exchange) |
 | Australia | [`Holidays - AU ASX Cash - Exchange`](#holidays---au-asx-cash---exchange) |
 | Australia | [`Holidays - AU TMX Australia - Exchange`](#holidays---au-tmx-australia---exchange) |
+| New Zealand | [`Holidays - NZ - Public`](#holidays---nz---public) |
+| New Zealand | [`Holidays - NZ NZX - Exchange`](#holidays---nz-nzx---exchange) |
 
 ## Australia
 
@@ -137,17 +139,15 @@ The August bank holiday is not a public holiday and is not included.
 
 Centre: Darwin, Northern Territory.
 
-Recorded source format: Secondary HTML calendar; official page inaccessible. Source confidence: Low; verify Darwin-specific dates.
+Recorded source format: Official HTML calendar (2026 to 2028), read with a browser-backed fetch. Source confidence: Medium; regional show days and part-day holidays.
 
-**Disabled by default:** To use this calendar, copy the active time into your
-own writable Gateway setup or site include. Check that it is suitable for your
-use, edit the dates manually if required, and enable only the reviewed local
-copy, not the distributed calendar.
-
-Timezone: `Australia/Darwin`. Official source: [Northern Territory Government](https://nt.gov.au/nt-public-holidays).
-The official page was inaccessible during collection; dates below use
-the [published NT calendar mirror](https://publicholidays.com.au/northern-territory/).
-Includes Darwin Show Day, not other local show holidays.
+Timezone: `Australia/Darwin`. Source: [Northern Territory Government](https://nt.gov.au/nt-public-holidays),
+cross-checked against the [Fair Work Ombudsman 2026 page](https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays).
+The page returns 403 to plain HTTP clients and was read with a headless
+browser on 2026-12-01. It was promoted from Low on that date because every
+date was confirmed there; the earlier secondary mirror is no longer used.
+Includes Darwin Show Day, not other local show holidays. Part-day Christmas
+Eve and New Year's Eve are not included.
 
 **Annually recurring**
 
@@ -306,21 +306,20 @@ Christmas Eve and New Year's Eve are part-day holidays and not encoded.
 
 Centre: Hobart, Tasmania.
 
-Recorded source format: Official HTML legislation and secondary dated table; official dated calendar inaccessible. Source confidence: Low; regional, restricted and observance rules.
+Recorded source format: Official HTML calendar (2026 to 2028), read with a browser-backed fetch. Source confidence: Medium; regional, restricted and observance rules.
 
-**Disabled by default:** To use this calendar, copy the active time into your
-own writable Gateway setup or site include. Check that it is suitable for your
-use, edit the dates manually if required, and enable only the reviewed local
-copy, not the distributed calendar.
-
-Timezone: `Australia/Hobart`. Sources: [Tasmanian Statutory Holidays Act](https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2000-096)
-and [published Tasmanian calendar](https://publicholidays.com.au/tasmania/).
-The [WorkSafe Tasmania calendar](https://worksafe.tas.gov.au/topics/laws-and-compliance/public-holidays)
-was inaccessible during collection.
+Timezone: `Australia/Hobart`. Source: [WorkSafe Tasmania](https://worksafe.tas.gov.au/topics/laws-and-compliance/public-holidays)
+(page last updated 23 January 2026), cross-checked against the
+[Fair Work Ombudsman 2026 page](https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays).
+The [Tasmanian Statutory Holidays Act](https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2000-096)
+page returns no readable text. WorkSafe returns 403 to plain HTTP clients and
+was read with a headless browser on 2026-12-01. The calendar was promoted from
+Low on that date because every date was confirmed there; the earlier
+secondary mirror is no longer used.
 Includes Royal Hobart Regatta and Royal Hobart Show; excludes the
 restricted Easter Tuesday holiday and regional holidays outside Hobart.
-The Act adds Easter Sunday from 2027. New Year's Day and Boxing Day
-are replaced by weekday observances when they fall on a weekend.
+Easter Sunday is a holiday from 2027. New Year's Day and Boxing Day
+are replaced by weekday observances when they fall on a weekend. 1 January 2028 is a Saturday. WorkSafe states the following-Monday rule but does not list Monday 3 January 2028, so that rule-derived day is not encoded until published.
 
 **Annually recurring**
 
@@ -351,24 +350,36 @@ are replaced by weekday observances when they fall on a weekend.
 | 2027 | 21-10 | Royal Hobart Show |
 | 2027 | 27-12 | Christmas Day (observed) |
 | 2027 | 28-12 | Boxing Day (observed) |
+| 2028 | 01-01 | New Year's Day |
+| 2028 | 26-01 | Australia Day |
+| 2028 | 14-02 | Royal Hobart Regatta |
+| 2028 | 13-03 | Eight Hours Day |
+| 2028 | 14-04 | Good Friday |
+| 2028 | 16-04 | Easter Sunday |
+| 2028 | 17-04 | Easter Monday |
+| 2028 | 12-06 | King's Birthday |
+| 2028 | 26-10 | Royal Hobart Show |
+| 2028 | 26-12 | Boxing Day |
 
 #### `Holidays - AU VIC Melbourne - Public`
 
 Centre: Melbourne, Victoria.
 
-Recorded source format: Secondary HTML calendar; official pages inaccessible. Source confidence: Low; unverified AFL dates excluded.
+Recorded source format: Official HTML calendar (2026 to 2028), read with a browser-backed fetch. Source confidence: Medium; footnotes and AFL-dependent dates.
 
-**Disabled by default:** To use this calendar, copy the active time into your
-own writable Gateway setup or site include. Check that it is suitable for your
-use, edit the dates manually if required, and enable only the reviewed local
-copy, not the distributed calendar.
-
-Timezone: `Australia/Melbourne`. Official sources: [Business Victoria 2026](https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2026)
-and [Business Victoria 2027](https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2027).
-The official pages were inaccessible during collection; dates below use
-the [published Victorian calendar mirror](https://publicholidays.com.au/victoria/).
-Melbourne Cup Day applies to Melbourne; regional alternatives and the
-AFL Grand Final holiday (not verified) are not encoded.
+Timezone: `Australia/Melbourne`. Sources: [Business Victoria 2026](https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2026) (updated 21 May 2026),
+[Business Victoria 2027](https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2027)
+and [Business Victoria 2028](https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2028)
+(both updated 02 Dec 2025), cross-checked against the
+[Fair Work Ombudsman 2026 page](https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays).
+The Business Victoria pages return 403 to plain HTTP clients and were read
+with a headless browser on 2026-12-01. The calendar was promoted from Low on
+that date because every date was confirmed there; the earlier secondary
+mirror is no longer used.
+Melbourne Cup Day applies to Melbourne; regional alternatives are not
+encoded. The Friday before the AFL Grand Final is 25 September 2026; the
+2027 and 2028 dates are marked subject to the AFL schedule and are not
+encoded.
 
 **Annually recurring**
 
@@ -388,6 +399,7 @@ AFL Grand Final holiday (not verified) are not encoded.
 | 2026 | 05-04 | Easter Sunday |
 | 2026 | 06-04 | Easter Monday |
 | 2026 | 08-06 | King's Birthday |
+| 2026 | 25-09 | Friday before the AFL Grand Final |
 | 2026 | 03-11 | Melbourne Cup Day |
 | 2026 | 28-12 | Boxing Day (observed) |
 | 2027 | 26-01 | Australia Day |
@@ -400,6 +412,15 @@ AFL Grand Final holiday (not verified) are not encoded.
 | 2027 | 02-11 | Melbourne Cup Day |
 | 2027 | 27-12 | Christmas Day (observed) |
 | 2027 | 28-12 | Boxing Day (observed) |
+| 2028 | 03-01 | New Year's Day (additional day) |
+| 2028 | 26-01 | Australia Day |
+| 2028 | 13-03 | Labour Day |
+| 2028 | 14-04 | Good Friday |
+| 2028 | 15-04 | Easter Saturday |
+| 2028 | 16-04 | Easter Sunday |
+| 2028 | 17-04 | Easter Monday |
+| 2028 | 12-06 | King's Birthday |
+| 2028 | 07-11 | Melbourne Cup Day |
 
 #### `Holidays - AU WA Perth - Public`
 
@@ -536,3 +557,72 @@ Timezone: `Australia/Sydney`. Source: [TMX Australia hours and holidays](https:/
 | 2027 | 14-06 | King's Birthday |
 | 2027 | 27-12 | Christmas Day (observed) |
 | 2027 | 28-12 | Boxing Day (observed) |
+
+## New Zealand
+
+### Public holidays
+
+#### `Holidays - NZ - Public`
+
+Centre: Auckland, New Zealand.
+
+Recorded source format: Official human-readable government page. Source confidence: Medium; observed-day rules require interpretation.
+
+Timezone: `Pacific/Auckland`. Sources, fetched **2026-12-01**: [govt.nz public holiday dates](https://www.govt.nz/browse/work-and-tax/public-holidays-and-work/dates-for-public-holidays-and-anniversary-days/) (last updated 21 January 2026) and [Employment New Zealand](https://www.employment.govt.nz/leave-and-holidays/public-holidays/public-holidays-and-anniversary-dates).
+
+The pages list national public holidays for 2026 and 2027, with the observed Monday (or Tuesday) when a holiday falls on a weekend. Only the observed dates are encoded, so a nominal weekend date is not treated as a closure. There are no annually recurring entries because every national holiday can be moved. Regional anniversary days are not encoded. New Year's Eve and Christmas Eve are not public holidays.
+
+| Year | Date (DD-MM) | Holiday / closure |
+| --- | --- | --- |
+| 2026 | 01-01 | New Year's Day |
+| 2026 | 02-01 | Day after New Year's Day |
+| 2026 | 06-02 | Waitangi Day |
+| 2026 | 03-04 | Good Friday |
+| 2026 | 06-04 | Easter Monday |
+| 2026 | 27-04 | Anzac Day (observed) |
+| 2026 | 01-06 | King's Birthday |
+| 2026 | 10-07 | Matariki |
+| 2026 | 26-10 | Labour Day |
+| 2026 | 25-12 | Christmas Day |
+| 2026 | 28-12 | Boxing Day (observed) |
+| 2027 | 01-01 | New Year's Day |
+| 2027 | 04-01 | Day after New Year's Day (observed) |
+| 2027 | 08-02 | Waitangi Day (observed) |
+| 2027 | 26-03 | Good Friday |
+| 2027 | 29-03 | Easter Monday |
+| 2027 | 26-04 | Anzac Day (observed) |
+| 2027 | 07-06 | King's Birthday |
+| 2027 | 25-06 | Matariki |
+| 2027 | 25-10 | Labour Day |
+| 2027 | 27-12 | Christmas Day (observed) |
+| 2027 | 28-12 | Boxing Day (observed) |
+
+### Exchange closures
+
+#### `Holidays - NZ NZX - Exchange`
+
+Centre: Auckland, New Zealand.
+
+Recorded source format: Official human-readable exchange page. Source confidence: Medium; full-day versus abbreviated sessions.
+
+Timezone: `Pacific/Auckland`. Source: [NZX market holidays and trading hours](https://www.nzx.com/learning/help-reference/trading-hours), fetched **2026-12-01**.
+
+The page lists closures from 25 December 2026 to 4 January 2028; earlier 2026 closures are not shown. Abbreviated trading on 24 and 31 December is not a full-day closure and is not encoded. The page does not apply to the SGX-NZX Dairy Derivatives market. It lists 3 and 4 January 2028, which the government pages do not yet cover.
+
+| Year | Date (DD-MM) | Holiday / closure |
+| --- | --- | --- |
+| 2026 | 25-12 | Christmas Day |
+| 2026 | 28-12 | Boxing Day (observed) |
+| 2027 | 01-01 | New Year's Day |
+| 2027 | 04-01 | Day after New Year's Day (observed) |
+| 2027 | 08-02 | Waitangi Day (observed) |
+| 2027 | 26-03 | Good Friday |
+| 2027 | 29-03 | Easter Monday |
+| 2027 | 26-04 | ANZAC Day (observed) |
+| 2027 | 07-06 | King's Birthday |
+| 2027 | 25-06 | Matariki |
+| 2027 | 25-10 | Labour Day |
+| 2027 | 27-12 | Christmas Day (observed) |
+| 2027 | 28-12 | Boxing Day (observed) |
+| 2028 | 03-01 | New Year's Day (observed) |
+| 2028 | 04-01 | Day after New Year's Day |

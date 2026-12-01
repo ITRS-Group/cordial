@@ -1,12 +1,12 @@
-# North America (NA) holiday calendars
+# North America holiday calendars
 
 > [!IMPORTANT]
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot gathered **2026-11-20**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot gathered **2026-12-01**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
-Gateway include: `holidays.layer0.na.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - NA - Country** groups hold the named calendars.
+Gateway include: `holidays.layer0.na.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - North America - Country** groups hold the named calendars.
 
 North America includes Canada, Mexico and the United States. Ontario's nominal statutory holidays are not a universal Canadian bank calendar, and the US public calendars use the federal employee schedule rather than state or city employee calendars. Central, Eastern and Pacific variants apply the same dates at different local midnights. Exchange calendars retain their venue-specific scope, including Cboe's distinction between regular and global trading hours.
 
@@ -253,7 +253,7 @@ Source: [Cboe options hours and holidays](https://www.cboe.com/about/hours/us-op
 Only dates with neither regular nor global trading hours. For a schedule
 that monitors regular hours only, the other holidays on the Cboe page
 also matter. Do not use this calendar for CME or CBOT futures: consult
-the [CME Group product-specific schedules](https://www.cmegroup.com/trading-hours.html).
+the [CME Group product-specific schedules](https://www.cmegroup.com/trading-hours.html). That page returned 403 to automated requests on 2026-12-01; it is a pointer, not a date source.
 
 | Year | Date (DD-MM) | Holiday / closure |
 | --- | --- | --- |

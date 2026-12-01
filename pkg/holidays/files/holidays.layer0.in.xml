@@ -1,16 +1,16 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="ISO-8859-1"?>
 <gateway compatibility="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://schema.itrsgroup.com/GA7.12.1-261009/gateway.xsd">
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
 See holiday-calendars-in.md for Indian bank and exchange coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
-			<activeTimeGroup name="Layer 0 - IN - India">
+			<activeTimeGroup name="Layer 0 - India - India">
                 <!-- Indian city bank calendars precede the NSE cash-market exchange calendar.
 These are not national or state public-holiday calendars. Each uses Asia/Kolkata.
 Confidence: Medium for RBI HTML; High for NSE JSON dates, Medium for its HTML session note. -->
 				<activeTime name="Holidays - IN Chennai - Bank">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable RBI HTML; regional-office filters, date columns and holiday classifications require interpretation.
 
@@ -19,6 +19,7 @@ Sources:
 
 Notes:
 Timezone: Asia/Kolkata. Coverage: 2026 only; no annually recurring dates.
+Rescanned 2026-12-01: dates unchanged. RBI offered no 2027 option that day.
 RBI regional office: Chennai; drRegionalOffice=16, drMonth=0, drYear=2026.
 Every captured dated row is classified by RBI as a holiday under the
 Negotiable Instruments Act. The listed 1 April bank-account closing day
@@ -52,7 +53,7 @@ Routine weekends and office-access or shortened-hours notes are not encoded. -->
 					<timezone><Asia>Kolkata</Asia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - IN Mumbai - Bank">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable RBI HTML; regional-office filters, date columns and holiday classifications require interpretation.
 
@@ -61,6 +62,7 @@ Sources:
 
 Notes:
 Timezone: Asia/Kolkata. Coverage: 2026 only; no annually recurring dates.
+Rescanned 2026-12-01: dates unchanged. RBI offered no 2027 option that day.
 RBI regional office: Mumbai; drRegionalOffice=28, drMonth=0, drYear=2026.
 Every captured dated row is classified by RBI as a holiday under the
 Negotiable Instruments Act. The listed 1 April bank-account closing day
@@ -93,7 +95,7 @@ Routine weekends and office-access or shortened-hours notes are not encoded. -->
 					<timezone><Asia>Kolkata</Asia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - IN New Delhi - Bank">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable RBI HTML; regional-office filters, date columns and holiday classifications require interpretation.
 
@@ -102,6 +104,7 @@ Sources:
 
 Notes:
 Timezone: Asia/Kolkata. Coverage: 2026 only; no annually recurring dates.
+Rescanned 2026-12-01: dates unchanged. RBI offered no 2027 option that day.
 RBI regional office: New Delhi; drRegionalOffice=30, drMonth=0, drYear=2026.
 Every captured dated row is classified by RBI as a holiday under the
 Negotiable Instruments Act. The listed 1 April bank-account closing day
@@ -128,7 +131,7 @@ Routine weekends and office-access or shortened-hours notes are not encoded. -->
 					<timezone><Asia>Kolkata</Asia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - IN NSE Cash - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: High for dated records from the official machine-readable JSON feed; Medium for the official HTML Muhurat-trading exception.
 
@@ -142,7 +145,8 @@ NSE JSON segment: CM (cash market), not currency or commodity derivatives.
 8 November 2026 is excluded: the JSON marks Diwali Laxmi Pujan with an
 asterisk and the official holiday page confirms Muhurat trading that day.
 The remaining published cash-market holidays are full-day overrides.
-No additional weekend closures, settlement-only days or future years are inferred. -->
+No additional weekend closures, settlement-only days or future years are inferred.
+Rescanned 2026-12-01: JSON (20 CM rows) and holiday page unchanged; no 2027 yet. -->
 					<scheduledPeriod><date>15/01/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>26/01/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>15/02/2026</date><override>true</override></scheduledPeriod>

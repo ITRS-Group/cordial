@@ -1,16 +1,16 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="ISO-8859-1"?>
 <gateway compatibility="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://schema.itrsgroup.com/GA7.12.1-261009/gateway.xsd">
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
-See holiday-calendars-eu.md for Europe including GB coverage and source confidence.
+See holiday-calendars-eu.md for Europe and UK coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
-			<activeTimeGroup name="Layer 0 - EU - France">
+			<activeTimeGroup name="Layer 0 - Europe and UK - France">
                 <!-- France calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-eu.md. -->
 				<activeTime name="Holidays - FR Metropolitan - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: High - official machine-readable JSON calendar API with
 explicit dates; jurisdiction and published coverage still need checking.
@@ -51,12 +51,12 @@ See the shared Euronext calendar under Amsterdam. -->
 					<timezone><Europe>Paris</Europe></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - EU - Germany">
+			<activeTimeGroup name="Layer 0 - Europe and UK - Germany">
                 <!-- Germany calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-eu.md. -->
 				<activeTime name="Holidays - DE Hesse - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML statutory holiday guidance;
 applying date rules requires interpretation.
@@ -79,13 +79,13 @@ Timezone: Europe/Berlin. -->
 					<timezone><Europe>Berlin</Europe></timezone>
 				</activeTime>
 				<activeTime name="Holidays - DE Xetra and Frankfurt - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable exchange schedule;
 trading dates and venue-specific exceptions require interpretation.
 
 Sources:
-- https://www.cashmarket.deutsche-boerse.com/cash-en/trading/trading-calendar-and-trading-hours (Deutsche BÃ¶rse trading calendar)
+- https://www.cashmarket.deutsche-boerse.com/cash-en/trading/trading-calendar-and-trading-hours (Deutsche Börse trading calendar)
 
 Notes:
 Timezone: Europe/Berlin. -->
@@ -110,12 +110,110 @@ Timezone: Europe/Berlin. -->
 					<timezone><Europe>Berlin</Europe></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - EU - Netherlands">
+			<activeTimeGroup name="Layer 0 - Europe and UK - Greece">
+                <!-- Greece calendars, sorted with public holidays before collective leave and exchanges.
+Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
+Confidence varies by calendar; see the source comments and holiday-calendars-eu.md. -->
+				<activeTime name="Holidays - GR Euronext Athens - Exchange">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official human-readable exchange table; market scope
+and half-day footnotes require review.
+
+Sources:
+- https://www.euronext.com/en/trading/trading-hours-holidays (Euronext 2026 and 2027 holiday tables, by market)
+
+Notes:
+Only days marked Closed for Athens are encoded. Athens also closes for Epiphany, Clean Monday, Orthodox Good Friday and Easter Monday, Orthodox Whit Monday and Oxi Day.
+Half trading days and No TAH days are not encoded. Only 2027 is published for Athens; the 2026 table has no Athens column, so 2026 is unverified.
+
+Timezone: Europe/Athens. Full-day trading closures only. -->
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>15/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/04/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>21/06/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/10/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>24/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>31/12/2027</date><override>true</override></scheduledPeriod>
+					<timezone><Europe>Athens</Europe></timezone>
+				</activeTime>
+			</activeTimeGroup>
+			<activeTimeGroup name="Layer 0 - Europe and UK - Ireland">
+                <!-- Ireland calendars, sorted with public holidays before collective leave and exchanges.
+Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
+Confidence varies by calendar; see the source comments and holiday-calendars-eu.md. -->
+				<activeTime name="Holidays - IE Euronext Dublin - Exchange">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official human-readable exchange table; market scope
+and half-day footnotes require review.
+
+Sources:
+- https://www.euronext.com/en/trading/trading-hours-holidays (Euronext 2026 and 2027 holiday tables, by market)
+
+Notes:
+Only days marked Closed for Dublin are encoded. Dublin also closes for the Irish May Bank Holiday and the substitute days for Christmas and St Stephen's Day.
+Half trading days and No TAH days are not encoded. 2026 and 2027 are published.
+
+Timezone: Europe/Dublin. Full-day trading closures only. -->
+					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
+					<timezone><Europe>Dublin</Europe></timezone>
+				</activeTime>
+			</activeTimeGroup>
+			<activeTimeGroup name="Layer 0 - Europe and UK - Italy">
+                <!-- Italy calendars, sorted with public holidays before collective leave and exchanges.
+Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
+Confidence varies by calendar; see the source comments and holiday-calendars-eu.md. -->
+				<activeTime name="Holidays - IT Euronext Milan - Exchange">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official human-readable exchange table; market scope
+and half-day footnotes require review.
+
+Sources:
+- https://www.euronext.com/en/trading/trading-hours-holidays (Euronext 2026 and 2027 holiday tables, by market)
+
+Notes:
+Only days marked Closed for Milan are encoded. Milan is closed on 24 and 31 December 2026, but those are half trading days in 2027.
+Half trading days and No TAH days are not encoded. 2026 and 2027 are published.
+
+Timezone: Europe/Rome. Full-day trading closures only. -->
+					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>24/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>31/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/03/2027</date><override>true</override></scheduledPeriod>
+					<timezone><Europe>Rome</Europe></timezone>
+				</activeTime>
+			</activeTimeGroup>
+			<activeTimeGroup name="Layer 0 - Europe and UK - Netherlands">
                 <!-- Netherlands calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-eu.md. -->
 				<activeTime name="Holidays - NL - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML public-holiday guidance;
 human-readable dates and scope require interpretation.
@@ -146,7 +244,7 @@ Timezone: Europe/Amsterdam. -->
 					<timezone><Europe>Amsterdam</Europe></timezone>
 				</activeTime>
 				<activeTime name="Holidays - Euronext Amsterdam and Paris - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable exchange schedules linked
 from an HTML page; market scope and closure footnotes require review.
@@ -155,7 +253,11 @@ Sources:
 - https://www.euronext.com/en/trading/trading-hours-holidays (Euronext cash and derivatives trading calendars)
 
 Notes:
-Timezone: Europe/Amsterdam (same local clock as Paris). -->
+Timezone: Europe/Amsterdam (same local clock as Paris).
+
+Rechecked 2026-12-01 against the Euronext 2026 and 2027 tables: the dates
+below are also the full closures for Brussels and Lisbon in both years, so
+reference this calendar for those markets. -->
 					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
@@ -167,12 +269,51 @@ Timezone: Europe/Amsterdam (same local clock as Paris). -->
 					<timezone><Europe>Amsterdam</Europe></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - EU - United Kingdom">
+			<activeTimeGroup name="Layer 0 - Europe and UK - Norway">
+                <!-- Norway calendars, sorted with public holidays before collective leave and exchanges.
+Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
+Confidence varies by calendar; see the source comments and holiday-calendars-eu.md. -->
+				<activeTime name="Holidays - NO Euronext Oslo - Exchange">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official human-readable exchange table; market scope
+and half-day footnotes require review.
+
+Sources:
+- https://www.euronext.com/en/trading/trading-hours-holidays (Euronext 2026 and 2027 holiday tables, by market)
+
+Notes:
+Only days marked Closed for Oslo are encoded. Oslo closes for Maundy Thursday, Ascension Day and Whit Monday, and for 24 and 31 December.
+Half trading days and No TAH days are not encoded. 2026 and 2027 are published.
+
+Timezone: Europe/Oslo. Full-day trading closures only. -->
+					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>02/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>14/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>24/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>31/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>17/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>24/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>31/12/2027</date><override>true</override></scheduledPeriod>
+					<timezone><Europe>Oslo</Europe></timezone>
+				</activeTime>
+			</activeTimeGroup>
+			<activeTimeGroup name="Layer 0 - Europe and UK - United Kingdom">
                 <!-- United Kingdom calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-eu.md. -->
-				<activeTime name="Holidays - GB England and Wales - Public">
-                    <!-- Gathered: 2026-11-20
+				<activeTime name="Holidays - UK England and Wales - Public">
+                    <!-- Gathered: 2026-12-01
 
 Confidence: High for dates from the official machine-readable JSON feed.
 The LSE applicability cross-check is Medium: a human-readable HTML table
@@ -192,7 +333,8 @@ well.
 
 London Stock Exchange on-exchange non-trading days match this list in the
 published horizon, so reuse the public calendar. The LSE business days table
-also specifies half-days and trade-reporting exceptions that are not encoded. -->
+also specifies half-days and trade-reporting exceptions that are not encoded.
+The LSE table was rechecked on 2026-12-01 for December 2026 to December 2027. -->
 					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
@@ -217,6 +359,130 @@ also specifies half-days and trade-reporting exceptions that are not encoded. --
 					<scheduledPeriod><date>28/08/2028</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/12/2028</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>26/12/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/03/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>02/04/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>07/05/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/05/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/08/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/12/2029</date><override>true</override></scheduledPeriod>
+					<timezone><Europe>London</Europe></timezone>
+				</activeTime>
+				<activeTime name="Holidays - UK Northern Ireland - Public">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: High - official machine-readable JSON feed with explicit dates;
+jurisdiction and published coverage still need checking.
+
+Sources:
+- https://www.gov.uk/bank-holidays.json (GOV.UK bank holiday feed, northern-ireland division)
+
+Notes:
+Timezone: Europe/London. Source: GOV.UK bank holiday feed (northern-ireland division).
+
+Annually recurring: None on a fixed date. The calendar follows the published
+bank holiday dates, including substitute days.
+
+Includes St Patrick's Day (17/03) and the Battle of the Boyne (12/07), with
+substitute days as published. Published 2026 to 2029. -->
+					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>17/03/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>13/07/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>31/08/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>17/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>31/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>12/07/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/08/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/01/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>17/03/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>14/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>17/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/05/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>12/07/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/08/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/12/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>19/03/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/03/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>02/04/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>07/05/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/05/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>12/07/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/08/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/12/2029</date><override>true</override></scheduledPeriod>
+					<timezone><Europe>London</Europe></timezone>
+				</activeTime>
+				<activeTime name="Holidays - UK Scotland - Public">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: High - official machine-readable JSON feed with explicit dates;
+jurisdiction and published coverage still need checking.
+
+Sources:
+- https://www.gov.uk/bank-holidays.json (GOV.UK bank holiday feed, scotland division)
+
+Notes:
+Timezone: Europe/London. Source: GOV.UK bank holiday feed (scotland division).
+
+Annually recurring: None on a fixed date. The calendar follows the published
+bank holiday dates, including substitute days.
+
+Scottish bank holidays are not the same as statutory public holidays. The
+feed includes 02/01 days, St Andrew's Day (30/11) and the one-off World Cup
+bank holiday on 15/06/2026. Published 2026 to 2029. -->
+					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>02/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>15/06/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/08/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/11/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>31/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>02/08/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/11/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/01/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/01/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>14/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/05/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>07/08/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/11/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/12/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>02/01/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/03/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>07/05/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/05/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/08/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>30/11/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2029</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/12/2029</date><override>true</override></scheduledPeriod>
 					<timezone><Europe>London</Europe></timezone>
 				</activeTime>
 			</activeTimeGroup>

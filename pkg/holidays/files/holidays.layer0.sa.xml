@@ -1,16 +1,16 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="ISO-8859-1"?>
 <gateway compatibility="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://schema.itrsgroup.com/GA7.12.1-261009/gateway.xsd">
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
 See holiday-calendars-sa.md for South America coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
-			<activeTimeGroup name="Layer 0 - SA - Brazil">
+			<activeTimeGroup name="Layer 0 - South America - Brazil">
                 <!-- Brazil calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-sa.md. -->
 				<activeTime name="Holidays - BR B3 Listed Equities - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable exchange calendar;
 market-specific footnotes and full-day closures require interpretation.
@@ -25,7 +25,7 @@ listed equities, not as a substitute for public holidays.
 Timezone: America/Sao_Paulo. Listed equity closures only; not a public
 holiday, FX or settlement calendar.
 
-Santiago, BogotÃ¡ and Buenos Aires are also candidates for South America if those
+Santiago, Bogotá and Buenos Aires are also candidates for South America if those
 markets are monitored; no calendars are encoded for them. -->
 					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>16/02/2026</date><override>true</override></scheduledPeriod>

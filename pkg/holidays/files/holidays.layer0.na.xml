@@ -1,16 +1,16 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="ISO-8859-1"?>
 <gateway compatibility="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://schema.itrsgroup.com/GA7.12.1-261009/gateway.xsd">
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
 See holiday-calendars-na.md for North America coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
-			<activeTimeGroup name="Layer 0 - NA - Canada">
+			<activeTimeGroup name="Layer 0 - North America - Canada">
                 <!-- Canada calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-na.md. -->
 				<activeTime name="Holidays - CA Ontario - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML statutory guidance; applying date rules
 and distinguishing substitute days requires interpretation.
@@ -38,7 +38,7 @@ days are not included. -->
 					<timezone><America>Toronto</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - CA TSX - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML exchange calendar; trading holidays
 must be distinguished from settlement-only dates.
@@ -71,12 +71,12 @@ Timezone: America/Toronto. US settlement-only holidays are not encoded. -->
 					<timezone><America>Toronto</America></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - NA - Mexico">
+			<activeTimeGroup name="Layer 0 - North America - Mexico">
                 <!-- Mexico calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-na.md. -->
 				<activeTime name="Holidays - MX - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML statutory guidance, intended for human
 readers rather than a structured calendar feed.
@@ -97,7 +97,7 @@ presidential transition days are not inferred. -->
 					<timezone><America>Mexico_City</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - MX BMV - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML exchange holiday calendar;
 human-readable dates must be interpreted.
@@ -121,12 +121,12 @@ Timezone: America/Mexico_City. -->
 					<timezone><America>Mexico_City</America></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - NA - United States">
+			<activeTimeGroup name="Layer 0 - North America - United States">
                 <!-- United States calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-na.md. -->
 				<activeTime name="Holidays - US Central - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML federal holiday tables and observance
 rules; human-readable dates must be interpreted.
@@ -195,7 +195,7 @@ applied at Central time. -->
 					<timezone><America>Chicago</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - US Eastern - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML federal holiday tables and observance
 rules; human-readable dates must be interpreted.
@@ -268,7 +268,7 @@ Timezone: America/New_York. -->
 					<timezone><America>New_York</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - US Pacific - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML federal holiday tables and observance
 rules; human-readable dates must be interpreted.
@@ -342,7 +342,7 @@ December 31, 2027 is the federal observance of New Year's Day 2028. -->
 					<timezone><America>Los_Angeles</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - US Cboe Options - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable trading-hours schedules;
 product scope and shortened sessions require interpretation.
@@ -356,7 +356,8 @@ Timezone: America/New_York (the venue publishes in Eastern Time). Only dates
 with neither regular nor global trading hours. For a schedule that monitors
 regular hours only, the other holidays on the Cboe page also matter. Do not
 use this calendar for CME or CBOT futures: consult the CME Group
-product-specific schedules. -->
+product-specific schedules (not re-fetched on 2026-12-01: cmegroup.com
+returned 403 to automated requests; it is a pointer, not a date source). -->
 					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
@@ -365,7 +366,7 @@ product-specific schedules. -->
 					<timezone><America>New_York</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - US NYSE - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML exchange calendar; full-day holidays
 must be distinguished from early closes.

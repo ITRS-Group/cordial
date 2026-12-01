@@ -48,7 +48,10 @@ exchange scope is part of its meaning.
 5. Update snapshot metadata only from successful source retrievals. Validate
    dates, scope, ordering and disabled states, then run the focused tests.
 
-6. Report calendars checked and changed, publication horizons, unavailable
+6. Check the publication horizon table below before concluding that a year is
+   missing, and run the event-driven and ad hoc checks it describes.
+
+7. Report calendars checked and changed, publication horizons, unavailable
    sources, confidence changes, exclusions and validation results. An unchanged
    source is a successful check; an inaccessible source is not an empty calendar.
 
@@ -68,6 +71,44 @@ documentation. Otherwise inspect the official page for downloads or public
 data requests. A page returning only a JavaScript shell does not establish
 that no holiday schedule exists.
 
+Do not bypass a TLS certificate failure (for example with `--insecure`) to
+obtain dates. Record the failure, leave the source unrefreshed and say so in
+the report; content fetched over an unverified connection is not Medium
+evidence. A PDF with only image streams and no text layer needs OCR and is
+Low until corroborated. Without an OCR tool, extract its embedded images (JPEG
+streams directly; CCITT Group 4 streams with a decoder such as Go's
+`golang.org/x/image/ccitt`), view each page and transcribe the dates. A page
+read this way counts as corroborated, and the calendar may be rated Medium,
+only when an independent source agrees with every date and every difference is
+explained, as with the 2027 Indonesian joint decree. Otherwise record the
+document as not read.
+
+Prefer the HTML table to a PDF notice when an exchange publishes both, as
+Euronext does: its PDF table can be a graphic with no text layer, while the
+HTML table has one row per date and one column per market. Parse it with a
+table parser and check every market column against its header.
+
+Colour-coded calendar PDFs (for example SIX Swiss Exchange) show closures
+only as cell colours. Without a renderer or a verified colour legend they are
+not readable, and no dates should be taken from them. Sources that returned
+403, a JavaScript shell, an unchanged 404 page or no dated records on the
+first attempt (Bursa Malaysia, SGX, HKEX, NZX, Nasdaq Nordic) are recorded as
+not retrieved, not as empty calendars, and retried with a browser-backed
+fetch where available.
+
+Official government pages that return a Cloudflare 403 to curl (the Northern
+Territory, Victorian and Tasmanian pages in the 2026-12-01 refresh) were read
+with headless Chromium, for example `chromium --headless --dump-dom` with a
+normal user agent. That is a browser-backed fetch, not a TLS bypass, and the
+result is rated as the official HTML page it is. Some official sites load text
+through an AJAX call (law.go.kr); POSTing the page's own request with an
+`X-Requested-With: XMLHttpRequest` header returns the article text.
+
+An archived copy of an official document (for example a Wayback Machine
+snapshot of a PDF whose live host is unreachable) is evidence of that
+document's content on the snapshot date only. It is not a rescan of the live
+source: keep the calendar's earlier `Gathered` date and say which was used.
+
 Use bounded retries and timeouts. Try a normal browser user agent and Referer
 where appropriate, then a browser-backed retrieval if available and useful.
 Respect rate limits and access restrictions. Do not loop indefinitely or claim
@@ -86,7 +127,7 @@ unchanged. Validate the returned year, jurisdiction, fields and nonempty data.
 | Calendar | Official source | Extraction checks |
 | --- | --- | --- |
 | France, metropolitan public holidays | [Government JSON](https://calendrier.api.gouv.fr/jours-feries/metropole.json) | Select metropolitan coverage; parse explicit date keys; inspect actual published years. |
-| GB, England and Wales | [GOV.UK JSON](https://www.gov.uk/bank-holidays.json) | Select `england-and-wales`, not the union of regional calendars; retain substitute-day notes. |
+| UK, England and Wales | [GOV.UK JSON](https://www.gov.uk/bank-holidays.json) | Select `england-and-wales`, not the union of regional calendars; retain substitute-day notes. |
 | Japan, public holidays | [Cabinet Office CSV](https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv) | Check character encoding before decoding; use a CSV parser; preserve statutory and substitute-day labels. |
 | Taiwan, government work calendar | [DGPA data catalogue](https://data.gov.tw/en/datasets/14718) | Follow the current year's actual CSV resource; distinguish named holidays, ordinary weekends and adjusted working days. |
 | Taiwan, TWSE | [Holiday JSON example](https://www.twse.com.tw/rwd/en/holidaySchedule/holidaySchedule?queryYear=2027&response=json) | Change `queryYear` deliberately and verify the response year. No trading can be a closure even when clearing/settlement remains open. |
@@ -138,6 +179,80 @@ labelled their dated rows as Negotiable Instruments Act holidays, including
 convert bank dates into state public holidays, or treat office-access notes
 and routine Saturday/Sunday rules as dated holidays.
 
+### Africa sources
+
+None of these is a machine-readable feed, so all are at most Medium. They
+were first collected on 2026-12-01 and encode South African public holidays,
+the Nigerian Exchange and the BRVM.
+
+| Calendar | Source | Extraction checks |
+| --- | --- | --- |
+| South Africa, public holidays | [gov.za public holidays](https://www.gov.za/about-sa/public-holidays) and the [Public Holidays Act](https://www.gov.za/documents/public-holidays-act) | The page shows one table per year. Encode fixed dates as recurring and dated Good Friday, Family Day and observed Mondays only as published. The Sunday rule is statutory; a Monday not listed by the government is not encoded. |
+| South Africa, one-off days | [SARB FMD notices](https://www.resbank.co.za/en/home/publications/publication-detail-pages/Financial-Markets/Notices/FMD-Notices/2026/public-holiday-and-non-trading-day-on-wednesday--4-november-2026) and JSE Service Hotline notices on clientportal.jse.co.za | Check each refresh for one-off declarations such as 4 November 2026. The notice body may be a PDF or unreadable HTML; a title alone states the closure but not its scope. |
+| Nigeria, NGX | [NGX trading holidays](https://ngxgroup.com/exchange/trade/becoming-an-investor/trading-holidays/) | One year per page. Eid dates are listed on two days each and the page says all dates depend on federal announcements. |
+| BRVM, Côte d'Ivoire | [Trading calendar PDF](https://www.brvm.org/sites/default/files/20251219_-_calendar_2026_fran_-_ang.pdf) and the [jours fériés page](https://www.brvm.org/fr/jours-feries) | The PDF is text-based but fragmented; check the extracted dates against the printed list, including the four `(*)` dates. The web page and PDF disagreed in 2026 (26 December). |
+
+Not yet encodable, and worth rechecking: Kenya (the Act PDF is a scanned
+image and Eid is gazetted days ahead), Casablanca Bourse (TLS verification
+failed), Ghana (the GSE page leaves Eid blank and gives alternative dates),
+EGX (announcement-by-announcement) and Kenya's NSE (no official calendar).
+
+### Sources added in the 2026-12-01 refresh
+
+| Calendar | Source | Extraction checks |
+| --- | --- | --- |
+| New Zealand, public holidays | [govt.nz dates page](https://www.govt.nz/browse/work-and-tax/public-holidays-and-work/dates-for-public-holidays-and-anniversary-days/) and [Employment New Zealand](https://www.employment.govt.nz/leave-and-holidays/public-holidays/public-holidays-and-anniversary-dates) | One table per year. Encode the observed (Mondayised) dates only, with no recurring entries, and exclude regional anniversary days. |
+| New Zealand, NZX | [NZX trading hours](https://www.nzx.com/learning/help-reference/trading-hours) | The closures are in the embedded Next.js JSON (`__NEXT_DATA__`). Only upcoming closures are listed, and abbreviated sessions are not closures. |
+| Australia, NT, Tasmania and Victoria | The official government pages | They return 403 to curl and are read with headless Chromium. |
+| Indonesia | The Kemenko PMK 2026 announcement and the 2027 joint decree PDF | The decree is image-only: extract its page images, read them, and compare with an independent table. Eid dates are set by a Religious Affairs decision. |
+| South Korea | [law.go.kr](https://www.law.go.kr) regulation 36290 | The page is an AJAX shell. POST to `/LSW/lsInfoR.do` with `X-Requested-With: XMLHttpRequest`. Lunar-calendar dates stay secondary until KASI or MOIS is readable. |
+| JSE | The JSE markets calendar market notices on clientportal.jse.co.za | The portal returns 403 to curl but serves the PDFs to a script run inside a Chromium session. Closures are colour-coded, so the calendars are recorded as not processed. |
+
+Colour-coded calendars (JSE, SIX) are left unprocessed by choice.
+
+### Publication horizons and refresh timing
+
+An absent next year is often not yet published. Record, per source, the
+latest year published, the date the notice or file was issued and when the
+next edition is normally due.
+
+| Source | Normal timing | Evidence |
+| --- | --- | --- |
+| South Africa, gov.za | Lists the current and following year; statutory dates can be derived years ahead. | gov.za listed 2026 and 2027 on 2026-12-01. |
+| South Africa, SARB and JSE | Year-end schedule notices each December; one-off holidays can be declared with little notice. | The 4 November 2026 notice was published on 15 October 2026. |
+| Nigeria, Ministry of Interior and NGX | The next year is usually announced in the last days of December; weekend replacement days only days ahead. | NGX showed 2026 only on 2026-12-01. Secondary reports, not an official statement. |
+| Ghana | The Interior Ministry normally announces the next year at the end of the year. | One secondary tracker. |
+| Kenya | Fixed days are in the Act; Eid is gazetted about two days ahead. | Gazette Notice 3955 dated 18 March 2026 for 20 March; secondary reports for Eid al-Adha. |
+| BRVM | The 2026 calendar was issued in late December 2025. | PDF file metadata dated 2025-12-19, which is not necessarily the issue date. |
+| Morocco, Egypt | Not established. | The Casablanca notice date could not be read; EGX announces days ahead. |
+| GOV.UK bank holidays | Rolling feed covering about three years ahead. | The feed ran to 2029-12-26 on 2026-12-01. |
+| Euronext | Two years in one HTML page: the current and next year, with earlier years kept below. | The page held 2026 and 2027 on 2026-12-01; the 2026 PDF notice is dated 7 November 2025 and its table is a graphic. |
+| SIX Swiss Exchange | Annual PDF trading calendars; 2027 was already online. | trading-calendar-2027.pdf was retrievable on 2026-12-01. |
+| JSE | Annual markets calendar market notice; the 2027 notice is dated 08 October 2026. | Notice 373/2026 on 2026-12-01. |
+| Indonesia | The joint decree for the next year is signed in September. | The 2027 decree is dated 15 September 2026. |
+| New Zealand | Government dates for the current and next year; NZX lists closures about a year ahead. | govt.nz showed 2026 and 2027, and NZX ran to 4 January 2028, on 2026-12-01. |
+| Australian states | Two to four years ahead, varying by state. | ACT, QLD and WA to 2029, SA to 2028, NT, Tasmania and Victoria to 2028, NSW to 2027, on 2026-12-01. |
+| Hong Kong and Macao | The next year only, from the government pages. | 2027 was published and the 2028 pages returned 404 on 2026-12-01. |
+| Japan, Taiwan and Singapore | The next year in the Cabinet Office CSV, the DGPA CSV and the MOM page. | All ended at 2027 on 2026-12-01. |
+
+Treat this table as a starting point and correct it from each refresh's
+observed issue dates. Use the notice's own date, not file metadata or the
+fetch date, as the publication date where one is shown.
+
+Schedule refreshes around these patterns:
+
+- Run an extra refresh in mid to late December, and a sweep in late January,
+  for calendar-year publishers.
+
+- Run an event-driven check shortly before Eid al-Fitr, Eid al-Adha and
+  Mawlid for every jurisdiction with moon-sighted holidays, because the
+  confirmed dates appear only days beforehand and a monthly refresh sees them
+  after the event.
+
+- Check for ad hoc one-off holidays at every refresh, including election days
+  and other declared days, using the central bank, exchange and gazette
+  notices rather than the statute alone.
+
 ## Parse the representation that was actually captured
 
 For JSON/CSV, check the schema, encoding, date format, selected segment and
@@ -180,11 +295,31 @@ have different sessions. For example, ASX 24 requires both day and night
 sessions to be closed; US exchange calendars must not be copied from federal
 employee observance rules or another venue.
 
+Observed days that follow a statutory rule but have not been published by the
+authority (for example a Monday after a Sunday holiday in a later year) are
+rule-derived, not published. Encode them only when the authority lists them
+or the calendar's documented policy is rule-derived; otherwise record the
+derivation in the notes and leave the date out. One-off declarations belong
+in the calendar only when an official notice for that jurisdiction confirms a
+full-day closure; cite the notice and its scope.
+
+Weeks that start on Sunday (for example EGX, which trades Sunday to Thursday)
+must not be treated as Monday to Friday. Check the venue's trading days
+before judging whether a weekday is an ordinary closure.
+
+When an authority's own sources disagree (for example a PDF calendar and
+the same authority's web page), encode only the dated trading calendar,
+record the conflict in the XML comment and Markdown page and name the source
+used. Do not merge the two.
+
 Handle source-defined observed/substitute and additional days distinctly. If
 the observed day replaces the nominal date, do not retain a nominal annual
 override that would suppress an additional day. If both days are explicitly
 holidays, retain both. Moon-sighting-dependent holidays require actual
-announcements; Gregorian forecasts are not confirmed closures.
+announcements; Gregorian forecasts are not confirmed closures. A date that an
+official calendar itself marks as subject to change (such as BRVM's `(*)`
+dates) is not confirmed by that calendar; leave it out unless an
+announcement for that jurisdiction supports it, and list the omitted dates.
 
 Prefer explicit dated schedules. Where an existing calendar uses a durable
 statutory rule, document any computed dates as rule-derived, retain the rule
@@ -227,6 +362,14 @@ disabled; recommend a distinct name for the local copy.
 
 ## Keep XML and documentation synchronized
 
+Gateway groups are named `Layer 0 - <Region> - <Country>` with the full region
+name (Africa, Asia, Europe and UK, India, North America, Oceania, South
+America), while the include files keep two-letter codes (`af`, `as`, `eu`, `in`,
+`na`, `oc`, `sa`) and the Middle East has no include yet. Europe and UK holds
+the whole United Kingdom, so its calendars are named `UK`, not the ISO code
+`GB`; Oceania holds Australia and New Zealand. Do not rename a group, calendar
+or file without a release note, because Gateway setups reference them.
+
 Preserve named calendars and country groups. Sort country/territory sections
 alphabetically, then Public, Bank, Collective Leave and Exchange; sort calendar
 names within each kind. Do not manufacture calendars for uncovered regions.
@@ -241,7 +384,15 @@ respectively. Use one unique date per calendar and a full-day period:
 
 Do not add start/end times or `invert` for full-day closures. Preserve each
 calendar's Geneos timezone element, not just its Markdown timezone label.
-Use normal XML escaping. XML comments must contain no hard tabs, and their
+The include files use the Gateway Setup Editor's encoding, ISO-8859-1, so a
+file saved from the editor stays valid. Declare `encoding="ISO-8859-1"`, write
+the file with that encoding, and keep comments to characters it can hold: a
+URL with other characters (for example Korean) is cited percent-encoded. The
+tests decode the declared encoding and fail on any other.
+
+Use normal XML escaping. XML comments cannot contain a double hyphen, so a
+source URL that includes `--` must be cited by its parent page and title in
+the comment, with the full URL kept in the Markdown. XML comments must contain no hard tabs, and their
 continuation text must start at column 1 because GSE displays this whitespace.
 
 Update the matching regional date rows, source URLs, scopes, exclusions,
@@ -255,11 +406,25 @@ sources; use per-source dates if a calendar combines captures. Update the
 overall and regional snapshot descriptions without implying that all sources
 were refreshed together when they were not.
 
-The source tree's `pkg/holidays/VERSION` is `vYYYY.MM.DD`, using the latest actual successful
-source-fetch date incorporated into the snapshot, with zero-padded month/day.
-Never advance it for a documentation-only edit, a build, or failed requests.
-If no source was successfully refreshed, retain the existing snapshot version.
+The source tree's `pkg/holidays/VERSION` is `vYYYY.MM.DD`, with zero-padded
+month/day. Advance it only after a full refresh in which every source behind
+every distributed calendar was successfully rescanned; its date is then the
+latest actual fetch date of that refresh. A new version must never imply that
+stale data was refreshed.
+
+Do not advance it for a partial refresh, an added or updated single
+calendar, a documentation-only edit, a build, or failed requests. Keep the
+existing version and record each affected calendar's own `Gathered` date and
+source-fetch date in its XML comment and regional page, as the Africa
+calendars (gathered 2026-12-01 under snapshot `v2026.11.20`) do. If any source
+could not be rescanned, retain the existing version. When in doubt, take the
+more conservative course and leave the version unchanged.
 Do not change the standard includes or Cordial versions.
+
+A calendar with no recurring dates whose dates are all before its `Gathered`
+date applies no closures, so release it as Low confidence and disabled, and re-enable it when its next schedule is
+published. A user referencing it is then forced to review it instead of silently
+running without holidays.
 
 ## Validate and stop
 

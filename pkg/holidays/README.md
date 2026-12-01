@@ -6,12 +6,17 @@
 >
 > Review the [holiday calendar refresh runbook](RUNBOOK.md) for how dates are obtained, interpreted, converted and rated, including the process's limitations. The runbook describes the collection workflow but does not provide human validation.
 
-Snapshot gathered **2026-11-20**. Public holiday and exchange calendars
+Snapshot **v2026.11.20**. A full refresh on **2026-12-01** rescanned every
+calendar except Malaysia, whose live official source was unreachable, and
+which stays gathered on 2026-11-20. Some sources behind rescanned calendars
+could not be read (the IDX calendar, the JSE notices and, for Korea and the
+Philippines, the official primary sources); each regional page records them. The snapshot version is advanced
+only when every source has been rescanned, so it is unchanged. Public holiday and exchange calendars
 are listed separately. Dates are local to the timezone shown. Tables use
 `DD-MM` for day-first dates (including the US as requested), `MM-DD` where
 month-first is customary in East Asia, and `YYYY-MM-DD` for Canada. The date
 column identifies the format. Coverage is the current year plus up to five years ahead
-(no dates after 2031-11-20 in this snapshot). A missing year is not a
+(no dates after 2031-11-20 in the 2026-11-20 regional snapshots). A missing year is not a
 statement that there are no holidays.
 
 The lists cover full-day holidays only. Where published, observed or
@@ -82,20 +87,24 @@ identify this required review.
 
 | Region | Documentation | XML include / status |
 | --- | --- | --- |
-| Africa (AF) | [Africa](holiday-calendars-af.md) | No verified calendars in this snapshot. |
-| Asia excluding India (AS) | [Asia excluding India](holiday-calendars-as.md) | `holidays.layer0.as.xml` |
-| Australia (AU) | [Australia](holiday-calendars-au.md) | `holidays.layer0.au.xml` |
-| Europe including GB (EU) | [Europe including GB](holiday-calendars-eu.md) | `holidays.layer0.eu.xml` |
-| India (IN) | [India](holiday-calendars-in.md) | `holidays.layer0.in.xml` |
-| Middle East (ME) | [Middle East](holiday-calendars-me.md) | No verified calendars in this snapshot. |
-| North America (NA) | [North America](holiday-calendars-na.md) | `holidays.layer0.na.xml` |
-| South America (SA) | [South America](holiday-calendars-sa.md) | `holidays.layer0.sa.xml` |
+| Africa | [Africa](holiday-calendars-af.md) | `holidays.layer0.af.xml` |
+| Asia (excluding India) | [Asia excluding India](holiday-calendars-as.md) | `holidays.layer0.as.xml` |
+| Europe and UK | [Europe and UK](holiday-calendars-eu.md) | `holidays.layer0.eu.xml` |
+| India | [India](holiday-calendars-in.md) | `holidays.layer0.in.xml` |
+| Middle East | [Middle East](holiday-calendars-me.md) | No verified calendars in this snapshot. |
+| North America | [North America](holiday-calendars-na.md) | `holidays.layer0.na.xml` |
+| Oceania | [Oceania](holiday-calendars-oc.md) | `holidays.layer0.oc.xml` |
+| South America | [South America](holiday-calendars-sa.md) | `holidays.layer0.sa.xml` |
 
 These are geographic documentation/include labels, not ISO country codes
-or political membership designations. EU includes GB; AS excludes India
-and Australia; NA includes Mexico. India has city bank and NSE cash-market
-calendars with retained source research. ME and AF are separate regions with
-no encoded calendars in this snapshot.
+or political membership designations. The file names use two-letter region
+codes (`af`, `as`, `eu`, `in`, `na`, `oc`, `sa`); the Gateway groups use the
+full region names. Europe and UK includes the whole United Kingdom (Great
+Britain and Northern Ireland), not only EU members; Asia excludes India;
+Oceania covers Australia and New Zealand; North America includes
+Mexico. India has city bank and NSE cash-market calendars with retained source
+research. Africa has South African public holidays and the Nigerian and BRVM
+exchanges. Middle East has no encoded calendars in this snapshot.
 
 Regional indexes and country sections are alphabetical by country or
 territory, then public holidays, bank holidays, collective leave and exchange closures.
@@ -183,7 +192,7 @@ your normal schedule. For example:
             <friday>true</friday>
         </days>
     </scheduledPeriod>
-    <activeTime ref="Holidays - GB England and Wales - Public"/>
+    <activeTime ref="Holidays - UK England and Wales - Public"/>
     <timezone><Europe>London</Europe></timezone>
 </activeTime>
 ```

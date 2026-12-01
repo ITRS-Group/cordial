@@ -1,12 +1,12 @@
-# South America (SA) holiday calendars
+# South America holiday calendars
 
 > [!IMPORTANT]
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot gathered **2026-11-20**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot gathered **2026-11-20**; the B3 calendar was rescanned on **2026-12-01** (the package snapshot version is unchanged because other regions were not all rescanned). See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
-Gateway include: `holidays.layer0.sa.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - SA - Country** groups hold the named calendars.
+Gateway include: `holidays.layer0.sa.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - South America - Country** groups hold the named calendars.
 
 Only Brazil's B3 listed-equities calendar is encoded in this snapshot. It is not a Brazilian public-holiday, foreign-exchange or settlement calendar. Coverage of one venue does not establish closures elsewhere in South America.
 

@@ -1,16 +1,16 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="ISO-8859-1"?>
 <gateway compatibility="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://schema.itrsgroup.com/GA7.12.1-261009/gateway.xsd">
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
-See holiday-calendars-au.md for Australia coverage and source confidence.
+See holiday-calendars-oc.md for Oceania coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
-			<activeTimeGroup name="Layer 0 - AU - Australia">
+			<activeTimeGroup name="Layer 0 - Oceania - Australia">
                 <!-- Australia calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
-Confidence varies by calendar; see the source comments and holiday-calendars-au.md. -->
+Confidence varies by calendar; see the source comments and holiday-calendars-oc.md. -->
 				<activeTime name="Holidays - AU ACT - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML calendar; human-readable dates,
 regional exceptions and bank-holiday exclusions require interpretation.
@@ -69,7 +69,7 @@ Timezone: Australia/Sydney. The August bank holiday is not included. -->
 					<timezone><Australia>Sydney</Australia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - AU NSW - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML calendar; human-readable dates and
 additional-versus-substitute holiday rules require interpretation.
@@ -105,25 +105,22 @@ and is not included. -->
 					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
 					<timezone><Australia>Sydney</Australia></timezone>
 				</activeTime>
-				<activeTime name="Holidays - AU NT Darwin - Public" disabled="true">
-                    <!-- Gathered: 2026-11-20
+				<activeTime name="Holidays - AU NT Darwin - Public">
+                    <!-- Gathered: 2026-12-01
 
-Confidence: Low - secondary HTML calendar used because the official
-source was inaccessible. Verify Darwin-specific dates against the authority.
-
-Disabled by default because this calendar contains Low-confidence source data.
-To use it, copy this active time to your own writable Gateway setup or site
-include. Verify that it is suitable for your use, edit dates manually if needed,
-and enable only the reviewed local copy; keep this distributed calendar disabled.
+Confidence: Medium - official HTML calendar (2026 to 2028) read with a
+browser-backed fetch; human-readable dates and regional show days require
+interpretation. Promoted from Low on 2026-12-01 because every date was
+confirmed on the official page; the earlier secondary mirror is no longer used.
 
 Sources:
 - https://nt.gov.au/nt-public-holidays (Northern Territory Government)
-- https://publicholidays.com.au/northern-territory/ (published NT calendar mirror)
+- https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays and the 2027 page (Fair Work Ombudsman, cross-check)
 
 Notes:
-Timezone: Australia/Darwin. The official page was inaccessible during
-collection; use the published NT calendar mirror. Includes Darwin Show Day,
-not other local show holidays. -->
+Timezone: Australia/Darwin. The page returns 403 to plain HTTP clients and was
+read with a headless browser. Includes Darwin Show Day, not other local show
+holidays. Part-day Christmas Eve and New Year's Eve are not included. -->
 					<scheduledPeriod><date>01/01</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/04</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/12</date><override>true</override></scheduledPeriod>
@@ -163,7 +160,7 @@ not other local show holidays. -->
 					<timezone><Australia>Darwin</Australia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - AU QLD Brisbane - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML calendar; statewide and Brisbane-only
 show holidays must be distinguished.
@@ -220,7 +217,7 @@ local show dates. -->
 					<timezone><Australia>Brisbane</Australia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - AU SA - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML calendar; full-day holidays must be
 distinguished from partial-day holidays and observance rules.
@@ -265,29 +262,29 @@ holidays and not encoded. -->
 					<scheduledPeriod><date>02/10/2028</date><override>true</override></scheduledPeriod>
 					<timezone><Australia>Adelaide</Australia></timezone>
 				</activeTime>
-				<activeTime name="Holidays - AU TAS Hobart - Public" disabled="true">
-                    <!-- Gathered: 2026-11-20
+				<activeTime name="Holidays - AU TAS Hobart - Public">
+                    <!-- Gathered: 2026-12-01
 
-Confidence: Low - official HTML legislation plus a secondary HTML date
-table; the official dated calendar was inaccessible. Regional and
-restricted-holiday rules require additional review.
-
-Disabled by default because this calendar contains Low-confidence source data.
-To use it, copy this active time to your own writable Gateway setup or site
-include. Verify that it is suitable for your use, edit dates manually if needed,
-and enable only the reviewed local copy; keep this distributed calendar disabled.
+Confidence: Medium - official HTML calendar (2026 to 2028) read with a
+browser-backed fetch; regional, restricted and observance rules require
+interpretation. Promoted from Low on 2026-12-01 because every date was
+confirmed on the official WorkSafe Tasmania page; the earlier secondary
+mirror is no longer used.
 
 Sources:
-- https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2000-096 (Tasmanian Statutory Holidays Act)
-- https://publicholidays.com.au/tasmania/ (published Tasmanian calendar)
-- https://worksafe.tas.gov.au/topics/laws-and-compliance/public-holidays (WorkSafe Tasmania calendar)
+- https://worksafe.tas.gov.au/topics/laws-and-compliance/public-holidays (WorkSafe Tasmania, page last updated 23 January 2026)
+- https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays and the 2027 page (Fair Work Ombudsman, cross-check)
+- https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2000-096 (Tasmanian Statutory Holidays Act; the page returns no readable text)
 
 Notes:
-Timezone: Australia/Hobart. The WorkSafe Tasmania calendar was inaccessible
-during collection. Includes Royal Hobart Regatta and Royal Hobart Show;
-excludes the restricted Easter Tuesday holiday and regional holidays outside
-Hobart. The Act adds Easter Sunday from 2027. New Year's Day and Boxing Day
-are replaced by weekday observances when they fall on a weekend. -->
+Timezone: Australia/Hobart. WorkSafe Tasmania returns 403 to plain HTTP
+clients and was read with a headless browser. Includes Royal Hobart Regatta
+and Royal Hobart Show; excludes the restricted Easter Tuesday holiday and
+regional holidays outside Hobart. Easter Sunday is a holiday from 2027. New
+Year's Day and Boxing Day are replaced by weekday observances when they fall
+on a weekend. 1 January 2028 is a Saturday; WorkSafe states the following
+Monday rule but does not list Monday 3 January 2028, so that rule-derived
+day is not encoded until published. -->
 					<scheduledPeriod><date>25/04</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/12</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
@@ -310,29 +307,38 @@ are replaced by weekday observances when they fall on a weekend. -->
 					<scheduledPeriod><date>21/10/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/01/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>14/02/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>13/03/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>14/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>16/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>17/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>12/06/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/10/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/12/2028</date><override>true</override></scheduledPeriod>
 					<timezone><Australia>Hobart</Australia></timezone>
 				</activeTime>
-				<activeTime name="Holidays - AU VIC Melbourne - Public" disabled="true">
-                    <!-- Gathered: 2026-11-20
+				<activeTime name="Holidays - AU VIC Melbourne - Public">
+                    <!-- Gathered: 2026-12-01
 
-Confidence: Low - secondary HTML calendar used because the official
-pages were inaccessible. Unverified AFL and regional dates are excluded.
-
-Disabled by default because this calendar contains Low-confidence source data.
-To use it, copy this active time to your own writable Gateway setup or site
-include. Verify that it is suitable for your use, edit dates manually if needed,
-and enable only the reviewed local copy; keep this distributed calendar disabled.
+Confidence: Medium - official HTML calendar (2026 to 2028) read with a
+browser-backed fetch; human-readable dates and footnotes require
+interpretation. Promoted from Low on 2026-12-01 because every date was
+confirmed on the official pages; the earlier secondary mirror is no longer used.
 
 Sources:
-- https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2026 (Business Victoria 2026)
-- https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2027 (Business Victoria 2027)
-- https://publicholidays.com.au/victoria/ (published Victorian calendar mirror)
+- https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2026 (Business Victoria 2026, updated 21 May 2026)
+- https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2027 (Business Victoria 2027, updated 02 Dec 2025)
+- https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2028 (Business Victoria 2028, updated 02 Dec 2025)
+- https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays and the 2027 page (Fair Work Ombudsman, cross-check)
 
 Notes:
-Timezone: Australia/Melbourne. The official pages were inaccessible during
-collection; use the published Victorian calendar mirror. Melbourne Cup Day
-applies to Melbourne; regional alternatives and the AFL Grand Final holiday
-(not verified) are not encoded. -->
+Timezone: Australia/Melbourne. Business Victoria returns 403 to plain HTTP
+clients and was read with a headless browser. Melbourne Cup Day applies to
+Melbourne; regional alternatives are not encoded. The Friday before the AFL
+Grand Final is 25 September 2026; the 2027 and 2028 dates are marked subject
+to the AFL schedule and are not encoded. -->
 					<scheduledPeriod><date>01/01</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/04</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/12</date><override>true</override></scheduledPeriod>
@@ -344,6 +350,7 @@ applies to Melbourne; regional alternatives and the AFL Grand Final holiday
 					<scheduledPeriod><date>05/04/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>08/06/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/09/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>03/11/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>28/12/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>26/01/2027</date><override>true</override></scheduledPeriod>
@@ -356,10 +363,19 @@ applies to Melbourne; regional alternatives and the AFL Grand Final holiday
 					<scheduledPeriod><date>02/11/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/01/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/01/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>13/03/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>14/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>15/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>16/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>17/04/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>12/06/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>07/11/2028</date><override>true</override></scheduledPeriod>
 					<timezone><Australia>Melbourne</Australia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - AU WA Perth - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML calendar; Perth and regional
 observances must be distinguished.
@@ -414,7 +430,7 @@ encoded. -->
 					<timezone><Australia>Perth</Australia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - AU ASX 24 - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable exchange schedule;
 both day and night sessions must be closed for a full-day override.
@@ -439,7 +455,7 @@ night session is open. -->
 					<timezone><Australia>Sydney</Australia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - AU ASX Cash - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official human-readable exchange calendar;
 cash-market holidays differ from public and settlement calendars.
@@ -468,7 +484,7 @@ holiday in 2027. Do not use this calendar for futures or settlement. -->
 					<timezone><Australia>Sydney</Australia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - AU TMX Australia - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML trading-hours calendar;
 venue-specific full-day and partial-day closures require interpretation.
@@ -493,6 +509,81 @@ Timezone: Australia/Sydney. -->
 					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
 					<timezone><Australia>Sydney</Australia></timezone>
+				</activeTime>
+			</activeTimeGroup>
+			<activeTimeGroup name="Layer 0 - Oceania - New Zealand">
+                <!-- New Zealand calendars, sorted with public holidays before exchanges.
+Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
+Confidence varies by calendar; see the source comments and holiday-calendars-oc.md. -->
+				<activeTime name="Holidays - NZ - Public">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official human-readable government page; dates and
+observed-day rules require interpretation.
+
+Sources:
+- https://www.govt.nz/browse/work-and-tax/public-holidays-and-work/dates-for-public-holidays-and-anniversary-days/ (govt.nz, last updated 21 January 2026)
+- https://www.employment.govt.nz/leave-and-holidays/public-holidays/public-holidays-and-anniversary-dates (Employment New Zealand)
+
+Notes:
+Timezone: Pacific/Auckland. National public holidays only, as observed
+(Mondayised) dates, for 2026 and 2027, which are the years published.
+Nominal weekend dates are not encoded. Regional anniversary days, and
+Christmas Eve and New Year's Eve (not public holidays), are not included. -->
+					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>02/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/02/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/06/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>10/07/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/10/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>08/02/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/04/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>07/06/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/06/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/10/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
+					<timezone><Pacific>Auckland</Pacific></timezone>
+				</activeTime>
+				<activeTime name="Holidays - NZ NZX - Exchange">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official human-readable exchange page; full-day
+closures are separated from abbreviated sessions by interpretation.
+
+Sources:
+- https://www.nzx.com/learning/help-reference/trading-hours (NZX market holidays and trading hours)
+
+Notes:
+Timezone: Pacific/Auckland. The page lists closures from 25 December 2026
+to 4 January 2028; earlier 2026 dates are not shown. Abbreviated trading on
+24 and 31 December is not a full-day closure and is not encoded. This does
+not cover the SGX-NZX Dairy Derivatives market. -->
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>08/02/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/04/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>07/06/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/06/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/10/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/01/2028</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/01/2028</date><override>true</override></scheduledPeriod>
+					<timezone><Pacific>Auckland</Pacific></timezone>
 				</activeTime>
 			</activeTimeGroup>
 		</activeTimeGroup>

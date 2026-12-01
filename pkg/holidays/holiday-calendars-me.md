@@ -1,4 +1,4 @@
-# Middle East (ME) holiday calendars
+# Middle East holiday calendars
 
 > [!IMPORTANT]
 >

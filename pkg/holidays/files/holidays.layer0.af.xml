@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<gateway compatibility="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://schema.itrsgroup.com/GA7.12.1-261009/gateway.xsd">
+    <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
+See holiday-calendars-af.md for Africa coverage and source confidence.
+Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
+	<activeTimes>
+		<activeTimeGroup name="Layer 0 - Holidays">
+			<activeTimeGroup name="Layer 0 - Africa - Cote d'Ivoire">
+                <!-- Cote d'Ivoire calendars, sorted with public holidays before collective leave and exchanges.
+Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
+Confidence varies by calendar; see the source comments and holiday-calendars-af.md. -->
+				<activeTime name="Holidays - CI BRVM - Exchange">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official text-based PDF trading calendar;
+footnotes and scope require interpretation.
+
+Sources:
+- https://www.brvm.org/sites/default/files/20251219_-_calendar_2026_fran_-_ang.pdf (BRVM 2026 trading calendar, French and English)
+
+Notes:
+The BRVM trades on working days except days declared public holidays in
+Cote d'Ivoire. Only the 2026 notice was retrieved; no later year is
+published yet. The notice lists the dates as anticipated public holidays.
+
+Four Islamic dates in the notice are marked (*) as subject to change and are
+not encoded: 17/03/2026, 20/03/2026, 27/05/2026 and 26/08/2026. They
+are not confirmed from an announcement. The BRVM web page also lists
+26/12/2026, which is not in the PDF and is not encoded.
+
+Timezone: Africa/Abidjan. Full-day trading closures only. -->
+					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>14/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>07/08/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<timezone><Africa>Abidjan</Africa></timezone>
+				</activeTime>
+			</activeTimeGroup>
+			<activeTimeGroup name="Layer 0 - Africa - Nigeria">
+                <!-- Nigeria calendars, sorted with public holidays before collective leave and exchanges.
+Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
+Confidence varies by calendar; see the source comments and holiday-calendars-af.md. -->
+				<activeTime name="Holidays - NG NGX - Exchange">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official human-readable exchange table;
+announcement-dependent dates require review.
+
+Sources:
+- https://ngxgroup.com/exchange/trade/becoming-an-investor/trading-holidays/ (Nigerian Exchange trading holidays)
+
+Notes:
+The page lists 2026 only; 2027 has not been published. NGX states that no
+trading takes place on the listed days and that all holidays depend on
+public announcements from the Federal Government of Nigeria, with changes
+effective on confirmation. This includes Boxing Day on 28/12/2026, which
+NGX lists but which may still change.
+
+This is the exchange calendar, not a Nigerian public or bank holiday
+calendar. Weekend holidays have no automatic substitute day in Nigeria.
+
+Timezone: Africa/Lagos. Full-day trading closures only. -->
+					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>20/03/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>23/03/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/05/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>12/06/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/10/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>28/12/2026</date><override>true</override></scheduledPeriod>
+					<timezone><Africa>Lagos</Africa></timezone>
+				</activeTime>
+			</activeTimeGroup>
+			<activeTimeGroup name="Layer 0 - Africa - South Africa">
+                <!-- South Africa calendars, sorted with public holidays before collective leave and exchanges.
+Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
+Confidence varies by calendar; see the source comments and holiday-calendars-af.md. -->
+				<activeTime name="Holidays - ZA - Public">
+                    <!-- Gathered: 2026-12-01
+
+Confidence: Medium - official human-readable government page and statute;
+observed-day rules and one-off declarations require review.
+
+Sources:
+- https://www.gov.za/about-sa/public-holidays (South African Government public holidays, 2026 and 2027)
+- https://www.gov.za/documents/public-holidays-act (Public Holidays Act 36 of 1994)
+- https://www.resbank.co.za/en/home/publications/publication-detail-pages/Financial-Markets/Notices/FMD-Notices/2026/ (SARB Financial Markets notice titled "Public holiday and non-trading day on Wednesday, 4 November 2026"; the full URL contains a double hyphen, which XML comments cannot hold, so see holiday-calendars-af.md)
+
+Notes:
+Annual dates are the fixed-date holidays in the Act. Good Friday, Family
+Day and the Monday observed days are listed for 2026 and 2027 as published
+by the government. When a holiday falls on a Sunday the following Monday is
+also a public holiday; there is no Saturday substitute. No other year is
+encoded for the moving dates, so later years lack Good Friday, Family Day
+and observed Mondays until the government publishes them.
+
+04/11/2026 was a one-off public holiday for the local government elections.
+The government page does not list it; the SARB notice (published 2026-10-15)
+states the SARB is closed for trading and settlement that day.
+Other one-off declarations are not inferred.
+
+This is the public holiday calendar, not a JSE, SARB or settlement
+calendar. Markets can have additional closures or early closes.
+
+Timezone: Africa/Johannesburg. -->
+					<scheduledPeriod><date>01/01</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>21/03</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/04</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>16/06</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>09/08</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>24/09</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>16/12</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/12</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>06/04/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>10/08/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/11/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>22/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>29/03/2027</date><override>true</override></scheduledPeriod>
+					<timezone><Africa>Johannesburg</Africa></timezone>
+				</activeTime>
+			</activeTimeGroup>
+		</activeTimeGroup>
+	</activeTimes>
+</gateway>

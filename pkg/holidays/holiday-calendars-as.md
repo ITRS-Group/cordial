@@ -1,12 +1,12 @@
-# Asia excluding India (AS) holiday calendars
+# Asia (excluding India) holiday calendars
 
 > [!IMPORTANT]
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot gathered **2026-11-20**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot v2026.11.20; every Asia source was rescanned on **2026-12-01** except Malaysia, whose live official source was unreachable, so Malaysia remains gathered on 2026-11-20. Indonesia's 2027 decree PDF is image-only and was read visually, which let both Indonesian calendars be promoted to Medium; the IDX calendar is blocked and is not used. The package snapshot version is unchanged because not every source behind every calendar could be rescanned. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
-Gateway include: `holidays.layer0.as.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - AS - Country** groups hold the named calendars.
+Gateway include: `holidays.layer0.as.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - Asia - Country** groups hold the named calendars.
 
 India is documented separately under IN. China currently has only an SSE exchange calendar, not a public-holiday calendar. Hong Kong and Macao retain their own published calendars. Indonesia's collective leave is separate from national public holidays and does not establish IDX trading closures. Each calendar retains its local timezone and source-specific limits.
 
@@ -36,7 +36,17 @@ India is documented separately under IN. China currently has only an SSE exchang
 
 Centre: Shanghai, mainland China.
 
-Recorded source format: Official human-readable closure notices. Source confidence: Medium; year and market scope.
+Gathered **2026-12-01**; all sources rescanned, no date changes.
+
+Recorded source format: Official human-readable closure notices. Source confidence: Low; every date held is in the past and the 2027 schedule is not yet published.
+
+**Disabled by default:** This calendar has no current or future dates, so
+using it would apply no closures. To use it, copy the active time into your own
+writable Gateway setup or site include. Check that it is suitable for your use,
+add the dates from the exchange's current notice, and enable only the reviewed
+local copy, not the distributed calendar. The release that adds the 2027
+schedule re-enables it. The SSE normally publishes the next year's schedule in
+December.
 
 Timezone: `Asia/Shanghai`. Source: [Shanghai Stock Exchange closure notices](https://www.sse.com.cn/disclosure/dealinstruc/closed/).
 The table follows holiday closure ranges, not additional ordinary
@@ -87,6 +97,8 @@ and Stock Connect sessions follow different rules.
 
 Centre: Hong Kong.
 
+Gathered **2026-12-01**; all sources rescanned, no date changes.
+
 Recorded source format: Official annual HTML tables. Source confidence: Medium; substitute-day notes.
 
 Timezone: `Asia/Hong_Kong`. Sources: [GovHK 2026](https://www.gov.hk/en/about/abouthk/holiday/2026.htm)
@@ -134,11 +146,23 @@ Gazetted general holidays, excluding the ordinary Sunday recurrence.
 
 Timezone: `Asia/Jakarta`. Sources for both calendars: Kemenko PMK's
 [2026 announcement](https://www.kemenkopmk.go.id/pemerintah-tetapkan-17-hari-libur-nasional-dan-8-hari-cuti-bersama-tahun-2026)
-and [2027 joint ministerial decree](https://www.kemenkopmk.go.id/surat-keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pan-rb-tentang-hari-libur)
-([2027 date table](https://publicholidays.co.id/#2027-public-holidays)).
+and the 2027 [joint decree of the Ministers of Religion, Manpower and Administrative Reform](https://www.kemenkopmk.go.id/sites/default/files/pengumuman/2026-09/SKB%20Libur%20Nasional%20dan%20Cuti%20Bersama%20Tahun%202027.pdf)
+(Nomor 1205, 3 and 2 of 2026, signed 15 September 2026; see the
+[decree page](https://www.kemenkopmk.go.id/surat-keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pan-rb-tentang-hari-libur)).
+
+The 2027 decree is an image-only PDF with no text layer. On 2026-12-01 its pages
+were extracted and read visually, and the annex lists were compared with an
+independent secondary date table. They agree except that the decree lists
+11 March 2027 (the second day of Idul Fitri) as a national holiday, so it is a
+public holiday here and not collective leave. The decree says the dates of
+1 Ramadan, Idul Fitri and Idul Adha are set by a decision of the Minister of
+Religion, so the Idul Fitri and Idul Adha dates and the adjacent leave days can
+still change. Both calendars were promoted from Low to Medium and enabled on
+this evidence.
 
 The [Indonesia Stock Exchange (IDX) trading calendar](https://www.idx.co.id/id/data-pasar/kalender-bursa/)
-could not be verified. Neither calendar is a substitute for the IDX schedule.
+could not be verified (idx.co.id returned 403 on 2026-12-01) and is not used for
+these dates. Neither calendar is a substitute for the IDX schedule.
 
 ### Public holidays
 
@@ -146,12 +170,9 @@ could not be verified. Neither calendar is a substitute for the IDX schedule.
 
 Centre: Jakarta, Indonesia.
 
-Recorded source format: Official 2026 HTML announcement; 2027 decree link and secondary dated table. Source confidence: Medium for 2026, Low for 2027; not an IDX calendar.
+Gathered **2026-12-01**; the 2026 announcement and the 2027 decree were read.
 
-**Disabled by default:** This calendar contains Low-confidence dates. To use it,
-copy the active time into your own writable Gateway setup or site include.
-Check that it is suitable for your use, edit the dates manually if required,
-and enable only the reviewed local copy, not the distributed calendar.
+Recorded source format: Official 2026 HTML announcement and the official 2027 joint decree (image-only PDF, read visually and corroborated). Source confidence: Medium; Idul Fitri and Idul Adha dates can change by ministerial decision; not an IDX calendar.
 
 National public holidays only; excludes collective leave and trading closures.
 
@@ -183,6 +204,7 @@ National public holidays only; excludes collective leave and trading closures.
 | 2027 | 06-02 | Chinese New Year |
 | 2027 | 08-03 | Nyepi (Balinese New Year) |
 | 2027 | 10-03 | Idul Fitri |
+| 2027 | 11-03 | Idul Fitri (second day) |
 | 2027 | 26-03 | Good Friday |
 | 2027 | 28-03 | Easter Sunday |
 | 2027 | 06-05 | Ascension Day |
@@ -198,12 +220,9 @@ National public holidays only; excludes collective leave and trading closures.
 
 Centre: Jakarta, Indonesia.
 
-Recorded source format: Official 2026 HTML announcement; 2027 decree link and secondary dated table. Source confidence: Medium for 2026, Low for 2027; collective leave is distinct.
+Gathered **2026-12-01**; the 2026 announcement and the 2027 decree were read.
 
-**Disabled by default:** This calendar contains Low-confidence dates. To use it,
-copy the active time into your own writable Gateway setup or site include.
-Check that it is suitable for your use, edit the dates manually if required,
-and enable only the reviewed local copy, not the distributed calendar.
+Recorded source format: Official 2026 HTML announcement and the official 2027 joint decree (image-only PDF, read visually and corroborated). Source confidence: Medium; Idul Fitri and Idul Adha leave days can change by ministerial decision; collective leave is distinct.
 
 Collective leave (*cuti bersama*) is opt-in. Reference this calendar in
 addition to `Holidays - ID - Public` only if these leave days apply to your
@@ -221,7 +240,6 @@ organisation. No annually recurring dates.
 | 2026 | 24-12 | Christmas collective leave |
 | 2027 | 05-02 | Chinese New Year collective leave |
 | 2027 | 09-03 | Idul Fitri collective leave |
-| 2027 | 11-03 | Idul Fitri collective leave |
 | 2027 | 12-03 | Idul Fitri collective leave |
 | 2027 | 15-03 | Idul Fitri collective leave |
 | 2027 | 25-03 | Good Friday collective leave |
@@ -236,6 +254,8 @@ organisation. No annually recurring dates.
 #### `Holidays - JP - Public`
 
 Centre: Tokyo, Japan.
+
+Gathered **2026-12-01**; all sources rescanned, no date changes.
 
 Recorded source format: Official Cabinet Office CSV. Source confidence: High; encoding and published horizon.
 
@@ -280,6 +300,8 @@ Timezone: `Asia/Tokyo`. Source: [Japan Cabinet Office official holiday CSV](http
 
 Centre: Tokyo, Japan.
 
+Gathered **2026-12-01**; all sources rescanned, no date changes.
+
 Recorded source format: Official HTML calendar. Source confidence: Medium; cash-market scope.
 
 Timezone: `Asia/Tokyo`. Source: [Japan Exchange Group market holidays](https://www.jpx.co.jp/english/corporate/about-jpx/calendar/index.html).
@@ -302,6 +324,8 @@ holiday and overnight sessions are out of scope.
 #### `Holidays - MO - Public`
 
 Centre: Macao.
+
+Gathered **2026-12-01**; all sources rescanned, no date changes.
 
 Recorded source format: Official annual HTML tables. Source confidence: Medium; compensatory rest-day interpretation.
 
@@ -370,7 +394,11 @@ provided; do not substitute HKEX without checking the market monitored.
 
 Centre: Kuala Lumpur, Malaysia.
 
-Recorded source format: Secondary HTML table; linked official PDF unavailable. Source confidence: Low; estimated 2027 dates excluded.
+Gathered **2026-11-20** (unchanged). On 2026-12-01 the live Cabinet Division
+host timed out; the secondary table was rechecked and an archived copy of the
+official PDF was read (see below), so the snapshot date was not advanced.
+
+Recorded source format: Secondary HTML table; official PDF read only from an archived copy. Source confidence: Low; estimated 2027 dates excluded.
 
 **Disabled by default:** To use this calendar, copy the active time into your
 own writable Gateway setup or site include. Check that it is suitable for your
@@ -380,7 +408,13 @@ copy, not the distributed calendar.
 Timezone: `Asia/Kuala_Lumpur`. Covers federal and Federal Territory public
 holidays applicable in Kuala Lumpur, not Selangor or other Malaysian states.
 The [Cabinet Division's 2026 schedule](https://www.kabinet.gov.my/storage/2025/08/HKA-2026.pdf)
-was unavailable when checked; the dated entries use the
+could not be fetched live on 2026-12-01 (connection timeout). The
+Wayback Machine's snapshot of 2026-01-16 is a text-based PDF that lists every
+federal 2026 date below, except 20 March (not listed) and with 21 and 22 March
+for Hari Raya Puasa; Hari Raya Puasa, Hari Raya Qurban and Deepavali are marked
+subject to change. The 20 March additional holiday rests on news reports of
+the Prime Minister's announcement of 15 March, not an official notice. The
+dated entries use the
 [Kuala Lumpur 2026 listing](https://publicholidays.com.my/kuala-lumpur/),
 which links to that schedule and includes subsequent observances. The
 listing labels its 2027 dates as estimates; they are not included.
@@ -428,6 +462,11 @@ included: a full-year cash-market closure list could not be verified.
 #### `Holidays - PH - Public`
 
 Centre: Manila, Philippines.
+
+Gathered **2026-12-01**; all four proclamations rescanned, no date changes. The
+Official Gazette returned a Cloudflare 403, so the calendar stays Low. A
+16-18 November 2026 proclamation covers the National Capital Region only and is
+excluded.
 
 Recorded source format: LawPhil HTML reproductions of proclamations and legislation. Source confidence: Low; working-day exceptions and separate Eid proclamations.
 
@@ -500,6 +539,8 @@ not included: a full-year cash-market closure list could not be verified.
 
 Centre: Singapore.
 
+Gathered **2026-12-01**; MOM page (last updated 19 June 2026) rescanned, no date changes. It lists 2025 to 2027.
+
 Recorded source format: Official HTML calendar. Source confidence: Medium; Sunday observances and date amendments.
 
 Timezone: `Asia/Singapore`. Source: [Ministry of Manpower public holidays](https://www.mom.gov.sg/employment-practices/public-holidays).
@@ -543,6 +584,14 @@ Includes the published Monday observances for a Sunday rest day.
 
 Centre: Seoul, South Korea.
 
+Gathered **2026-12-01**; regulation and secondary calendar rescanned. The
+regulation (Presidential Decree 36290, in force 11 May 2026) lists Labour Day
+(1 May) as an annual holiday, so it is now annual. 2027 entries are new: they
+apply the Article 3 substitute rules to lunar dates from the timeanddate.com
+2027 page (Seollal 7 February in Korea time, Buddha's Birthday 13 May, Chuseok
+15 September) and are not corroborated by KASI, which could not be reached. 2028 is not
+encoded.
+
 Recorded source format: Official HTML regulation and secondary dated calendar. Source confidence: Low; movable holidays and substitute rules.
 
 **Disabled by default:** To use this calendar, copy the active time into your
@@ -551,7 +600,8 @@ use, edit the dates manually if required, and enable only the reviewed local
 copy, not the distributed calendar.
 
 Timezone: `Asia/Seoul`. Sources: [Korean government public holiday regulation](https://www.law.go.kr/법령/관공서의공휴일에관한규정)
-and [dated 2026 calendar](https://www.timeanddate.com/holidays/south-korea/2026).
+and dated calendars for [2026](https://www.timeanddate.com/holidays/south-korea/2026)
+and [2027](https://www.timeanddate.com/holidays/south-korea/2027).
 Includes the 2026 local elections. No separate Korea Exchange schedule
 has been verified.
 
@@ -561,6 +611,7 @@ has been verified.
 | --- | --- |
 | 01-01 | New Year's Day |
 | 03-01 | Independence Movement Day |
+| 05-01 | Labour Day |
 | 05-05 | Children's Day |
 | 06-06 | Memorial Day |
 | 07-17 | Constitution Day |
@@ -575,7 +626,6 @@ has been verified.
 | 2026 | 02-17 | Seollal holiday |
 | 2026 | 02-18 | Seollal holiday |
 | 2026 | 03-02 | Independence Movement Day (observed) |
-| 2026 | 05-01 | Labour Day |
 | 2026 | 05-24 | Buddha's Birthday |
 | 2026 | 05-25 | Buddha's Birthday (observed) |
 | 2026 | 06-03 | Local Election Day |
@@ -584,6 +634,18 @@ has been verified.
 | 2026 | 09-25 | Chuseok holiday |
 | 2026 | 09-26 | Chuseok holiday |
 | 2026 | 10-05 | National Foundation Day (observed) |
+| 2027 | 02-08 | Seollal holiday |
+| 2027 | 02-09 | Seollal holiday (observed) |
+| 2027 | 05-03 | Labour Day (observed) |
+| 2027 | 05-13 | Buddha's Birthday |
+| 2027 | 07-19 | Constitution Day (observed) |
+| 2027 | 08-16 | Liberation Day (observed) |
+| 2027 | 09-14 | Chuseok holiday |
+| 2027 | 09-15 | Chuseok holiday |
+| 2027 | 09-16 | Chuseok holiday |
+| 2027 | 10-04 | National Foundation Day (observed) |
+| 2027 | 10-11 | Hangeul Day (observed) |
+| 2027 | 12-27 | Christmas Day (observed) |
 
 ## Taiwan
 
@@ -592,6 +654,8 @@ has been verified.
 #### `Holidays - TW Government - Public`
 
 Centre: Taipei, Taiwan.
+
+Gathered **2026-12-01**; the 115 (2026) and 116 (2027) DGPA CSV files were rescanned and match, no date changes. The 117 (2028) file is not yet published.
 
 Recorded source format: Official DGPA CSV resources linked from the data catalogue. Source confidence: High; distinguish named holidays, weekends and adjusted workdays.
 
@@ -652,6 +716,8 @@ Includes named holidays and adjustments, not ordinary unnamed weekends.
 #### `Holidays - TW TWSE - Exchange`
 
 Centre: Taipei, Taiwan.
+
+Gathered **2026-12-01**; the 2027 schedule was rescanned, no date changes. queryYear=2026 returned the 2027 schedule and queryYear=2028 returned no data.
 
 Recorded source format: Official JSON holiday schedule. Source confidence: High; interpret trading versus clearing/settlement notes.
 

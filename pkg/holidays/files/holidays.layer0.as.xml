@@ -1,19 +1,28 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="ISO-8859-1"?>
 <gateway compatibility="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://schema.itrsgroup.com/GA7.12.1-261009/gateway.xsd">
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
 See holiday-calendars-as.md for Asia excluding India coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
-			<activeTimeGroup name="Layer 0 - AS - China">
+			<activeTimeGroup name="Layer 0 - Asia - China">
                 <!-- China calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
-				<activeTime name="Holidays - CN SSE - Exchange">
-                    <!-- Gathered: 2026-11-20
+				<activeTime name="Holidays - CN SSE - Exchange" disabled="true">
+                    <!-- Gathered: 2026-12-01
 
-Confidence: Medium - official human-readable closure notices;
-each notice's year and market scope require interpretation.
+Confidence: Low - the official closure notices were rescanned, but every date
+held is in the past and the 2027 schedule is not yet published, so the calendar
+would apply no closures. Each notice's year and market scope also require
+interpretation.
+
+Disabled by default because this calendar has no current or future dates.
+To use it, copy this active time to your own writable Gateway setup or site
+include. Verify that it is suitable for your use, add the dates from the
+exchange's current notice, and enable only the reviewed local copy; keep this
+distributed calendar disabled. The release that adds the 2027 schedule re-enables
+it.
 
 Sources:
 - https://www.sse.com.cn/disclosure/dealinstruc/closed/ (Shanghai Stock Exchange closure notices)
@@ -58,12 +67,12 @@ make-up workdays and Stock Connect sessions follow different rules. -->
 					<timezone><Asia>Shanghai</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - Hong Kong">
+			<activeTimeGroup name="Layer 0 - Asia - Hong Kong">
                 <!-- Hong Kong calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - HK - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official annual HTML tables; human-readable dates
 and substitute-day notes require interpretation.
@@ -112,33 +121,39 @@ Sunday recurrence. -->
 					<timezone><Asia>Hong_Kong</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - Indonesia">
+			<activeTimeGroup name="Layer 0 - Asia - Indonesia">
                 <!-- Indonesia calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
-				<activeTime name="Holidays - ID - Public" disabled="true">
-                    <!-- Gathered: 2026-11-20
+				<activeTime name="Holidays - ID - Public">
+                    <!-- Gathered: 2026-12-01
 
-Confidence: Medium for the official 2026 HTML announcement; Low for the
-2027 secondary HTML date table alongside the linked decree. Distinguish
-public holidays from collective leave; unverified IDX dates are excluded.
-
-Disabled by default because this calendar contains Low-confidence source data.
-To use it, copy this active time to your own writable Gateway setup or site
-include. Verify that it is suitable for your use, edit dates manually if needed,
-and enable only the reviewed local copy; keep this distributed calendar disabled.
+Confidence: Medium - official 2026 HTML announcement and the official 2027
+joint ministerial decree, read from an image-only PDF and corroborated by an
+independent date table. Distinguish public holidays from collective leave;
+unverified IDX dates are excluded.
 
 Sources:
 - https://www.kemenkopmk.go.id/pemerintah-tetapkan-17-hari-libur-nasional-dan-8-hari-cuti-bersama-tahun-2026 (Kemenko PMK 2026 announcement)
-- https://www.kemenkopmk.go.id/surat-keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pan-rb-tentang-hari-libur (Kemenko PMK 2027 joint ministerial decree)
-- https://publicholidays.co.id/#2027-public-holidays (2027 date table)
-- https://www.idx.co.id/id/data-pasar/kalender-bursa/ (Indonesia Stock Exchange (IDX) trading calendar)
-- https://publicholidays.co.id/ (2027 date table publisher)
+- https://www.kemenkopmk.go.id/sites/default/files/pengumuman/2026-09/SKB%20Libur%20Nasional%20dan%20Cuti%20Bersama%20Tahun%202027.pdf (Joint decree 1205/3/2 of 2026 on 2027 national holidays and collective leave)
+- https://www.kemenkopmk.go.id/surat-keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pan-rb-tentang-hari-libur (Kemenko PMK 2027 joint ministerial decree page)
+- https://www.idx.co.id/id/data-pasar/kalender-bursa/ (Indonesia Stock Exchange (IDX) trading calendar, not used for these dates)
 
 Notes:
 Timezone: Asia/Jakarta.
 
-The Indonesia Stock Exchange (IDX) trading calendar could not be verified.
+Refreshed 2026-12-01: the 2027 joint decree (Nomor 1205, 3 and 2 of 2026,
+signed 15 September 2026) is an image-only PDF with no text layer. Its pages
+were extracted and read visually, and the lists in its annex match the
+independent secondary date table except that the decree lists 11 March 2027
+(Idul Fitri second day) as a national holiday and not as collective leave.
+The decree says the dates of 1 Ramadan, Idul Fitri and Idul Adha are set by a
+decision of the Minister of Religion, so the Idul Fitri and Idul Adha dates
+and the adjacent leave days can change. The 2028 table on the secondary site
+is an estimate and is not encoded.
+
+The Indonesia Stock Exchange (IDX) trading calendar could not be verified
+(idx.co.id returned 403 from Cloudflare) and is not used for these dates.
 Neither calendar is a substitute for the IDX schedule.
 
 National public holidays only; excludes collective leave and trading closures. -->
@@ -163,6 +178,7 @@ National public holidays only; excludes collective leave and trading closures. -
 					<scheduledPeriod><date>06/02/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>08/03/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>10/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>11/03/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>28/03/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>06/05/2027</date><override>true</override></scheduledPeriod>
@@ -173,29 +189,35 @@ National public holidays only; excludes collective leave and trading closures. -
 					<scheduledPeriod><date>26/12/2027</date><override>true</override></scheduledPeriod>
 					<timezone><Asia>Jakarta</Asia></timezone>
 				</activeTime>
-				<activeTime name="Holidays - ID - Collective Leave" disabled="true">
-                    <!-- Gathered: 2026-11-20
+				<activeTime name="Holidays - ID - Collective Leave">
+                    <!-- Gathered: 2026-12-01
 
-Confidence: Medium for the official 2026 HTML announcement; Low for the
-2027 secondary HTML date table alongside the linked decree. Collective
-leave is separate from public holidays and trading closures.
-
-Disabled by default because this calendar contains Low-confidence source data.
-To use it, copy this active time to your own writable Gateway setup or site
-include. Verify that it is suitable for your use, edit dates manually if needed,
-and enable only the reviewed local copy; keep this distributed calendar disabled.
+Confidence: Medium - official 2026 HTML announcement and the official 2027
+joint ministerial decree, read from an image-only PDF and corroborated by an
+independent date table. Collective leave is separate from public holidays and
+trading closures.
 
 Sources:
 - https://www.kemenkopmk.go.id/pemerintah-tetapkan-17-hari-libur-nasional-dan-8-hari-cuti-bersama-tahun-2026 (Kemenko PMK 2026 announcement)
-- https://www.kemenkopmk.go.id/surat-keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pan-rb-tentang-hari-libur (Kemenko PMK 2027 joint ministerial decree)
-- https://publicholidays.co.id/#2027-public-holidays (2027 date table)
-- https://www.idx.co.id/id/data-pasar/kalender-bursa/ (Indonesia Stock Exchange (IDX) trading calendar)
-- https://publicholidays.co.id/ (2027 date table publisher)
+- https://www.kemenkopmk.go.id/sites/default/files/pengumuman/2026-09/SKB%20Libur%20Nasional%20dan%20Cuti%20Bersama%20Tahun%202027.pdf (Joint decree 1205/3/2 of 2026 on 2027 national holidays and collective leave)
+- https://www.kemenkopmk.go.id/surat-keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pan-rb-tentang-hari-libur (Kemenko PMK 2027 joint ministerial decree page)
+- https://www.idx.co.id/id/data-pasar/kalender-bursa/ (Indonesia Stock Exchange (IDX) trading calendar, not used for these dates)
 
 Notes:
 Timezone: Asia/Jakarta.
 
-The Indonesia Stock Exchange (IDX) trading calendar could not be verified.
+Refreshed 2026-12-01: the 2027 joint decree (Nomor 1205, 3 and 2 of 2026,
+signed 15 September 2026) is an image-only PDF with no text layer. Its pages
+were extracted and read visually, and the lists in its annex match the
+independent secondary date table except that the decree lists 11 March 2027
+(Idul Fitri second day) as a national holiday and not as collective leave.
+The decree says the dates of 1 Ramadan, Idul Fitri and Idul Adha are set by a
+decision of the Minister of Religion, so the Idul Fitri and Idul Adha dates
+and the adjacent leave days can change. The 2028 table on the secondary site
+is an estimate and is not encoded.
+
+The Indonesia Stock Exchange (IDX) trading calendar could not be verified
+(idx.co.id returned 403 from Cloudflare) and is not used for these dates.
 Neither calendar is a substitute for the IDX schedule.
 
 Collective leave (cuti bersama) is opt-in. Reference this calendar in addition
@@ -211,7 +233,6 @@ No annually recurring dates. -->
 					<scheduledPeriod><date>24/12/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>05/02/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>09/03/2027</date><override>true</override></scheduledPeriod>
-					<scheduledPeriod><date>11/03/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>12/03/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>15/03/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/03/2027</date><override>true</override></scheduledPeriod>
@@ -221,12 +242,12 @@ No annually recurring dates. -->
 					<timezone><Asia>Jakarta</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - Japan">
+			<activeTimeGroup name="Layer 0 - Asia - Japan">
                 <!-- Japan calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - JP - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: High - official machine-readable CSV with explicit dates;
 character encoding and published coverage still need checking.
@@ -264,7 +285,7 @@ Timezone: Asia/Tokyo. -->
 					<timezone><Asia>Tokyo</Asia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - JP JPX Cash - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML exchange calendar;
 cash-market closures must be distinguished from other sessions.
@@ -284,12 +305,12 @@ scope. -->
 					<timezone><Asia>Tokyo</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - Macao">
+			<activeTimeGroup name="Layer 0 - Asia - Macao">
                 <!-- Macao calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - MO - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official annual HTML tables; public holidays and
 compensatory rest days require interpretation.
@@ -349,7 +370,7 @@ monitored. -->
 					<timezone><Asia>Macau</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - Malaysia">
+			<activeTimeGroup name="Layer 0 - Asia - Malaysia">
                 <!-- Malaysia calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
@@ -380,7 +401,16 @@ Day (1 February), so the nominal date has one override and the two substitute
 dates are included.
 
 The Bursa Malaysia calendar is not included: a full-year cash-market closure
-list could not be verified. -->
+list could not be verified.
+
+Checked 2026-12-01: the live kabinet.gov.my host timed out, but the archived
+copy of the Cabinet Division PDF (Wayback Machine snapshot of 2026-01-16) was
+text-based and lists every federal date above, except that it does not list
+20 March and shows 21 and 22 March (Hari Raya Puasa, Hari Raya Qurban and
+Deepavali are marked as subject to change). The 20 March additional holiday
+rests on news reports of the Prime Minister's announcement of 15 March, not an
+official notice. Sunday replacement days follow the Holidays Act. Gathered is
+unchanged because the live primary source was not rescanned. -->
 					<scheduledPeriod><date>01/01</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>01/02</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>01/05</date><override>true</override></scheduledPeriod>
@@ -407,12 +437,12 @@ list could not be verified. -->
 					<timezone><Asia>Kuala_Lumpur</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - Philippines">
+			<activeTimeGroup name="Layer 0 - Asia - Philippines">
                 <!-- Philippines calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - PH - Public" disabled="true">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Low - human-readable proclamations reproduced by LawPhil,
 not a structured official feed. Working-day exceptions and separate Eid
@@ -438,6 +468,11 @@ People Power Revolution Anniversary is a special working day in both years.
 The 2027 Eid dates are not included pending separate proclamations. Holidays
 that can move to a nearby weekday under Republic Act 9492 use the dates in the
 proclamations rather than annual overrides.
+
+Rescanned 2026-12-01: the four proclamations are unchanged and the LawPhil 2026
+index lists no other nationwide holiday. Proclamation 16-18 November 2026 is
+limited to the National Capital Region and is excluded. The Official Gazette
+(Cloudflare 403) could not be fetched, so the calendar stays Low.
 
 The Philippine Stock Exchange (PSE) calendar is not included: a full-year
 cash-market closure list could not be verified. -->
@@ -477,12 +512,12 @@ cash-market closure list could not be verified. -->
 					<timezone><Asia>Manila</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - Singapore">
+			<activeTimeGroup name="Layer 0 - Asia - Singapore">
                 <!-- Singapore calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - SG - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Medium - official HTML calendar; Sunday observances and
 published date changes require interpretation.
@@ -492,7 +527,8 @@ Sources:
 
 Notes:
 Timezone: Asia/Singapore. Includes the published Monday observances for a
-Sunday rest day. -->
+Sunday rest day. The MOM page (last updated 19 June 2026) lists 2025 to 2027;
+2028 is not yet published. -->
 					<scheduledPeriod><date>01/01</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>01/05</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>09/08</date><override>true</override></scheduledPeriod>
@@ -518,12 +554,12 @@ Sunday rest day. -->
 					<timezone><Asia>Singapore</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - South Korea">
+			<activeTimeGroup name="Layer 0 - Asia - South Korea">
                 <!-- South Korea calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - KR - Public" disabled="true">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: Low - official HTML regulation combined with a secondary
 HTML dated calendar. Movable holidays and substitute rules require review.
@@ -534,14 +570,28 @@ include. Verify that it is suitable for your use, edit dates manually if needed,
 and enable only the reviewed local copy; keep this distributed calendar disabled.
 
 Sources:
-- https://www.law.go.kr/법령/관공서의공휴일에관한규정 (Korean government public holiday regulation)
+- https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EA%B4%80%EA%B3%B5%EC%84%9C%EC%9D%98%EA%B3%B5%ED%9C%B4%EC%9D%BC%EC%97%90%EA%B4%80%ED%95%9C%EA%B7%9C%EC%A0%95 (Korean government public holiday regulation)
 - https://www.timeanddate.com/holidays/south-korea/2026 (dated 2026 calendar)
+- https://www.timeanddate.com/holidays/south-korea/2027 (dated 2027 calendar)
 
 Notes:
 Timezone: Asia/Seoul. Includes the 2026 local elections. No separate Korea
-Exchange schedule has been verified. -->
+Exchange schedule has been verified.
+
+The regulation (Presidential Decree 36290 of 30 April 2026, in force 11 May
+2026) was read from the law.go.kr article text on 2026-12-01. It lists Labour
+Day (1 May) as a public holiday and treats Constitution Day as a national day,
+so 01/05 is now annual. Substitute days follow Article 3: a Sunday or Saturday
+overlap of a national day, Buddha's Birthday, Labour Day, Children's Day or
+Christmas, and a Sunday overlap of Seollal or Chuseok, moves to the next
+non-holiday. The 2027 entries apply those rules to lunar dates from the
+timeanddate.com 2027 page (Seollal 7 February in Korea time, Buddha's Birthday
+13 May, Chuseok 15 September). They are not corroborated by KASI, whose site
+could not be reached. 2028 is not encoded: the secondary page omits Seollal
+eve and the Chuseok substitute day. -->
 					<scheduledPeriod><date>01/01</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>01/03</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>05/05</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>06/06</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>17/07</date><override>true</override></scheduledPeriod>
@@ -553,7 +603,6 @@ Exchange schedule has been verified. -->
 					<scheduledPeriod><date>17/02/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>18/02/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>02/03/2026</date><override>true</override></scheduledPeriod>
-					<scheduledPeriod><date>01/05/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>24/05/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/05/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>03/06/2026</date><override>true</override></scheduledPeriod>
@@ -562,15 +611,27 @@ Exchange schedule has been verified. -->
 					<scheduledPeriod><date>25/09/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>26/09/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>05/10/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>08/02/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>09/02/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>03/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>13/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>19/07/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>16/08/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>14/09/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>15/09/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>16/09/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>04/10/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>11/10/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>27/12/2027</date><override>true</override></scheduledPeriod>
 					<timezone><Asia>Seoul</Asia></timezone>
 				</activeTime>
 			</activeTimeGroup>
-			<activeTimeGroup name="Layer 0 - AS - Taiwan">
+			<activeTimeGroup name="Layer 0 - Asia - Taiwan">
                 <!-- Taiwan calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - TW Government - Public">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: High - official government CSV calendar resources linked
 from the data catalogue. Named holidays must be separated from ordinary
@@ -581,7 +642,8 @@ Sources:
 
 Notes:
 Timezone: Asia/Taipei. Includes named holidays and adjustments, not ordinary
-unnamed weekends. -->
+unnamed weekends. The 115 (2026) and 116 (2027) DGPA CSV files were rechecked
+on 2026-12-01 and match; the 117 (2028) file is not yet published. -->
 					<scheduledPeriod><date>01/01/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>15/02/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>16/02/2026</date><override>true</override></scheduledPeriod>
@@ -631,7 +693,7 @@ unnamed weekends. -->
 					<timezone><Asia>Taipei</Asia></timezone>
 				</activeTime>
 				<activeTime name="Holidays - TW TWSE - Exchange">
-                    <!-- Gathered: 2026-11-20
+                    <!-- Gathered: 2026-12-01
 
 Confidence: High - official machine-readable JSON holiday schedule;
 structured notes still need interpreting to distinguish trading closures
@@ -642,7 +704,9 @@ Sources:
 
 Notes:
 Timezone: Asia/Taipei. February 2 and 3 are closed for trading even though
-clearing and settlement remain open. -->
+clearing and settlement remain open. The 2027 schedule was rechecked on
+2026-12-01 and is unchanged; queryYear=2026 returned the 2027 schedule and
+queryYear=2028 returned no data. -->
 					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>02/02/2027</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>03/02/2027</date><override>true</override></scheduledPeriod>
