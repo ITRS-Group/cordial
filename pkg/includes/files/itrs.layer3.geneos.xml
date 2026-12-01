@@ -1852,8 +1852,8 @@ or stays the same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="time"/>
 								<dataItem>
@@ -1869,16 +1869,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="time"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -1947,8 +1941,8 @@ or stays the same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="time"/>
 								<dataItem>
@@ -1964,16 +1958,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="time"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2042,8 +2030,8 @@ or stays the same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="time"/>
 								<dataItem>
@@ -2059,16 +2047,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="time"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2137,8 +2119,8 @@ or stays the same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="time"/>
 								<dataItem>
@@ -2154,16 +2136,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="time"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2223,8 +2199,8 @@ or stays the same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="time"/>
 								<dataItem>
@@ -2240,16 +2216,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="time"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2307,8 +2277,8 @@ or stays the same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="time"/>
 								<dataItem>
@@ -2324,16 +2294,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="time"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2391,8 +2355,8 @@ or stays the same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="time"/>
 								<dataItem>
@@ -2408,16 +2372,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="time"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2475,8 +2433,8 @@ or stays the same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="time"/>
 								<dataItem>
@@ -2492,16 +2450,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="time"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2562,8 +2514,8 @@ same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="updates"/>
 								<dataItem>
@@ -2579,16 +2531,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="updates"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2638,8 +2584,8 @@ same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="updates"/>
 								<dataItem>
@@ -2655,16 +2601,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="updates"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2714,8 +2654,8 @@ same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="updates"/>
 								<dataItem>
@@ -2731,16 +2671,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="updates"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>
@@ -2790,8 +2724,8 @@ same.
 
 If the current value differs from the maximum in the history period then the
 statistics have been reset and the history period is not valid. As there is no
-way to reset the history period directly, the rule shows "collecting" until the
-history catches up again.-->
+way to reset the history period directly, the rule leaves the cell empty until
+the history catches up again.-->
 							<set>
 								<var ref="updates"/>
 								<dataItem>
@@ -2807,16 +2741,10 @@ history catches up again.-->
 								</subtract>
 							</set>
 							<if>
-								<notEqual>
+								<equal>
 									<var ref="max"/>
 									<var ref="updates"/>
-								</notEqual>
-								<transaction>
-									<update>
-										<property>@value</property>
-										<string>collecting</string>
-									</update>
-								</transaction>
+								</equal>
 								<transaction>
 									<update>
 										<property>@value</property>

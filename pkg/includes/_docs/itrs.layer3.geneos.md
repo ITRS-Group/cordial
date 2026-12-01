@@ -355,7 +355,7 @@ The rules in the `Layer 3 - Geneos Gateway Load` rule group do not set severitie
 
 The `time` and `updates` rules target the named samplers of the `Layer 3 - Geneos Gateway Load` Type. The `totalTime` rules target any `Gateway-gatewayLoad` sampler with a `totalTime` column, including the XPath samplers. The periods are the `1 minute`, `5 minutes`, `1 hour` and `1 day` history periods; Data Quality `today` uses the `today` history period.
 
-The source cells are cumulative totals since the Gateway started collecting statistics, so they only increase or stay the same. Each rule takes the difference between the minimum and maximum of the source cell over the history period. If the current value differs from that maximum, the statistics have been reset and the history period is not valid. As the history period cannot be reset directly, the rule shows `collecting` until the history catches up.
+The source cells are cumulative totals since the Gateway started collecting statistics, so they only increase or stay the same. Each rule takes the difference between the minimum and maximum of the source cell over the history period. If the current value differs from that maximum, the statistics have been reset and the history period is not valid. As the history period cannot be reset directly, the rule leaves the cell empty until the history catches up.
 
 ## Commands
 
