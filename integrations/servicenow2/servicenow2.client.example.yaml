@@ -89,7 +89,7 @@ defaults:
       _dataview: ${_DATAVIEW}
       _severity: ${_SEVERITY}
       _value: ${_VALUE}
-      _row: ${ROWNAME}
+      _row: ${_ROWNAME}
       _column: ${_COLUMN}
       _headline: ${_HEADLINE}
 

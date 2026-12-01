@@ -286,7 +286,7 @@ func TestSendRequestErrors(t *testing.T) {
 			http.StatusBadRequest, `missing required field "short_description"`},
 		{"invalid include pattern", `{"cmdb_ci":"a","correlation_id":"c1"}`,
 			[]tableOption{withState("-1", map[string]any{"include": []string{"("}})},
-			http.StatusBadRequest, "invalid include pattern"},
+			http.StatusInternalServerError, "invalid include pattern"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -613,6 +613,49 @@ func TestSendCMDBTable(t *testing.T) {
 				}
 			} else if len(gets) != 0 {
 				t.Errorf("a request was made to %q", gets[0].path)
+			}
+		})
+	}
+}
+
+// the `__snow_` fields that control the gateway must not be sent to
+// ServiceNow, while other `__snow_` fields are sent without the prefix,
+// whether or not there is a transform for the state of the record
+func TestSendRemovesControlFields(t *testing.T) {
+	body := `{"correlation_id":"c1","__snow_cmdb_ci_default":"ci1","__snow_table":"incident","__snow_cmdb_table":"cmdb_ci","__snow_state":"2","__snow_impact":"1","short_description":"sd"}`
+
+	for name, options := range map[string][]tableOption{
+		"no transform": nil,
+		"transform":    {withState("0", map[string]any{"remove": []string{"unwanted"}})},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var posts []recorded
+			sn := newStub(t, reply(200, noRecords), record(&posts, reply(201, newRecord)), nil)
+			cf := testConfig(sn.URL, append(options, func(table map[string]any) {
+				table["defaults"] = map[string]any{"impact": "3"}
+				table["response"] = map[string]any{"created": "created ${__number} for ${__snow_cmdb_ci_default} impact ${impact}"}
+			})...)
+
+			rec, response := call(send, cf, http.MethodPost, "/snow/incident", body)
+			if rec.Code != http.StatusCreated || len(posts) != 1 {
+				t.Fatalf("status = %d, response %+v", rec.Code, response)
+			}
+
+			var sent map[string]string
+			if err := json.Unmarshal([]byte(posts[0].body), &sent); err != nil {
+				t.Fatal(err)
+			}
+			for _, k := range []string{"cmdb_ci_default", "table", "cmdb_table"} {
+				if _, ok := sent[k]; ok {
+					t.Errorf("control field %q was sent to ServiceNow: %v", k, sent)
+				}
+			}
+			// the value from the request replaces the table default
+			if sent["cmdb_ci"] != "ci1" || sent["state"] != "2" || sent["impact"] != "1" {
+				t.Errorf("sent = %v", sent)
+			}
+			if want := "created INC0001 for ci1 impact 1"; response.ResultDetail != want {
+				t.Errorf("result detail = %q, want %q", response.ResultDetail, want)
 			}
 		})
 	}

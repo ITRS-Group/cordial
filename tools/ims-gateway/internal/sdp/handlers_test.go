@@ -236,7 +236,7 @@ func TestSendCreatesAndUpdates(t *testing.T) {
 		s := newSDPStub(t)
 		s.list, s.create = reply(200, noRequests), reply(201, createdBody)
 		rec, response := call(send, testConfig(s.URL), http.MethodPost, "/sdp/requests", `{"correlation_id":"c1","subject":"x"}`)
-		if rec.Code != http.StatusOK || response.Action != "Created" || response.ID != "999" || response.ResultDetail != "created 999" {
+		if rec.Code != http.StatusCreated || response.Action != "Created" || response.ID != "999" || response.ResultDetail != "created 999" {
 			t.Errorf("status = %d, response %+v", rec.Code, response)
 		}
 	})
@@ -245,7 +245,7 @@ func TestSendCreatesAndUpdates(t *testing.T) {
 		s := newSDPStub(t)
 		s.list, s.create = reply(200, noRequests), reply(201, createdBody)
 		rec, response := call(send, testConfig(s.URL), http.MethodPost, "/sdp/requests", `{"__incident_correlation":"raw"}`)
-		if rec.Code != http.StatusOK || response.Action != "Created" {
+		if rec.Code != http.StatusCreated || response.Action != "Created" {
 			t.Errorf("status = %d, response %+v", rec.Code, response)
 		}
 	})
@@ -263,7 +263,7 @@ func TestSendCreatesAndUpdates(t *testing.T) {
 		s := newSDPStub(t)
 		s.list = reply(200, noRequests)
 		rec, response := call(send, testConfig(s.URL), http.MethodPost, "/sdp/requests", `{"correlation_id":"c1","__incident_update_only":"true"}`)
-		if rec.Code != http.StatusBadRequest || response.Action != "Failed" || s.creates.Load() != 0 {
+		if rec.Code != http.StatusOK || response.Action != "Ignored" || s.creates.Load() != 0 {
 			t.Errorf("status = %d, response %+v", rec.Code, response)
 		}
 	})
@@ -324,7 +324,7 @@ func TestSendServiceDeskFailures(t *testing.T) {
 		{name: "create timeout", list: reply(200, noRequests), create: slow, want: 504, wantErr: "error creating request", creates: 1},
 
 		{name: "list row without id", list: reply(200, `{"response_status":[`+success+`],"list_info":{"row_count":1},"requests":[{"subject":"s"}]}`), want: 502, wantErr: "without an id"},
-		{name: "list rows missing", list: reply(200, `{"response_status":[`+success+`],"list_info":{"row_count":1},"requests":[]}`), create: reply(201, createdBody), want: 200, creates: 1},
+		{name: "list rows missing", list: reply(200, `{"response_status":[`+success+`],"list_info":{"row_count":1},"requests":[]}`), create: reply(201, createdBody), want: 201, creates: 1},
 
 		{name: "note server error", list: reply(200, oneRequest), note: reply(500, `{}`), want: 502, wantErr: "error adding note", notes: 1},
 		{name: "note api error", list: reply(200, oneRequest), note: reply(200, `{"response_status":{"status_code":4000,"status":"failed"}}`), want: 502, wantErr: "(4000)", notes: 1},
@@ -340,7 +340,7 @@ func TestSendServiceDeskFailures(t *testing.T) {
 			if rec.Code != test.want {
 				t.Fatalf("status = %d, want %d, response %+v", rec.Code, test.want, response)
 			}
-			if test.want != http.StatusOK {
+			if test.want >= 400 {
 				if response.Action != "Failed" || !strings.Contains(response.Error, test.wantErr) || response.ID != "" {
 					t.Errorf("response %+v, want failure containing %q", response, test.wantErr)
 				}
@@ -441,7 +441,7 @@ func TestSendInputDataIsFormEncoded(t *testing.T) {
 
 			body, _ := json.Marshal(map[string]string{"correlation_id": "c1", "subject": subject})
 			rec, response := call(send, testConfig(s.URL), http.MethodPost, "/sdp", string(body))
-			if rec.Code != http.StatusOK || len(created) != 1 {
+			if rec.Code != http.StatusCreated || len(created) != 1 {
 				t.Fatalf("status = %d, response %+v, creates %d", rec.Code, response, len(created))
 			}
 			var got struct{ Subject string }
@@ -468,7 +468,7 @@ func TestSendCorrelation(t *testing.T) {
 		config.Set(cf, "sdp.requests.create.request.udf_fields.txt_correlation_id", "${correlation_id}")
 
 		rec, response := call(send, cf, http.MethodPost, "/sdp", `{"__incident_correlation":"raw","subject":"x"}`)
-		if rec.Code != http.StatusOK || len(created) != 1 {
+		if rec.Code != http.StatusCreated || len(created) != 1 {
 			t.Fatalf("status = %d, response %+v", rec.Code, response)
 		}
 		var doc struct {
@@ -504,7 +504,7 @@ func TestSendCorrelation(t *testing.T) {
 		s := newSDPStub(t)
 		s.list, s.create = reply(200, noRequests), reply(201, createdBody)
 		rec, response := call(send, testConfig(s.URL), http.MethodPost, "/sdp", `{"correlation_id":"","__incident_correlation":"raw"}`)
-		if rec.Code != http.StatusOK || response.Action != "Created" {
+		if rec.Code != http.StatusCreated || response.Action != "Created" {
 			t.Errorf("status = %d, response %+v", rec.Code, response)
 		}
 	})
@@ -520,7 +520,7 @@ func TestSendSearchEscapesValues(t *testing.T) {
 
 		body, _ := json.Marshal(map[string]string{"correlation_id": id})
 		rec, response := call(send, testConfig(s.URL), http.MethodPost, "/sdp", string(body))
-		if rec.Code != http.StatusOK || len(searches) != 1 {
+		if rec.Code != http.StatusCreated || len(searches) != 1 {
 			t.Fatalf("%q: status = %d, response %+v", id, rec.Code, response)
 		}
 		var doc struct {
@@ -567,7 +567,7 @@ func TestSendDoesNotExpandRequestValues(t *testing.T) {
 
 			body, _ := json.Marshal(map[string]string{"correlation_id": value, "__incident_subject": value})
 			rec, response := call(send, cf, http.MethodPost, "/sdp", string(body))
-			if rec.Code != http.StatusOK || len(creates) != 1 {
+			if rec.Code != http.StatusCreated || len(creates) != 1 {
 				t.Fatalf("status = %d, response %+v", rec.Code, response)
 			}
 
@@ -623,7 +623,7 @@ func TestSendTransformKeepsInternalFields(t *testing.T) {
 	config.Set(cf, "sdp.requests.transform.remove", []string{"unwanted"})
 
 	rec, response := call(send, cf, http.MethodPost, "/sdp", `{"correlation_id":"c","__incident_subject":"subject","__sdp_status":"Open","unwanted":"x"}`)
-	if rec.Code != http.StatusOK || len(created) != 1 {
+	if rec.Code != http.StatusCreated || len(created) != 1 {
 		t.Fatalf("status = %d, response %+v", rec.Code, response)
 	}
 	var doc struct {
@@ -655,5 +655,21 @@ func TestValidateFields(t *testing.T) {
 		if got := validateFields(keys); got != test.want {
 			t.Errorf("validateFields(%v) = %t, want %t", test.keys, got, test.want)
 		}
+	}
+}
+
+// an invalid pattern is a mistake in the configuration, not in the
+// request, and is reported as such, as for ServiceNow
+func TestSendInvalidTransformPattern(t *testing.T) {
+	useToken(t, validToken(), nil)
+
+	s := newSDPStub(t)
+	s.list, s.create = reply(200, noRequests), reply(201, createdBody)
+	cf := testConfig(s.URL)
+	config.Set(cf, "sdp.requests.transform.include", []string{"("})
+
+	rec, response := call(send, cf, http.MethodPost, "/sdp", `{"correlation_id":"c"}`)
+	if rec.Code != http.StatusInternalServerError || response.Action != "Failed" || !strings.Contains(response.Error, "invalid include pattern") || s.creates.Load() != 0 {
+		t.Errorf("status = %d, response %+v", rec.Code, response)
 	}
 }

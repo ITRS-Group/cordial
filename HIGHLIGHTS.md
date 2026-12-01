@@ -18,7 +18,7 @@ New features and notable capabilities, grouped by version, newest first. Version
 
 * **Increase monitoring visibility:** Monitoring Health profiles replace the previous preview framework and provide a consistent view of installed Geneos components, supported by more reliable GDNA coverage reporting.
 
-* **Strengthen incident handling:** ServiceNow and ServiceDesk Plus integrations now provide stricter authentication, correlation and failure reporting, helping ensure accepted incidents and subsequent updates follow established service-management processes.
+* **Strengthen incident handling:** ServiceNow and ServiceDesk Plus integrations now provide stricter authentication, correlation and failure reporting, helping ensure accepted incidents and subsequent updates follow established service-management processes. Existing `servicenow2` users can move to the IMS Gateway, which also supports ServiceDesk Plus, by translating their configuration files with a single command.
 
 * **Improve release quality:** A release-wide LLM-assisted review examined workflows, failure handling and user-facing behaviour alongside normal testing. The resulting feedback and fixes are intended to improve stability, reduce avoidable defects, and make issues and recovery steps clearer to users.
 
@@ -32,13 +32,15 @@ Together, these capabilities reduce repetitive work, support more consistent ope
 
 * **Gateway includes (preview):** Manage includes and templates independently of the `geneos` version, with source-prefixed versions, site-specific configuration and a separate archive. Different sources can coexist without one source's updates pruning another's links. New `geneos includes install`, `delete`/`remove` and `fix` commands install releases, prune unused versions and repair references. Existing setups using the old configuration naming can move to the site layout with `fix`. This remains a preview.
 
-* **Incident integrations:** ServiceNow and ServiceDesk Plus handling now requires authentication and correlation, reports failures to clients, and avoids duplicate submissions after an incident is accepted. Request data stays literal, and configuration reloads refresh connection credentials.
+* **Incident integrations:** ServiceNow and ServiceDesk Plus handling now requires authentication and correlation, reports failures to clients, and avoids duplicate submissions after an incident is accepted. The proxy and gateway no longer expand `${...}` in the queries they receive, and configuration reloads refresh connection credentials.
+
+* **Migrate from `servicenow2` to `ims-gateway`:** `ims-gateway migrate proxy` and `ims-gateway migrate client` translate existing `servicenow2` configuration files for `ims-gateway` and `geneos incident raise`, renaming the internal fields and keeping comments. Correlation IDs are unchanged, so incidents raised before the migration are still updated. See [Migrating From The `servicenow2` Integration](tools/ims-gateway/README.md#migrating-from-the-servicenow2-integration).
 
 * **Background processes:** `servicenow2 proxy`, `ims-gateway` and `gdna` support `stop`, `restart`, `reload` and `status`. Startup checks and locked PID files detect failures and prevent duplicate starts; reloads apply configuration without interrupting work in progress.
 
 * **GDNA:** Failed fetches no longer leave partial source data, licence and coverage reports are corrected, and a failed run no longer stops scheduled processing. Reloaded source configuration takes effect, report errors prevent incomplete email delivery, and log settings are applied consistently.
 
-* **Release contents:** Includes ship in their own versioned archive, alongside expanded release documentation. The original `servicenow`, `pagerduty` and `san-config` are no longer distributed; use v1.30.1 or build from source. For ServiceNow, use `servicenow2` or `ims-gateway`.
+* **Release contents:** Includes ship in their own versioned archive, alongside expanded release documentation. The original `servicenow`, `pagerduty` and `san-config` are no longer distributed; use v1.30.1 or build from source. For ServiceNow, use `ims-gateway`, or `servicenow2`, which can be migrated to `ims-gateway` with `ims-gateway migrate`.
 
 ## [v1.30.1](CHANGELOG.md#version-v1301)
 

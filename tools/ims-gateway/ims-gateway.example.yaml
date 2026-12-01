@@ -1,16 +1,26 @@
 #
-# Servicenow Geneos Integration v2 - proxy configuration
+# `ims-gateway.yaml` - the IMS Gateway configuration
 #
-# The proxy acts as a single point of contact to the Servicenow
-# instance. The proxy supports two endpoints, one to GET existing
-# incidents for display as a Dataview and the other for the submission
-# of incidents, either new or updates.
+# The IMS Gateway is the single point of contact to the ServiceNow and
+# ServiceDesk Plus instances. It accepts incident fields from clients,
+# such as `geneos incident raise`, applies this configuration to them,
+# and creates or updates the incident. It also answers queries for
+# existing incidents, from `geneos incident query`, for display as a
+# Dataview.
+#
+# The IMS Gateway expands the values in this file, such as the
+# `search`, `response` and request templates, but never the field
+# values or queries it receives from clients. Where a template refers to
+# a field, such as `${__incident_subject}`, the value from the client
+# is inserted exactly as it is. The client expands its own
+# configuration, `ims.yaml`, before sending the fields.
 #
 
 server:
-  # answer requests on a concatenation of `proxy.listen`, `proxy.path`
-  # and table name, where the table is looked up against the "tables"
-  # section below
+  # answer requests on `server.listen` and the path `server.path`
+  # followed by `/snow/TABLE`, where the table is looked up in
+  # `snow.tables` below, or `/sdp`. The clients' `ims-gateway.url` is
+  # the address and path
   listen: localhost:3000
   path: /ims-gateway/api/v1
 
@@ -36,9 +46,9 @@ server:
 
   # add support later for basic, oauth, cert etc. token only for now
   authentication:
-    # the `token` can be any string as long as it is the same on both
-    # proxy and client - the client being either the incident poster or a
-    # GET requests for all incidents. To protect the plain text, if
+    # the `token` can be any string as long as it is the same as
+    # `ims-gateway.authentication.token` in the clients' `ims.yaml`, for
+    # both `geneos incident raise` and `geneos incident query`. To protect the plain text, if
     # required, you can use `geneos aes password` to create an encoded
     # strings that replies on the security of the key file being read-only
     # to the user. This also allows the configuration file to be shared
@@ -111,9 +121,9 @@ sdp:
     #
     # the YAML from `list_info` is "expanded" and converted to JSON and
     # then passed to the SDP API as the body of the search request. This
-    # allows you to refer to other configuration values in the proxy
-    # configuration file as `${config:sdp.parameter}`, as well as
-    # dynamically set parameters available such as `${correlation_id}`.
+    # allows you to refer to other configuration values in this file as
+    # `${config:sdp.parameter}`, as well as `${correlation_id}` from the
+    # request, which is inserted exactly as received.
     #
     # The available parameters are defined here:
     #
@@ -199,8 +209,9 @@ sdp:
     # Create a new request using these fields. The YAML from `request`
     # (inclusive) is "expanded" and converted to JSON and then passed to
     # the SDP API as the body of the create request. This allows you to
-    # refer to other configuration values in the proxy configuration
-    # file as `${config:sdp.parameter}`
+    # refer to other configuration values in this file as
+    # `${config:sdp.parameter}`, and to the fields of the request, such
+    # as `${__incident_subject}`, which are inserted exactly as received
     create:
       request:
         request_type:
@@ -264,10 +275,11 @@ snow:
   trace: false
 
   tables:
-    # multiple tables are supported through the client side `--table`
-    # option which results in a different endpoint used for each table.
-    # The named tables below are selected by the last part of the
-    # endpoint URL, e.g. `/snow/api/v2/incident`
+    # multiple tables are supported through the client side
+    # `--snow-table` option, or `__snow_table` field, which results in a
+    # different endpoint used for each table. The named tables below are
+    # selected by the last part of the endpoint URL, e.g.
+    # `/ims-gateway/api/v1/snow/incident`
     #
     # if a table configuration does not exist an error is returned
     - name: incident
@@ -279,9 +291,10 @@ snow:
       # <https://www.servicenow.com/docs/bundle/xanadu-platform-user-interface/page/use/using-lists/concept/c_EncodedQueryStrings.html>
       # <https://www.servicenow.com/docs/bundle/xanadu-platform-user-interface/page/use/common-ui-elements/reference/r_OpAvailableFiltersQueries.html>
       #
-      # In addition to referring to other configuration values in the
-      # proxy configuration file as `${config:snow.parameter}`,
-      # other dynamically set parameters available are:
+      # In addition to referring to other configuration values in this
+      # file as `${config:snow.parameter}`, the values from the request
+      # available are below. They are inserted exactly as received,
+      # except that `^` is escaped so a value cannot add conditions:
       #
       #   * ${cmdb_ci}
       #   * ${correlation_id}

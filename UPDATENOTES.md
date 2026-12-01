@@ -117,11 +117,54 @@ This records breaking and other upgrade-sensitive changes in Cordial. When updat
 
 * **CMDB tables:** The proxy's `_cmdb_table` and IMS Gateway's `__snow_cmdb_table` now default to `cmdb_ci` and accept only table names containing letters, digits and underscores. Values containing paths are rejected with `400`. Configure the intended table explicitly if you depended on the old missing-value behavior.
 
-* **Literal request data and transformations:** Incident field values and ServiceDesk Plus GET queries are no longer expanded as configuration. Move any intended expansions into trusted configuration templates. `__` fields are excluded from ServiceNow payloads even without a transformation, but remain available to response templates. Dependent transformation renames now use the original fields rather than a random order, and invalid filter patterns fail instead of silently removing fields.
+* **Proxy and gateway handling of requests and transformations:** Seven separate changes to how the `servicenow2` proxy and the IMS Gateway handle the fields and queries they receive. Check your configuration for the first, the fourth and the last two.
+
+  * **A ServiceDesk Plus query from a client is no longer expanded.** When a client sends its own query, as `geneos incident query --ims sdp` does with `ims-gateway.sdp.default-query`, the IMS Gateway used to expand any `${...}` in it, using the gateway's own environment, files and configuration, before passing it to ServiceDesk Plus. For example, in the client's `ims.yaml`:
+
+    ```yaml
+    default-query:
+      list_info:
+        search_criteria:
+          - field: technician.name
+            condition: is
+            value: ${env:SDP_TECHNICIAN}
+    ```
+
+    Before, the value sent to ServiceDesk Plus was the gateway's `SDP_TECHNICIAN` environment variable. Now it is the text `${env:SDP_TECHNICIAN}`, so nothing matches. This was changed because anybody with the token could send a query containing `${file:/etc/passwd}` or `${config:sdp.client-secret}` and have the gateway read it. Put the value itself in the client's query, or move the query to the gateway's `sdp.requests.get` setting, which is still expanded and is used when the client does not send a query.
+
+  * **The proxy and gateway never expand the values they receive.** No change in behaviour. The client still expands its own configuration, so `short_description: "row is ${_ROWNAME}"` in `ims.yaml` or `servicenow2.client.yaml` sends `row is row1`, but what it inserts, such as the value of `_ROWNAME`, is used exactly as it is. The proxy and gateway use the values they receive exactly as they are too, so a request with `"short_description": "${file:/etc/passwd}"` creates an incident with that text. This release makes configuration expansion nested, so that a value found while expanding is itself expanded, and the values in requests and from the environment are protected from that. Otherwise text from a monitored system, such as a log line in `_VALUE`, could read files or secrets on the Geneos host or the gateway and send them to the IMS.
+
+  * **`__` fields are not sent to ServiceNow when there is no transformation.** In the IMS Gateway, fields with a `__` prefix were only removed by a `current-state` transformation. For an incident in a state with no transformation, such as `3` in the example configuration, all of them were sent:
+
+    ```json
+    {"short_description": "Disk full", "__itrs_gateway": "GW1", "__incident_body_text": "Status Message: ..."}
+    ```
+
+    ServiceNow ignores fields that are not in the table, so this usually went unnoticed, but it sent data that was never meant for ServiceNow. Now only `short_description` is sent. The `__` fields are also now available to every `response` message. Before, a `failed` message after a transformation could not use them, so `from ${__itrs_gateway}` came out as `from `.
+
+  * **`__snow_` fields always become ServiceNow fields.** In the IMS Gateway, a transformation removes the `__snow_` prefix, so `"__snow_impact": "1"` sets `impact` to `1`, replacing the table default. With no transformation for the state, the field used to be sent as `__snow_impact`, which ServiceNow ignored, so the incident kept the default impact. Now the prefix is always removed. If you set `__snow_` fields that you did not mean to reach ServiceNow, rename them with another prefix, such as `__my_`.
+
+  * **The gateway's own `__snow_` fields are never sent.** Because of the rule above, a transformation used to send the fields the gateway uses to find the configuration item and the incident as ServiceNow fields, for example `"__snow_cmdb_search": "name=host1"` as `"cmdb_search": "name=host1"`. `__snow_cmdb_ci_default`, `__snow_cmdb_search`, `__snow_cmdb_table` and `__snow_table` are now never sent.
+
+  * **Renames that depend on each other give the same result every time.** The renames in a transformation were done one at a time in a random order, so a rename that used the result of another one changed from request to request. For example:
+
+    ```yaml
+    rename:
+      __incident_body_text: description
+      description: work_notes
+    ```
+
+    Depending on the order, the body ended up in `work_notes` and the original `description` was lost, or the body ended up in `description` and the original `description` was in `work_notes`. Now every rename uses the fields as they were before any rename, so the result is always the second one. To move a field more than once, rename it straight to the final name.
+
+  * **An invalid `include`, `exclude` or `filter` pattern is an error.** These are regular expressions, and a pattern that was not valid was ignored without a message. For example, `include: [ short_description, "*_notes" ]` is invalid, because `*` cannot come first, so only `short_description` was kept and every work note was dropped. With only invalid patterns in `include` or `filter`, every field was dropped. Now the request fails with a `500` error, such as `invalid include pattern: "*_notes"`, so correct the pattern, for example to `".*_notes"`.
 
 * **Redirects and credentials:** ServiceNow/proxy clients no longer follow HTTP redirects; configure final API URLs directly. Other affected HTTP clients keep credentials and OAuth tokens on the original scheme, host and port and reject HTTPS-to-HTTP redirects. ServiceDesk Plus tokens are read only from the user configuration directory, not the working directory.
 
 * **Older `servicenow2` clients:** An earlier `servicenow2 client` still works with the new proxy, as the requests and responses are unchanged, and a client that sets `correlation_id` or `_correlation_id` is unaffected by the correlation check. However, it does not have the new error handling: it ignores any `4xx`, `5xx` or other failure response from the proxy, including the new `400`, `502` and `504` errors, and exits with a zero code and no message, as it did before. Upgrade the clients, as well as the proxy, to be told when an incident could not be created or updated.
+
+* **Impact and urgency in `ims.yaml`:** Earlier versions of the example `ims.yaml` set `__itrs_impact` and `__itrs_urgency`, which the IMS Gateway does not use, so ServiceNow incidents only had the table defaults. The example now sets `__snow_impact` and `__snow_urgency`, and unsets those, not `impact` and `urgency`, on a clear. Make the same change if you copied the example. The example's `tls.ca-certs` is also now `tls.chain`, which is the setting the client reads.
+
+* **Moving from `servicenow2` to `ims-gateway`:** Use `ims-gateway migrate proxy` to translate a `servicenow2.proxy.yaml` into an `ims-gateway.yaml`, and `ims-gateway migrate client` to translate a `servicenow2.client.yaml` into the `ims.yaml` for `geneos incident`. Migrate the proxy and its clients together: internal fields now have a `__` prefix, for example `_subject` is now `__incident_subject`, so a `servicenow2 client` cannot use an `ims-gateway`, and fields with a single `_` prefix would be sent to ServiceNow. The default path changes from `/snow/api/v2` to `/ims-gateway/api/v1`, and both files are changed to match; a custom path is kept. In Geneos Actions and Effects replace `servicenow2 client` with `geneos incident raise`; `--table` is now `--snow-table`, `field=value` arguments are now `--field field=value`, and internal field names given on the command line must use the new names. Correlation IDs are made in the same way, so existing incidents are still updated. Check the list of items to review that the commands print and add to the top of each new file.
 
 * **ServiceNow Basic Auth restriction:** Instances where ServiceNow's Basic Auth restriction is enabled (`glide.authenticate.basic_auth.restriction.enforce`) reject the proxy and gateway with `401 User is not authenticated` unless their ServiceNow user has the `snc_basic_auth_api_access` role, even though the same user and password work in the web interface. Grant the role or use OAuth.
 

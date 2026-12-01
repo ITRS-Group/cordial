@@ -2,11 +2,11 @@
 
 ## Overview
 
-To authenticate against ServiceDesk Plus using OAuth2 Client Credentials Grant, you need to provide a `client_id` and `client_secret` in your configuration file. These credentials can be obtained by registering your application in the ServiceDesk Plus admin console. Once you have the credentials, you can store them securely using Cordial's encrypted configuration feature.
+The IMS Gateway authenticates to ServiceDesk Plus with OAuth2. The clients, such as `geneos incident raise`, are not involved and need no ServiceDesk Plus credentials. You need to provide a `client-id` and `client-secret` in the `sdp` section of the IMS Gateway configuration file, `ims-gateway.yaml`. These credentials can be obtained by registering your application in the ServiceDesk Plus admin console. Once you have the credentials, you can store them securely using Cordial's encrypted configuration feature.
 
-Next, you have to obtain a grant token (code) from ServiceDesk Plus. This token is used to request access tokens for API calls. The grant token can be generated in the ServiceDesk Plus admin console under the OAuth settings. The code is only valid for up  to 10 minutes after generation, so ensure you use it promptly. Run `sdp auth` command to generate and store the an access and refresh token securely in you user configuration directory. These tokens are stored using AES256 encryption for security.
+Next, you have to obtain a grant token (code) from ServiceDesk Plus. This token is used to request access tokens for API calls. The grant token can be generated in the ServiceDesk Plus admin console under the OAuth settings. The code is only valid for up  to 10 minutes after generation, so ensure you use it promptly. Run the `ims-gateway sdp-auth` command to generate and store an access and refresh token in your user configuration directory. Run it as the same user, and on the same host, as the IMS Gateway, as that is where the IMS Gateway reads the tokens from. The tokens are encrypted with that user's key file.
 
-Once the initial tokens are stored, the OAUTH2 client will automatically handle token refreshes as needed, so you don't have to worry about manually refreshing tokens.
+Once the initial tokens are stored, the IMS Gateway will automatically refresh them as needed, so you don't have to worry about manually refreshing tokens.
 
 ## Create a Self-Client
 
@@ -21,8 +21,8 @@ Next, use "Generate Code". The scope should be (at minimum) `SDP.requests.ALL`:
 
 ![generate code](screenshots/image.png)
 
-Use `ims-gateway sdp-auth` to use the above code to generate and store the access and refresh tokens securely in your user configuration directory. The tokens are stored using AES256 encryption for security. Once stored, the OAUTH2 client will automatically handle token refreshes as needed, so you don't have to worry about manually refreshing tokens.
+Use `ims-gateway sdp-auth`, as the user that runs the IMS Gateway, to use the above code to generate and store the access and refresh tokens in your user configuration directory. The tokens are encrypted with your key file. Once stored, the IMS Gateway will automatically refresh them as needed, so you don't have to worry about manually refreshing tokens.
 
 ## Implementation Details
 
-The file `${HOME}/.config/geneos/sdp.token.yaml` is used to store the encrypted access and refresh tokens. The `sdp auth` command will create or update this file with the latest tokens.
+The file `${HOME}/.config/geneos/sdp.token.json`, in the home directory of the user that runs the IMS Gateway, is used to store the encrypted access and refresh tokens. The `ims-gateway sdp-auth` command creates or updates this file, and the IMS Gateway updates it when it refreshes the tokens. A file of the same name in the working directory is not used.
