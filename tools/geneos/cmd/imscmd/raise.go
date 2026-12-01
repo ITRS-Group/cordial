@@ -39,6 +39,7 @@ import (
 var raiseCmdProfile, raiseCmdTable string
 var raiseCmdConfigFile string
 var raiseCmdIMSType string
+var raiseCmdFields []string
 
 func init() {
 	incidentCmd.AddCommand(raiseCmd)
@@ -47,6 +48,7 @@ func init() {
 	raiseCmd.Flags().StringVarP(&raiseCmdIMSType, "ims", "i", "", "IMS type, e.g. snow or sdp. default taken from config file")
 	raiseCmd.Flags().StringVarP(&raiseCmdProfile, "profile", "p", "", "profile to use for field creation")
 	raiseCmd.Flags().StringVarP(&raiseCmdTable, "snow-table", "t", "", "ServiceNow table, typically `incident`")
+	raiseCmd.Flags().StringArrayVarP(&raiseCmdFields, "field", "F", nil, "set incident field, as `field=value`, after the configuration is applied. An empty value removes the field. Repeat as required")
 
 	raiseCmd.Flags().SortFlags = false
 }
@@ -91,11 +93,18 @@ var raiseCmd = &cobra.Command{
 			return err
 		}
 
+		// the hidden global `--quiet` flag suppresses the result
+		var out io.Writer = os.Stdout
+		if quiet, _ := command.Flags().GetBool("quiet"); quiet {
+			out = io.Discard
+		}
+
 		return raise(command.Context(), cf, raiseOptions{
 			profile: raiseCmdProfile,
 			table:   raiseCmdTable,
 			imsType: raiseCmdIMSType,
-		}, os.Stdout)
+			fields:  raiseCmdFields,
+		}, out)
 	},
 }
 
@@ -103,6 +112,7 @@ type raiseOptions struct {
 	profile string
 	table   string
 	imsType string
+	fields  []string
 }
 
 // raise builds an incident from the configuration and environment and
@@ -148,6 +158,19 @@ func raise(ctx context.Context, cf *config.Config, opts raiseOptions, out io.Wri
 
 	if err = ims.BuildIncident(cf, incident, opts.profile, ims.PROFILE); err != nil {
 		return err
+	}
+
+	// fields given with `--field` replace those from the configuration
+	for _, f := range opts.fields {
+		k, v, found := strings.Cut(f, "=")
+		if !found || k == "" {
+			return fmt.Errorf("field %q is not in the form field=value", f)
+		}
+		if v == "" {
+			delete(incident, k)
+		} else {
+			incident[k] = v
+		}
 	}
 
 	imsType := opts.imsType

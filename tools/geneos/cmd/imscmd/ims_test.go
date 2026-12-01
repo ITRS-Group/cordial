@@ -449,3 +449,35 @@ func TestLoadConfigFile(t *testing.T) {
 		t.Errorf("valid file: %v, %v", cf, err)
 	}
 }
+
+// fields given on the command line replace, or with an empty value
+// remove, those from the configuration, and are applied before the
+// correlation ID is made
+func TestRaiseFields(t *testing.T) {
+	g := newGateway(t, respond(201, created("INC1")))
+	cf := testConfig("snow", g.URL)
+	config.Set(cf, "defaults", []any{map[string]any{"set": map[string]any{
+		"short_description":      "from defaults",
+		"impact":                 "3",
+		"__incident_correlation": "raw",
+	}}})
+
+	_, err := doRaise(cf, raiseOptions{fields: []string{"short_description=from flag", "impact=", "urgency=a=b", "__incident_correlation=other"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]string
+	if err := json.Unmarshal([]byte(g.last.body), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["short_description"] != "from flag" || got["urgency"] != "a=b" || got["correlation_id"] != ims.CorrelationID("other") {
+		t.Errorf("body = %v", got)
+	}
+	if _, ok := got["impact"]; ok {
+		t.Errorf("impact not removed: %v", got)
+	}
+
+	if _, err := doRaise(cf, raiseOptions{fields: []string{"novalue"}}); err == nil {
+		t.Error("no error for a field that is not field=value")
+	}
+}
