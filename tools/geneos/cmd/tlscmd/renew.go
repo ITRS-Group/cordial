@@ -46,6 +46,7 @@ const (
 
 func init() {
 	tlsCmd.AddCommand(renewCmd)
+	cmd.AddDryRunFlag(renewCmd)
 
 	renewCmd.Flags().BoolVar(&renewCmdSigning, "signing", false, "Renew the signing certificate instead of instance certificates")
 
@@ -80,6 +81,9 @@ var renewCmd = &cobra.Command{
 	},
 	RunE: func(command *cobra.Command, _ []string) (err error) {
 		if renewCmdSigning {
+			if instance.DryRun {
+				return errors.New("--dry-run cannot be used with --signing")
+			}
 			// renew signing certificate
 			confDir := config.AppConfigDir()
 			if confDir == "" {

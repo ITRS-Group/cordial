@@ -93,6 +93,14 @@ func TestTLSRenewAndImportGuards(t *testing.T) {
 		t.Fatal("certificate renewed without --within or --force")
 	}
 
+	// a dry run changes nothing
+	if res = cmdtest.Run(t, cmd.Cmd, "tls", "renew", "gateway", "gw1", "--force", "--dry-run"); res.Err != nil || !strings.Contains(res.Stdout, "dry run") {
+		t.Fatalf("renew --dry-run: %v\n%s", res.Err, res.Stdout)
+	}
+	if fp, _ := gatewayCert(t); fp != original {
+		t.Fatal("certificate renewed by a dry run")
+	}
+
 	// renewed when it expires within the given days, with a backup
 	if res = cmdtest.Run(t, cmd.Cmd, "tls", "renew", "gateway", "gw1", "--within", "400"); res.Err != nil {
 		t.Fatalf("renew --within: %v", res.Err)
@@ -183,6 +191,10 @@ func TestTLSRenewSigningGuard(t *testing.T) {
 	before, _, err := geneos.ReadSigningCertificateAndKey()
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	if res := cmdtest.Run(t, cmd.Cmd, "tls", "renew", "--signing", "--force", "--dry-run"); res.Err == nil || !strings.Contains(res.Err.Error(), "--dry-run") {
+		t.Errorf("tls renew --signing --dry-run error = %v, want a --dry-run error", res.Err)
 	}
 
 	res := cmdtest.Run(t, cmd.Cmd, "tls", "renew", "--signing")

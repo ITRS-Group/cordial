@@ -39,6 +39,7 @@ var unsetCmdRebuild, unsetCmdForce bool
 
 func init() {
 	Cmd.AddCommand(unsetCmd)
+	AddDryRunFlag(unsetCmd)
 
 	unsetCmd.Flags().VarP(&unsetCmdValues.Keys, "key", "k", "Unset configuration parameter `KEY`\n(Repeat as required)")
 

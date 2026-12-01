@@ -13,6 +13,7 @@ geneos disable [TYPE] [NAME...] [flags]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -S, --stop[=true|false]         Stop instances
   -F, --force[=true|false]        Force disable instances
       --allow-root[=true|false]   allow running as root (not recommended)

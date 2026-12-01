@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/itrs-group/cordial"
 	"github.com/itrs-group/cordial/pkg/config"
@@ -224,4 +225,46 @@ func TestBackup(t *testing.T) {
 			t.Fatalf("error = %v, want %q", res.Err, want)
 		}
 	})
+}
+
+func TestBackupKeepsExistingArchive(t *testing.T) {
+	cmdtest.Env(t)
+	if res := cmdtest.Run(t, cmd.Cmd, "add", "gateway", "gw1"); res.Err != nil {
+		t.Fatalf("add: %v\n%s%s", res.Err, res.Stdout, res.Stderr)
+	}
+
+	for _, name := range []string{"gw1.tar.gz", "gw1.tgz"} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			archive := filepath.Join(dir, name)
+			if err := os.WriteFile(archive, []byte("previous"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			mtime := time.Date(2026, 1, 2, 3, 4, 5, 0, time.Local)
+			if err := os.Chtimes(archive, mtime, mtime); err != nil {
+				t.Fatal(err)
+			}
+
+			// two backups in a row keep both earlier files
+			for range 2 {
+				if res := cmdtest.Run(t, cmd.Cmd, "backup", "gateway", "gw1", "-o", archive); res.Err != nil {
+					t.Fatalf("backup: %v\n%s", res.Err, res.Stderr)
+				}
+			}
+
+			stem, ext, _ := strings.Cut(name, ".")
+			kept := filepath.Join(dir, stem+"-20260102030405."+ext)
+			if b, err := os.ReadFile(kept); err != nil || string(b) != "previous" {
+				t.Errorf("previous archive not kept as %s: %v", kept, err)
+			}
+			entries, _ := os.ReadDir(dir)
+			if len(entries) != 3 {
+				var names []string
+				for _, e := range entries {
+					names = append(names, e.Name())
+				}
+				t.Errorf("archives = %v, want the new one and two kept", names)
+			}
+		})
+	}
 }

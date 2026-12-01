@@ -19,6 +19,7 @@ package tlscmd
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -46,6 +47,7 @@ var importCmdForce bool
 
 func init() {
 	tlsCmd.AddCommand(importCmd)
+	cmd.AddDryRunFlag(importCmd)
 
 	importCmd.Flags().StringArrayVarP(&importCmdFiles, "file", "f", nil,
 		`Certificate or bundle file name or glob pattern to import.
@@ -141,6 +143,9 @@ geneos tls import --roots-only --file /path/to/root.pem --file '/path/to/more/*.
 		}
 
 		if ct == nil && len(names) == 0 {
+			if instance.DryRun {
+				return errors.New("--dry-run can only be used when importing an instance bundle")
+			}
 			if len(files) > 1 && !importCmdRootsOnly {
 				return fmt.Errorf("more than one file specified (%s), but only one file can be imported at a time unless --roots-only is used", strings.Join(files, ", "))
 			}

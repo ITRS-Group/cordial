@@ -43,6 +43,7 @@ func init() {
 	migrateCmd.Flags().BoolVarP(&migrateCmdCheck, "check", "c", false, "check if instance is already migrated")
 
 	tlsCmd.AddCommand(migrateCmd)
+	cmd.AddDryRunFlag(migrateCmd)
 }
 
 //go:embed _docs/migrate.md

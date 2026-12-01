@@ -36,6 +36,7 @@ var rebuildCmdForce, rebuildCmdReload bool
 
 func init() {
 	Cmd.AddCommand(rebuildCmd)
+	AddDryRunFlag(rebuildCmd)
 
 	rebuildCmd.Flags().BoolVarP(&rebuildCmdForce, "force", "F", false, "Force rebuild")
 	rebuildCmd.Flags().BoolVarP(&rebuildCmdReload, "reload", "r", false, "Reload instances after rebuild")

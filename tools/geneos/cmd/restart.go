@@ -38,6 +38,7 @@ var restartCmdPort uint16
 
 func init() {
 	Cmd.AddCommand(restartCmd)
+	AddDryRunFlag(restartCmd)
 
 	restartCmd.Flags().BoolVarP(&restartCmdAll, "all", "a", false, "Start all matching instances, not just those already running")
 	restartCmd.Flags().BoolVarP(&restartCmdForce, "force", "F", false, "Force restart of protected instances")
@@ -90,7 +91,7 @@ var restartCmd = &cobra.Command{
 				return
 			}).Report(os.Stdout)
 
-			if restartCmdLogs {
+			if restartCmdLogs && !instance.DryRun {
 				// also watch STDERR on start-up
 				instance.FollowInstanceLogs(instances, instance.WithStderr(true)) // never returns
 			}
@@ -108,7 +109,7 @@ var restartCmd = &cobra.Command{
 			return
 		}).Report(os.Stdout)
 
-		if restartCmdLogs {
+		if restartCmdLogs && !instance.DryRun {
 			// also watch STDERR on start-up
 			// never returns
 			instance.FollowLogs(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, instance.WithStderr(true)) // never returns

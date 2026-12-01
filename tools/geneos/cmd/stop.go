@@ -34,6 +34,7 @@ var stopCmdPort uint16
 
 func init() {
 	Cmd.AddCommand(stopCmd)
+	AddDryRunFlag(stopCmd)
 
 	stopCmd.Flags().Uint16VarP(&stopCmdPort, "port", "p", 0, "Stop instance matching port (overrides TYPE and NAME)")
 	stopCmd.Flags().BoolVarP(&stopCmdForce, "force", "F", false, "Stop protected instances")

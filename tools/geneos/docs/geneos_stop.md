@@ -17,6 +17,7 @@ geneos stop [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -p, --port uint16               Stop instance matching port (overrides TYPE and NAME)
   -F, --force[=true|false]        Stop protected instances
   -K, --kill[=true|false]         Force immediate stop by sending an immediate SIGKILL
