@@ -13,7 +13,9 @@ geneos disable [TYPE] [NAME...] [flags]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -S, --stop[=true|false]         Stop instances
   -F, --force[=true|false]        Force disable instances
       --allow-root[=true|false]   allow running as root (not recommended)

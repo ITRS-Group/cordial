@@ -49,6 +49,7 @@ geneos package install [flags] [TYPE] [FILE|URL...]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -u, --username string           Username for downloads, defaults to configuration value in download.username
   -L, --local[=true|false]        Install from local files only.
                                   * Implied if files or directories are given on command line.

@@ -19,6 +19,7 @@ package instance
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"syscall"
@@ -40,6 +41,15 @@ func IsDisabled(i geneos.Instance) bool {
 // IsProtected returns true if instance i is marked protected
 func IsProtected(i geneos.Instance) bool {
 	return config.Get[bool](i.Config(), "protected")
+}
+
+// CheckProtected returns an error if instance i is marked protected
+// and allow is false.
+func CheckProtected(i geneos.Instance, allow bool) error {
+	if !allow && IsProtected(i) {
+		return fmt.Errorf("%w, use --protected to act on it", geneos.ErrProtected)
+	}
+	return nil
 }
 
 // IsRunning returns true if the instance is running. If it is not

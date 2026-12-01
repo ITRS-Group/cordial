@@ -25,6 +25,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/itrs-group/cordial/tools/geneos/cmd"
 	"github.com/itrs-group/cordial/tools/geneos/internal/geneos"
@@ -37,7 +38,15 @@ func init() {
 	hostCmd.AddCommand(deleteCmd)
 
 	deleteCmd.Flags().BoolVarP(&deleteCmdForce, "force", "F", false, "Delete instances without checking if disabled")
-	deleteCmd.Flags().BoolVarP(&deleteCmdRecurse, "all", "R", false, "Recursively delete all instances on the host before removing the host config")
+	deleteCmd.Flags().BoolVarP(&deleteCmdRecurse, "instances", "R", false, "Also delete all instances on the host before removing the host config")
+
+	// --all was the previous name of --instances
+	deleteCmd.Flags().SetNormalizeFunc(func(f *pflag.FlagSet, name string) pflag.NormalizedName {
+		if name == "all" {
+			name = "instances"
+		}
+		return pflag.NormalizedName(name)
+	})
 	deleteCmd.Flags().BoolVarP(&deleteCmdStop, "stop", "S", false, "Stop all instances on the host before deleting the local entry")
 
 	deleteCmd.Flags().SortFlags = false

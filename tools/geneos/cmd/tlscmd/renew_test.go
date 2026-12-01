@@ -218,3 +218,53 @@ func TestTLSRenewSigningGuard(t *testing.T) {
 		t.Errorf("signing certificate expires %v, after the root %v", after.NotAfter, rootCert.NotAfter)
 	}
 }
+
+func TestTLSProtectedInstance(t *testing.T) {
+	cmdtest.Env(t)
+	for _, args := range [][]string{{"tls", "init"}, {"add", "gateway", "gw1"}, {"protect", "gateway", "gw1"}} {
+		if res := cmdtest.Run(t, cmd.Cmd, args...); res.Err != nil {
+			t.Fatalf("%v: %v\n%s", args, res.Err, res.Stderr)
+		}
+	}
+	original, _ := gatewayCert(t)
+
+	extRoot, extKey := externalCA(t, "external root")
+	certFile, keyFile, _ := externalLeaf(t, extRoot, extKey)
+	for _, args := range [][]string{
+		{"tls", "renew", "gateway", "gw1", "--force"},
+		{"tls", "import", "gateway", "gw1", "-f", certFile, "-k", keyFile, "--force"},
+	} {
+		if res := cmdtest.Run(t, cmd.Cmd, args...); res.Err == nil {
+			t.Errorf("%v on a protected instance succeeded:\n%s", args, res.Stdout)
+		}
+		if fp, _ := gatewayCert(t); fp != original {
+			t.Fatalf("%v changed the certificate of a protected instance", args)
+		}
+	}
+
+	if res := cmdtest.Run(t, cmd.Cmd, "tls", "renew", "gateway", "gw1", "--force", "--protected"); res.Err != nil {
+		t.Fatalf("renew --protected: %v\n%s", res.Err, res.Stderr)
+	}
+	if fp, _ := gatewayCert(t); fp == original {
+		t.Error("certificate not renewed with --protected")
+	}
+}
+
+func TestTLSNewProtectedInstance(t *testing.T) {
+	cmdtest.Env(t)
+	for _, args := range [][]string{{"tls", "init"}, {"add", "gateway", "gw1", "--insecure"}, {"protect", "gateway", "gw1"}} {
+		if res := cmdtest.Run(t, cmd.Cmd, args...); res.Err != nil {
+			t.Fatalf("%v: %v\n%s", args, res.Err, res.Stderr)
+		}
+	}
+	if res := cmdtest.Run(t, cmd.Cmd, "tls", "new", "gateway", "gw1"); res.Err == nil {
+		t.Fatalf("tls new on a protected instance succeeded:\n%s", res.Stdout)
+	}
+	if res := cmdtest.Run(t, cmd.Cmd, "tls", "new", "gateway", "gw1", "--protected"); res.Err != nil {
+		t.Fatalf("tls new --protected: %v\n%s", res.Err, res.Stderr)
+	}
+	// with a valid certificate nothing changes, so no --protected is needed
+	if res := cmdtest.Run(t, cmd.Cmd, "tls", "new", "gateway", "gw1"); res.Err != nil {
+		t.Fatalf("tls new with an existing certificate: %v\n%s", res.Err, res.Stderr)
+	}
+}

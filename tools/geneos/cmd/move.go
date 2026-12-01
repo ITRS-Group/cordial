@@ -31,6 +31,7 @@ import (
 
 func init() {
 	Cmd.AddCommand(moveCmd)
+	AddProtectedFlag(moveCmd)
 }
 
 //go:embed _docs/move.md
@@ -64,7 +65,7 @@ var moveCmd = &cobra.Command{
 			}
 			for _, n := range names[:len(names)-1] {
 				log.Debug("moving instance", slog.String("src", n), slog.String("destination", names[len(names)-1]))
-				if moveErr := instance.Copy(ct, n, names[len(names)-1], instance.Move()); moveErr != nil {
+				if moveErr := instance.Copy(ct, n, names[len(names)-1], instance.Move(), instance.AllowProtected(AllowProtected)); moveErr != nil {
 					err = ReportFailure(n, moveErr)
 				}
 			}
@@ -81,6 +82,6 @@ var moveCmd = &cobra.Command{
 			return geneos.ErrInvalidArgs
 		}
 
-		return instance.Copy(ct, names[0], names[1], instance.Move(), instance.Params(params...))
+		return instance.Copy(ct, names[0], names[1], instance.Move(), instance.AllowProtected(AllowProtected), instance.Params(params...))
 	},
 }

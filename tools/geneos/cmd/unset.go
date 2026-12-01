@@ -39,6 +39,7 @@ var unsetCmdRebuild, unsetCmdForce bool
 
 func init() {
 	Cmd.AddCommand(unsetCmd)
+	AddProtectedFlag(unsetCmd)
 	AddDryRunFlag(unsetCmd)
 
 	unsetCmd.Flags().VarP(&unsetCmdValues.Keys, "key", "k", "Unset configuration parameter `KEY`\n(Repeat as required)")
@@ -101,6 +102,9 @@ geneos unset san -g Gateway1
 		}
 		return instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, func(i geneos.Instance, _ ...any) (resp *responses.General) {
 			resp = responses.New[responses.General](i)
+			if resp.Err = instance.CheckProtected(i, AllowProtected); resp.Err != nil {
+				return
+			}
 
 			cf := i.Config()
 

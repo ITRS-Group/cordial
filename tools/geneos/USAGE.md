@@ -415,11 +415,14 @@ geneos tls new netprobe
 geneos tls new 'PROD*'
 ```
 
-To replace existing certificates, either because they have expired or you have new signing certificates for your installation, use the `geneos tls renew` command. This will replace existing certificates (but reuse any existing private keys) so you may want to limit this by specifying component types and names, like this:
+To replace existing certificates, either because they are expiring or you have new signing certificates for your installation, use the `geneos tls renew` command. This creates new certificates and private keys. By default only certificates that expire within 30 days, and that were issued by the local root certificate, are renewed; others are skipped with the reason. Use `--within DAYS` to change the period, or `--force` to renew regardless, and limit the command by specifying component types and names, like this:
 
 ```bash
-geneos tls renew gateway LDN_1
+geneos tls renew --within 60
+geneos tls renew gateway LDN_1 --force
 ```
+
+The previous certificate and key are kept and can be restored with `geneos tls renew --unroll`. Use `--dry-run` to list the instances selected; it does not apply the expiry and issuer checks.
 
 ### `geneos tls list`
 

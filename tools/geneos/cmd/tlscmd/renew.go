@@ -46,6 +46,7 @@ const (
 
 func init() {
 	tlsCmd.AddCommand(renewCmd)
+	cmd.AddProtectedFlag(renewCmd)
 	cmd.AddDryRunFlag(renewCmd)
 
 	renewCmd.Flags().BoolVar(&renewCmdSigning, "signing", false, "Renew the signing certificate instead of instance certificates")
@@ -149,6 +150,10 @@ func renewInstanceCert(i geneos.Instance, _ ...any) (resp *responses.General) {
 	cf := i.Config()
 
 	resp = responses.New[responses.General](i)
+
+	if resp.Err = instance.CheckProtected(i, cmd.AllowProtected); resp.Err != nil {
+		return
+	}
 
 	confDir := config.AppConfigDir()
 	if confDir == "" {

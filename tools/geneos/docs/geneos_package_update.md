@@ -25,6 +25,7 @@ geneos package update [flags] [TYPE] [VERSION]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -V, --version string            Update to this version, defaults to latest
   -b, --base string               Base name for the symlink, defaults to active_prod (default "active_prod")
   -R, --restart[=true|false]      Restart all instances that may have an update applied (default true)

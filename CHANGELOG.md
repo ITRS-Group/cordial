@@ -13,6 +13,8 @@
 
 * **Geneos management:** Improved profiles, rebuilds, TLS, package installation and Active Dashboard editing.
 
+* **Guardrails:** Commands run across many instances no longer replace external or current certificates, change protected instances, or overwrite signing keys and backups without an explicit option, and `--dry-run` shows what would be selected.
+
 * **Gateway includes (preview):** Source-aware versioned includes, site-specific configuration, and new commands to install, repair and prune them.
 
 * **Incident integrations:** More reliable ServiceNow and ServiceDesk Plus workflows, with stricter authentication, correlation and error handling, and a migration path from `servicenow2` to `ims-gateway` and `geneos incident`.
@@ -35,6 +37,8 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **Migrating from `servicenow2`:** New `ims-gateway migrate proxy` and `ims-gateway migrate client` commands translate `servicenow2` proxy and client configuration files to `ims-gateway.yaml` and the `ims.yaml` used by `geneos incident`, keeping comments and correlation IDs, and list anything to check by hand. `geneos incident raise` gains `--field field=value`, replacing the `field=value` arguments of `servicenow2 client`, and honours `--quiet`.
 
+* **`geneos` guardrails:** `--dry-run`/`-n` on `stop`, `restart`, `delete`, `clean`, `reset`, `rebuild`, `set`, `unset`, `disable`, `tls renew`, `tls import` and `tls migrate`; `--protected` on all commands that change protected instances; `tls renew --within DAYS`; `reset --restart`; an `Origin` column in `tls list --long`; and `--force` for `tls import`.
+
 * **Release documentation:** Versioned highlights and update notes are included in Markdown and PDF.
 
 ## Version v1.31.0 Changes
@@ -47,6 +51,8 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **Incident integrations:** Require authentication tokens and incident correlation IDs, report upstream failures consistently, and fail clients when an incident was not accepted. The proxy and gateway use the field values and queries they receive as they are, without expanding them; clients still expand their own configuration. The IMS Gateway always sends `__snow_` prefixed fields to ServiceNow without the prefix, not only when there is a transformation for the state of the incident, and the example `ims.yaml` sets ServiceNow impact and urgency with `__snow_impact` and `__snow_urgency`.
 
+* **Guardrails:** `tls renew` skips certificates that are not expiring or not issued by the local root, `tls import` keeps certificates and signing chains from other roots, certificates never outlive their signer, and replaced certificates, signing keys and backup archives are kept. Protection now covers configuration, file, move, TLS and AES changes. `reset` no longer restarts instances by default, `clean --full` is replaced by `reset`, `import` needs a target, `set` rejects arguments that are neither names nor settings, and `host delete --all` is renamed `--instances`.
+
 * **GDNA and reporting:** Stricter configuration and report error handling, corrected filtering and source identification, and consistent log settings. Email reports are withheld if an included report fails.
 
 * **Release and compatibility:** Includes move out of the main archive, and the original `servicenow`, `pagerduty` and `san-config` leave release distributions. Built with Go 1.27.4 and updated dependencies. Command-output, flag, configuration and Go API compatibility changes are detailed in the [update notes](UPDATENOTES.md#v1310-in-development).
@@ -56,6 +62,8 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 * **Installation and profile regressions:** Restore `geneos init --restore`, `--no-install` and named installations; correct hostname expansion, incomplete profile deployments, saved options and member rebuild/reload propagation.
 
 * **Data protection:** Preserve existing instance directories, configuration, imported files, keystores and truststores after failed operations. Prevent partial downloads, package installs and restores from appearing complete, and stop `geneos init` replacing existing root and signing certificates.
+
+* **TLS:** `tls renew` renews expired certificates instead of failing with "does not exist", `tls migrate` completes external chains from roots in the ca-bundle instead of failing, and importing a signing bundle no longer deletes the local root private key. Corrected `tls init` and update-note references to `--overwrite` and `tls renew --signer`, which are `--force` and `--signing`.
 
 * **Gateway configuration:** Preserve XML content, attributes, comments and element order during edits; include-reference repairs no longer rewrite unrelated setup content.
 

@@ -21,7 +21,9 @@ geneos unset [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -k, --key KEY                   Unset configuration parameter KEY
                                   (Repeat as required)
   -e, --env NAME                  Remove an environment variable NAME

@@ -31,7 +31,9 @@ geneos tls import [flags] [TYPE] [NAME...] [PATH]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -f, --file stringArray          Certificate or bundle file name or glob pattern to import.
                                   Can be repeated, and is combined with any file names given as
                                   arguments. Use this to avoid file names being mistaken for

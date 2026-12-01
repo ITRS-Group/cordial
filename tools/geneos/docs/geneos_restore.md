@@ -62,11 +62,11 @@ This is intentional. Root and signing material is managed separately from instan
 
    ```bash
    geneos init --restore backup.tar.gz
-   geneos tls import --file <exported-bundle>
-   geneos tls renew
+   geneos tls import --force --file <exported-bundle>
+   geneos tls renew --force
    ```
 
-   `geneos tls renew` runs on the restored server and replaces existing instance certificates using the imported signing key. Select specific component types or instance names when only some certificates need renewing.
+   The restore creates a new local root and signing certificate, so `--force` is needed to replace them with the imported ones; the replaced files are kept with a `.old` suffix. `geneos tls renew --force` runs on the restored server and replaces existing instance certificates using the imported signing key, whatever their expiry. Select specific component types or instance names when only some certificates need renewing, and add `--protected` for protected instances.
 
 **Option 2: Create replacement instance bundles centrally**
 

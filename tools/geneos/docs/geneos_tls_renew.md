@@ -77,7 +77,9 @@ geneos tls renew [TYPE] [NAME...] [flags]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
       --signing[=true|false]      Renew the signing certificate instead of instance certificates
   -E, --expiry int                Instance certificate expiry duration in days.
                                   (No effect with --signing) (default 365)

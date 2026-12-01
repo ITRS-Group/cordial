@@ -138,7 +138,9 @@ geneos set [flags] [TYPE] [NAME...] [KEY=VALUE...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]          List the instances that would be acted on, without changing them
+      --protected[=true|false]        Also act on instances marked protected
+  -n, --dry-run[=true|false]          List the instances selected, without acting on them.
+                                      Per-instance checks, such as protection or expiry, are not applied
   -k, --keyfile KEYFILE               keyfile to use for encoding secrets
                                       default is instance configured keyfile,
                                       or user keyfile if not used by the instance type

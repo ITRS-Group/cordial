@@ -27,6 +27,7 @@ geneos package uninstall [flags] [TYPE] [VERSION]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -b, --base BASE                 Remove the base link BASE for matching TYPEs if no instances reference it.
                                   This overrides other options below.
   -V, --version VERSION           Uninstall VERSION

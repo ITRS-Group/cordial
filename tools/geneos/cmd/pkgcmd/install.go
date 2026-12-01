@@ -47,6 +47,7 @@ var installCmdArchives []string
 
 func init() {
 	packageCmd.AddCommand(installCmd)
+	cmd.AddProtectedFlag(installCmd)
 
 	installCmd.Flags().StringVarP(&installCmdUsername, "username", "u", "", "Username for downloads, defaults to configuration value in download.username")
 
@@ -348,7 +349,7 @@ geneos package install md-gateway-asx -N -S
 			return Install(h, ct, options...)
 		}
 
-		if len(instance.Instances(h, ct, instance.MatchParameters("protected=true", "version="+installCmdBase))) > 0 && installCmdUpdate && !installCmdForce {
+		if len(instance.Instances(h, ct, instance.MatchParameters("protected=true", "version="+installCmdBase))) > 0 && installCmdUpdate && !installCmdForce && !cmd.AllowProtected {
 			return errors.New("there are one or more protected instances using the current version, use `--force` to override")
 		}
 
@@ -368,7 +369,7 @@ geneos package install md-gateway-asx -N -S
 				geneos.Restart(instances...),
 				geneos.StartFunc(instance.Start),
 				geneos.StopFunc(func(i geneos.Instance, _ ...any) error {
-					return instance.Stop(i, instance.WithStopForce(installCmdForce))
+					return instance.Stop(i, instance.WithStopForce(installCmdForce || cmd.AllowProtected))
 				}))
 		}
 

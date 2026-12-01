@@ -38,6 +38,7 @@ var updateCmdForce, updateCmdRestart, updateCmdInstall bool
 
 func init() {
 	packageCmd.AddCommand(updateCmd)
+	cmd.AddProtectedFlag(updateCmd)
 
 	updateCmd.Flags().StringVarP(&updateCmdVersion, "version", "V", "", "Update to this version, defaults to latest")
 
@@ -113,7 +114,7 @@ geneos package update md-gateway-asx
 		}
 
 		version := updateCmdVersion
-		if len(instance.Instances(h, ct, instance.MatchParameters("protected=true", "version="+updateCmdBase))) > 0 && !updateCmdForce {
+		if len(instance.Instances(h, ct, instance.MatchParameters("protected=true", "version="+updateCmdBase))) > 0 && !updateCmdForce && !cmd.AllowProtected {
 			return errors.New("there are one or more protected instances using the current version, use `--force` to override")
 		}
 		if updateCmdVersion == "" && len(args) > 0 {
@@ -142,7 +143,7 @@ geneos package update md-gateway-asx
 			geneos.Restart(instances...),
 			geneos.StartFunc(instance.Start),
 			geneos.StopFunc(func(i geneos.Instance, _ ...any) error {
-				return instance.Stop(i, instance.WithStopForce(updateCmdForce))
+				return instance.Stop(i, instance.WithStopForce(updateCmdForce || cmd.AllowProtected))
 			}))
 	},
 }

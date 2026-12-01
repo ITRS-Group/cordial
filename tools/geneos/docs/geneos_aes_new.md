@@ -19,6 +19,7 @@ geneos aes new [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -k, --keyfile KEYFILE           Path to key file, defaults to STDOUT
       --user[=true|false]         Write to user key file (typically "${HOME}/.config/geneos/keyfile.aes")
   -b, --backup string             Backup existing keyfile with extension given (default "-prev")

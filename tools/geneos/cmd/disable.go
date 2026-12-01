@@ -34,6 +34,7 @@ var disableCmdForce, disableCmdStop bool
 
 func init() {
 	Cmd.AddCommand(disableCmd)
+	AddProtectedFlag(disableCmd)
 	AddDryRunFlag(disableCmd)
 
 	disableCmd.Flags().BoolVarP(&disableCmdStop, "stop", "S", false, "Stop instances")
@@ -69,7 +70,7 @@ var disableCmd = &cobra.Command{
 				return
 			}
 
-			if instance.IsProtected(i) && !disableCmdForce {
+			if instance.IsProtected(i) && !disableCmdForce && !AllowProtected {
 				resp.Err = geneos.ErrProtected
 				return
 			}

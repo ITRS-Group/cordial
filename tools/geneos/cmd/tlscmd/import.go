@@ -47,6 +47,7 @@ var importCmdForce bool
 
 func init() {
 	tlsCmd.AddCommand(importCmd)
+	cmd.AddProtectedFlag(importCmd)
 	cmd.AddDryRunFlag(importCmd)
 
 	importCmd.Flags().StringArrayVarP(&importCmdFiles, "file", "f", nil,
@@ -279,6 +280,10 @@ func tlsWriteInstance(i geneos.Instance, params ...any) (resp *responses.General
 	certBundle, ok := params[0].(*certs.CertificateBundle)
 	if !ok {
 		resp.Err = fmt.Errorf("%w: params[0] not a certs.CertificateBundle", geneos.ErrInvalidArgs)
+		return
+	}
+
+	if resp.Err = instance.CheckProtected(i, cmd.AllowProtected); resp.Err != nil {
 		return
 	}
 
