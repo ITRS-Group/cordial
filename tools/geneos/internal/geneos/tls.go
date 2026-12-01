@@ -124,6 +124,40 @@ func ReadRootCertificateAndKey() (cert *x509.Certificate, key certs.PrivateKey, 
 	return
 }
 
+// IssuedByLocalRoot returns true if cert was issued by the local root
+// certificate, either directly or through one of the intermediates or
+// the current signing certificate. Only signatures are checked, so
+// expired certificates and those issued by an earlier signing
+// certificate (if it is in intermediates) are still recognised. If
+// there is no local root certificate then false is returned without
+// an error.
+func IssuedByLocalRoot(cert *x509.Certificate, intermediates ...*x509.Certificate) (local bool, err error) {
+	rootPath, err := RootCertificatePath()
+	if err != nil {
+		return
+	}
+	roots, err := certs.ReadCertificates(LOCAL, rootPath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			err = nil
+		}
+		return
+	}
+	if len(roots) == 0 {
+		return
+	}
+
+	// the signing certificate may have expired, so read it directly
+	// rather than using readSigningCertificate()
+	if signingPath, err := SigningCertificatePath(); err == nil {
+		if signing, err := certs.ReadCertificates(LOCAL, signingPath); err == nil {
+			intermediates = append(intermediates, signing...)
+		}
+	}
+
+	return certs.IssuedBy(cert, roots[0], intermediates...), nil
+}
+
 // SigningCertificatePath returns the path to the signing certificate in
 // the user's app config directory.
 func SigningCertificatePath() (string, error) {
@@ -218,7 +252,13 @@ func readSigningPrivateKey() (key certs.PrivateKey, err error) {
 // signing certificate and private key then these are written to the
 // user's app config directory along with the root certificate. The
 // ca-bundle is updated with the root certificate.
-func TLSImportBundle(signingBundleSource, privateKeySource string, signingBundlePassword config.Secret, signingBundlePrompt func(bool, int, ...string) (config.Secret, error), rootsOnly bool) (err error) {
+//
+// Unless force is true, an existing local signing certificate is only
+// replaced if there is no local root private key, which would
+// otherwise be lost, and the root certificate in the bundle is the
+// same as the existing local root certificate. The existing files are
+// kept with a ".old" suffix.
+func TLSImportBundle(signingBundleSource, privateKeySource string, signingBundlePassword config.Secret, signingBundlePrompt func(bool, int, ...string) (config.Secret, error), rootsOnly, force bool) (err error) {
 	confDir := config.AppConfigDir()
 	if confDir == "" {
 		return config.ErrNoUserConfigDir
@@ -299,6 +339,27 @@ func TLSImportBundle(signingBundleSource, privateKeySource string, signingBundle
 		return errors.New("no root certificate found in signing bundle")
 	}
 
+	if !force {
+		if err = checkSigningReplace(confDir, certBundle.Root); err != nil {
+			return err
+		}
+	}
+
+	// keep the existing files, which also removes any existing root
+	// private key that does not belong to the imported root
+	backups, err := BackupLocalFiles(
+		LOCAL.Join(confDir, SigningCertBasename+certs.PEMExtension),
+		LOCAL.Join(confDir, SigningCertBasename+certs.KEYExtension),
+		LOCAL.Join(confDir, RootCABasename+certs.PEMExtension),
+		LOCAL.Join(confDir, RootCABasename+certs.KEYExtension),
+	)
+	for _, b := range backups {
+		fmt.Printf("existing file backed up to %s\n", b)
+	}
+	if err != nil {
+		return err
+	}
+
 	if err = certs.WriteCertificates(LOCAL, LOCAL.Join(confDir, SigningCertBasename+certs.PEMExtension), cert); err != nil {
 		return err
 	}
@@ -314,11 +375,6 @@ func TLSImportBundle(signingBundleSource, privateKeySource string, signingBundle
 	}
 	fmt.Printf("root CA certificate written to %s\n", LOCAL.Join(confDir, RootCABasename+certs.PEMExtension))
 
-	// remove any existing root private key
-	if err := LOCAL.Remove(LOCAL.Join(confDir, RootCABasename+certs.KEYExtension)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		fmt.Printf("cannot delete existing root private key %q. Please delete manually\n", LOCAL.Join(confDir, RootCABasename+certs.KEYExtension))
-	}
-
 	if updated, err := certs.UpdateCACertsFiles(LOCAL, PathToCABundle(LOCAL), certBundle.Root); err != nil {
 		return err
 	} else if updated {
@@ -327,6 +383,55 @@ func TLSImportBundle(signingBundleSource, privateKeySource string, signingBundle
 		fmt.Printf("ca-bundle %s already contains root certificate, no changes made\n", PathToCABundle(LOCAL, certs.PEMExtension))
 	}
 
+	return
+}
+
+// checkSigningReplace returns an error if the local signing and root
+// certificates should not be replaced by a signing bundle with the
+// root certificate root, because a local root private key would be
+// lost or the root certificate is different.
+func checkSigningReplace(confDir string, root *x509.Certificate) error {
+	rootKeyPath := LOCAL.Join(confDir, RootCABasename+certs.KEYExtension)
+	if _, err := LOCAL.Stat(rootKeyPath); err == nil {
+		return fmt.Errorf("a local root private key exists (%s) and importing a signing bundle replaces the local root certificate, use `geneos tls import --force` to import it anyway, keeping the existing files with a %q suffix", rootKeyPath, "."+oldSuffix)
+	}
+
+	rootPath := LOCAL.Join(confDir, RootCABasename+certs.PEMExtension)
+	existing, err := certs.ReadCertificates(LOCAL, rootPath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return fmt.Errorf("reading existing root certificate: %w", err)
+	}
+	if len(existing) > 0 && !existing[0].Equal(root) {
+		return fmt.Errorf("the signing bundle has a different root certificate (%q) to the local one (%q), use `geneos tls import --force` to import it anyway, keeping the existing files with a %q suffix", root.Subject.CommonName, existing[0].Subject.CommonName, "."+oldSuffix)
+	}
+	return nil
+}
+
+// oldSuffix is appended to the names of local root and signing
+// certificate files that are replaced
+const oldSuffix = "old"
+
+// BackupLocalFiles renames each of the existing local files in paths by
+// appending oldSuffix, replacing any earlier backup. Files that do not
+// exist are skipped. The names of the backups are returned.
+func BackupLocalFiles(paths ...string) (backups []string, err error) {
+	for _, p := range paths {
+		if _, err = LOCAL.Stat(p); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				err = nil
+				continue
+			}
+			return
+		}
+		b := p + "." + oldSuffix
+		if err = LOCAL.Rename(p, b); err != nil {
+			return
+		}
+		backups = append(backups, b)
+	}
 	return
 }
 
@@ -410,6 +515,20 @@ func TLSInit(hostname string, overwrite bool, keytype certs.KeyType) (err error)
 
 	// directory permissions do not need to be restrictive
 	if err = LOCAL.MkdirAll(confDir, 0775); err != nil {
+		return err
+	}
+
+	// keep any existing root and signing files
+	backups, err := BackupLocalFiles(
+		LOCAL.Join(confDir, RootCABasename+certs.PEMExtension),
+		LOCAL.Join(confDir, RootCABasename+certs.KEYExtension),
+		LOCAL.Join(confDir, SigningCertBasename+certs.PEMExtension),
+		LOCAL.Join(confDir, SigningCertBasename+certs.KEYExtension),
+	)
+	for _, b := range backups {
+		fmt.Printf("existing file backed up to %s\n", b)
+	}
+	if err != nil {
 		return err
 	}
 

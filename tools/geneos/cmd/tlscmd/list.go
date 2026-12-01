@@ -69,6 +69,7 @@ type listCertLongType struct {
 	PrivateKey        string        `json:"privatekey,omitempty"`
 	TrustChain        string        `json:"trustchain,omitempty"`
 	Issuer            string        `json:"issuer,omitempty"`
+	Origin            string        `json:"origin,omitempty"`
 	SubAltNames       []string      `json:"sans,omitempty"`
 	IPs               []net.IP      `json:"ip_addresses,omitempty"`
 	Fingerprint       string        `json:"fingerprint,omitempty"`
@@ -369,6 +370,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 						"",
 						rootCertFile,
 						rootCert.Issuer.CommonName,
+						originLocal,
 						nil,
 						nil,
 						fmt.Sprintf("%X", sha1.Sum(rootCert.Raw)),
@@ -389,6 +391,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 						"",
 						rootCertFile,
 						signingCert.Issuer.CommonName,
+						signingOrigin(),
 						nil,
 						nil,
 						fmt.Sprintf("%X", sha1.Sum(signingCert.Raw)),
@@ -413,6 +416,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 			"privateKey",
 			"chain",
 			"issuer",
+			"origin",
 			"subjAltNames",
 			"IPs",
 			"fingerprint",
@@ -433,6 +437,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 					"",
 					rootCertFile,
 					rootCert.Issuer.CommonName,
+					originLocal,
 					"",
 					"",
 					fmt.Sprintf("%X", sha1.Sum(rootCert.Raw)),
@@ -453,6 +458,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 					"",
 					rootCertFile,
 					signingCert.Issuer.CommonName,
+					signingOrigin(),
 					"",
 					"",
 					fmt.Sprintf("%X", sha1.Sum(signingCert.Raw)),
@@ -504,6 +510,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 			"PrivateKeyFile",
 			"TrustChain",
 			"Issuer",
+			"Origin",
 			"SubjAltNames",
 			"IPs",
 			"Fingerprint",
@@ -523,6 +530,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 					"",
 					rootCertFile,
 					rootCert.Issuer.CommonName,
+					originLocal,
 					"[]",
 					"[]",
 					fmt.Sprintf("%X", sha1.Sum(rootCert.Raw)),
@@ -542,6 +550,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 					"",
 					rootCertFile,
 					signingCert.Issuer.CommonName,
+					signingOrigin(),
 					"[]",
 					"[]",
 					fmt.Sprintf("%X", sha1.Sum(signingCert.Raw)),
@@ -567,6 +576,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 					"",
 					rootCertFile,
 					rootCert.Issuer.CommonName,
+					originLocal,
 					"",
 					"",
 					fmt.Sprintf("%X", sha1.Sum(rootCert.Raw)),
@@ -586,6 +596,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 					"",
 					rootCertFile,
 					signingCert.Issuer.CommonName,
+					signingOrigin(),
 					"",
 					"",
 					fmt.Sprintf("%X", sha1.Sum(signingCert.Raw)),
@@ -608,6 +619,7 @@ func listCertsLongCommand(command *cobra.Command, ct *geneos.Component, names []
 				"PrivateKeyFile",
 				"TrustChain",
 				"Issuer",
+				"Origin",
 				"SubjAltNames",
 				"IPs",
 				"Fingerprint",
@@ -626,6 +638,7 @@ type instanceCertInfo struct {
 	cert       *x509.Certificate
 	valid      string
 	trustchain string
+	origin     string
 }
 
 // readInstanceCertInfo returns the details of the instance certificate
@@ -643,6 +656,7 @@ func readInstanceCertInfo(i geneos.Instance) (info instanceCertInfo, ok bool) {
 		cert:       certChain[0],
 		valid:      verifyCertWithKey(key, certChain...),
 		trustchain: config.Get[string](cf, cf.Join(instance.TLSBASE, instance.CABUNDLE), config.PromoteFrom(instance.CERTCHAIN)),
+		origin:     certOrigin(certChain[0], certChain[1:]...),
 	}, true
 }
 
@@ -674,6 +688,7 @@ func listCmdInstanceCert(i geneos.Instance, _ ...any) (resp *responses.General) 
 			info.keyFile(),
 			info.trustchain,
 			cert.Issuer.CommonName,
+			info.origin,
 			fmt.Sprintf("%v", cert.DNSNames),
 			fmt.Sprintf("%v", cert.IPAddresses),
 			fmt.Sprintf("%X", sha1.Sum(cert.Raw)),
@@ -718,6 +733,7 @@ func listCmdInstanceCertToolkit(i geneos.Instance, _ ...any) (resp *responses.Ge
 			info.keyFile(),
 			info.trustchain,
 			cert.Issuer.CommonName,
+			info.origin,
 			strings.Join(cert.DNSNames, " "),
 		)
 		ips := []string{}
@@ -759,6 +775,7 @@ func listCmdInstanceCertJSON(i geneos.Instance, _ ...any) (resp *responses.Gener
 			info.keyFile(),
 			info.trustchain,
 			cert.Issuer.CommonName,
+			info.origin,
 			cert.DNSNames,
 			cert.IPAddresses,
 			fmt.Sprintf("%X", sha1.Sum(cert.Raw)),
@@ -807,4 +824,34 @@ func verifyCertWithKey(key certs.PrivateKey, certChain ...*x509.Certificate) str
 		return "KeyMismatch"
 	}
 	return "OK"
+}
+
+// values for the Origin column
+const (
+	originLocal    = "local"
+	originExternal = "external"
+)
+
+// certOrigin returns originLocal if cert was issued by the local root
+// certificate, directly or through intermediates or the current
+// signing certificate, otherwise originExternal. If this cannot be
+// checked then an empty string is returned.
+func certOrigin(cert *x509.Certificate, intermediates ...*x509.Certificate) string {
+	local, err := geneos.IssuedByLocalRoot(cert, intermediates...)
+	switch {
+	case err != nil:
+		return ""
+	case local:
+		return originLocal
+	default:
+		return originExternal
+	}
+}
+
+// signingOrigin returns the origin of the signing certificate
+func signingOrigin() string {
+	if signingCert == nil {
+		return ""
+	}
+	return certOrigin(signingCert)
 }

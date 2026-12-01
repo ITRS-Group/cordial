@@ -122,7 +122,7 @@ func TestTLSListRemaining(t *testing.T) {
 	})
 
 	t.Run("toolkit headlines", func(t *testing.T) {
-		if res := cmdtest.Run(t, cmd.Cmd, "tls", "renew", "gateway", "gw1", "-E", "100"); res.Err != nil {
+		if res := cmdtest.Run(t, cmd.Cmd, "tls", "renew", "gateway", "gw1", "-E", "100", "-F"); res.Err != nil {
 			t.Fatalf("renew: %v", res.Err)
 		}
 		res := cmdtest.Run(t, cmd.Cmd, "tls", "list", "--toolkit", "gateway", "gw1")

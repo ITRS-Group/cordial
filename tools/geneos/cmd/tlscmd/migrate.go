@@ -250,20 +250,31 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 	}
 
 	if !slices.ContainsFunc(instanceCertChain, certs.IsValidRootCA) {
-		// try to make sure we have a full chain by adding root cert
+		// try to make sure we have a full chain by adding the
+		// candidate roots: the local root certificate and those
+		// already trusted in the ca-bundle of the instance host, for
+		// certificates from other CAs
 		rootCert, _, err := geneos.ReadRootCertificateAndKey()
-		if err != nil {
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			resp.Err = fmt.Errorf("cannot read root certificate: %w", err)
 			return
 		}
-
-		instanceCertChain = append(instanceCertChain, rootCert)
+		if rootCert != nil {
+			instanceCertChain = append(instanceCertChain, rootCert)
+		}
+		if bundle, err := certs.ReadCertificates(h, geneos.PathToCABundlePEM(h)); err == nil {
+			for _, c := range bundle {
+				if certs.IsValidRootCA(c) {
+					instanceCertChain = append(instanceCertChain, c)
+				}
+			}
+		}
 	}
 
 	// parse the cert chain to get leaf, intermediates and root
 	leaf, intermediates, root, err := certs.ParseCertChain(instanceCertChain...)
 	if err != nil {
-		resp.Err = err
+		resp.Err = fmt.Errorf("%w (if the certificate is from another CA, add its root certificate with `geneos tls import --roots-only` and try again)", err)
 		return
 	}
 

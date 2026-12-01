@@ -683,3 +683,71 @@ func TestTemplateIsCA(t *testing.T) {
 		t.Errorf("KeyUsage = %v, want CRLSign only", tmpl.KeyUsage)
 	}
 }
+
+func TestCreateCertificateLimitsExpiryToParent(t *testing.T) {
+	root, rootKey := createTestRoot(t)
+
+	leaf, _, err := CreateCertificate(Template("leaf", Days(30)), root, rootKey)
+	if err != nil {
+		t.Fatalf("CreateCertificate() error = %v", err)
+	}
+	if !leaf.NotAfter.Equal(root.NotAfter) {
+		t.Fatalf("leaf NotAfter = %v, want parent NotAfter %v", leaf.NotAfter, root.NotAfter)
+	}
+
+	short := Template("leaf", Days(30))
+	short.NotAfter = time.Now().Add(10 * time.Minute)
+	leaf, _, err = CreateCertificate(short, root, rootKey)
+	if err != nil {
+		t.Fatalf("CreateCertificate() error = %v", err)
+	}
+	if !leaf.NotAfter.Equal(short.NotAfter.UTC().Truncate(time.Second)) {
+		t.Fatalf("leaf NotAfter = %v, want template NotAfter %v", leaf.NotAfter, short.NotAfter)
+	}
+}
+
+func TestIssuedBy(t *testing.T) {
+	root, rootKey := createTestRoot(t)
+	otherRoot, _ := createTestRoot(t)
+
+	signingTemplate := Template("signing", IsCA(), BasicConstraintsValid(),
+		KeyUsage(x509.KeyUsageCertSign|x509.KeyUsageCRLSign), MaxPathLen(0))
+	signing, signingKey, err := CreateCertificate(signingTemplate, root, rootKey)
+	if err != nil {
+		t.Fatalf("CreateCertificate(signing) error = %v", err)
+	}
+
+	direct, _, err := CreateCertificate(Template("direct"), root, rootKey)
+	if err != nil {
+		t.Fatalf("CreateCertificate(direct) error = %v", err)
+	}
+
+	// an expired leaf must still be traced to its root
+	expiredTemplate := Template("expired")
+	expiredTemplate.NotBefore = time.Now().Add(-50 * time.Minute)
+	expiredTemplate.NotAfter = time.Now().Add(-40 * time.Minute)
+	expired, _, err := CreateCertificate(expiredTemplate, signing, signingKey)
+	if err != nil {
+		t.Fatalf("CreateCertificate(expired) error = %v", err)
+	}
+
+	tests := []struct {
+		name          string
+		cert, root    *x509.Certificate
+		intermediates []*x509.Certificate
+		want          bool
+	}{
+		{"direct", direct, root, nil, true},
+		{"via signing", expired, root, []*x509.Certificate{signing}, true},
+		{"missing intermediate", expired, root, nil, false},
+		{"other root", direct, otherRoot, []*x509.Certificate{signing}, false},
+		{"nil root", direct, nil, nil, false},
+		{"nil cert", nil, root, nil, false},
+		{"nil intermediate", expired, root, []*x509.Certificate{nil, signing}, true},
+	}
+	for _, tt := range tests {
+		if got := IssuedBy(tt.cert, tt.root, tt.intermediates...); got != tt.want {
+			t.Errorf("%s: IssuedBy() = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
