@@ -1,6 +1,6 @@
 # `geneos tls list`
 
-List certificates and their details. The root and signing certs are only shown if the `--all`/`-a` flag is given. A list with more details can be seen with the `--long`/`-l` flag, otherwise options are the same as for the main ls command.
+List certificates and their details. The root and signing certs are only shown if the `--all`/`-a` flag is given. A list with more details can be seen with the `--long`/`-l` flag, including an `Origin` column that is `local` for certificates issued by the local root certificate and `external` for others, otherwise options are the same as for the main ls command.
 
 Certificates for each instance are validated and the "Valid" column or field contains the boolean result. An instance certificate is valid if **all** the following are true:
 

@@ -10,6 +10,10 @@ The input can be in either PEM or PFX/PKCS#12 format. If the input is in PFX/PKC
 
 Any trust root certificates in the bundle will be added to the local trust store (the `ca-bundle` files) if they are not already present.
 
+When importing an instance bundle, an existing instance certificate is only replaced if it was issued by the local root certificate (`rootCA.pem`) or by the same root as the imported certificate, for example a renewed certificate from the same corporate CA. Instances whose certificate was issued by a different root are skipped and reported. Use `--force` (`-F`) to replace them anyway. `geneos tls list -l` shows whether a certificate is local or external in the `Origin` column.
+
+When importing a signing bundle, the local root certificate (`rootCA.pem`) is replaced by the root from the bundle. Unless you use `--force` (`-F`), the import is refused if there is a local root private key (`rootCA.key`), or if the bundle's root is different from the existing local root. Importing a new signing certificate from the same CA as before needs no `--force`. In all cases the existing signing certificate, its key, the root certificate and any root private key are kept with a `.old` suffix, for example `rootCA.key.old`.
+
 ### Importing only root certificates
 
 If the input (without any instance TYPE or NAMEs) contains only root CA certificates, and no signer or intermediate certificates, then the root certificates are added to the `ca-bundle` files only. The local root CA (`rootCA.pem`) and signing certificate are not changed, no private key is required and any private key in the input is ignored.
@@ -40,6 +44,10 @@ geneos tls import [flags] [TYPE] [NAME...] [PATH]
                                   ignore all other certificates and keys in the input.
                                   The local root CA and signing certificate are not changed.
                                   Also accepted as --root-only
+  -F, --force[=true|false]        Replace an instance certificate that was not issued by the local
+                                  root certificate even if the imported certificate has a different root.
+                                  For a signing bundle, replace the local root and signing certificates
+                                  even if there is a local root private key or the root is different
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")

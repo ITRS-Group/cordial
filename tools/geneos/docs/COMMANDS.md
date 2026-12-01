@@ -6093,6 +6093,10 @@ The input can be in either PEM or PFX/PKCS#12 format. If the input is in PFX/PKC
 
 Any trust root certificates in the bundle will be added to the local trust store (the `ca-bundle` files) if they are not already present.
 
+When importing an instance bundle, an existing instance certificate is only replaced if it was issued by the local root certificate (`rootCA.pem`) or by the same root as the imported certificate, for example a renewed certificate from the same corporate CA. Instances whose certificate was issued by a different root are skipped and reported. Use `--force` (`-F`) to replace them anyway. `geneos tls list -l` shows whether a certificate is local or external in the `Origin` column.
+
+When importing a signing bundle, the local root certificate (`rootCA.pem`) is replaced by the root from the bundle. Unless you use `--force` (`-F`), the import is refused if there is a local root private key (`rootCA.key`), or if the bundle's root is different from the existing local root. Importing a new signing certificate from the same CA as before needs no `--force`. In all cases the existing signing certificate, its key, the root certificate and any root private key are kept with a `.old` suffix, for example `rootCA.key.old`.
+
 ### Importing only root certificates
 
 If the input (without any instance TYPE or NAMEs) contains only root CA certificates, and no signer or intermediate certificates, then the root certificates are added to the `ca-bundle` files only. The local root CA (`rootCA.pem`) and signing certificate are not changed, no private key is required and any private key in the input is ignored.
@@ -6123,6 +6127,10 @@ geneos tls import [flags] [TYPE] [NAME...] [PATH]
                                   ignore all other certificates and keys in the input.
                                   The local root CA and signing certificate are not changed.
                                   Also accepted as --root-only
+  -F, --force[=true|false]        Replace an instance certificate that was not issued by the local
+                                  root certificate even if the imported certificate has a different root.
+                                  For a signing bundle, replace the local root and signing certificates
+                                  even if there is a local root private key or the root is different
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
@@ -6222,7 +6230,7 @@ geneos tls info [PATH...] [flags]
 
 Initialise the TLS environment by creating a self-signed root certificate to act as a CA and a signing certificate signed by the root. Any instances will have certificates created for them but configurations will not be rebuilt.
 
-To recreate the root and signing certificates and keys use the `--force`/`-F` option. If what you want to do is to update the signer certificate then use the `geneos tls renew --signer` command instead.
+To recreate the root and signing certificates and keys use the `--force`/`-F` option. The existing files are kept with a `.old` suffix, for example `rootCA.key.old`. Certificates already issued to instances by the old root are then reported as `external` by `geneos tls list -l` and are not renewed without `--force`. If what you want to do is to update the signer certificate then use the `geneos tls renew --signing` command instead.
 
 All certificates are created with corresponding private keys. These keys are in ECDH format by default but this can be overridden using the `--keytype`/`-K` option which supports the following formats: "ecdh", "ecdsa", "ed25519" and "rsa". As certificates need a key that can sign, an "ecdh" key is created as an ECDSA key on the P-256 curve, which has the same format as an ECDH P-256 key. Once set for the root CA, all subsequent certificates will be created using the same key type. You should avoid "ed25519" as this is not supported by normal web browsers and will make it impossible to use the ORB diagnostic interfaces of Geneos.
 
@@ -6254,7 +6262,7 @@ geneos tls init
 
 <sub>[Up: geneos tls](#geneos-tls) | [Top: geneos](#geneos)</sub>
 
-List certificates and their details. The root and signing certs are only shown if the `--all`/`-a` flag is given. A list with more details can be seen with the `--long`/`-l` flag, otherwise options are the same as for the main ls command.
+List certificates and their details. The root and signing certs are only shown if the `--all`/`-a` flag is given. A list with more details can be seen with the `--long`/`-l` flag, including an `Origin` column that is `local` for certificates issued by the local root certificate and `external` for others, otherwise options are the same as for the main ls command.
 
 Certificates for each instance are validated and the "Valid" column or field contains the boolean result. An instance certificate is valid if **all** the following are true:
 
@@ -6308,7 +6316,7 @@ Without a component TYPE or instance NAMEs specified, this command will migrate 
 
 The following steps are performed during migration:
 
-1. Existing instance certificate and chain files are loaded and merged into a single PEM file. Any trust roots are written to the global `cs-bundle.pem` file. NO VALIDATION of certificates or private keys is performed during this step, unlike other TLS commands.
+1. Existing instance certificate and chain files are loaded and merged into a single PEM file. The certificates must form a chain from the instance certificate to a trust root. If the files do not include the root then the local root certificate and the roots already in the host's `ca-bundle.pem` file are tried. If no root can be found the instance is not changed; for a certificate from another CA, add its root with `geneos tls import --roots-only` and run the migration again. The trust root is written to the global `ca-bundle.pem` file. The private key is not checked during this step.
 
 2. For Java based `sso-adapter` and `web-server` components, Java KeyStores (JKS) and TrustStores are used as the primary source of certificates and private keys. These are then converted to PEM format for consistency with other components. Existing PEM files are ignored for these components.
 
@@ -6398,11 +6406,36 @@ geneos tls new [TYPE] [NAME...] [flags]
 
 Renew certificates for matching instances, or renew the local signing certificate with `--signing`. Instance renewal preserves the existing certificate's subject alternative names and defaults to a 365-day lifetime (`--expiry`/`-E`). Instances without an existing certificate are skipped; use [`geneos tls new`](#geneos-tls-new) to create one.
 
+A renewed certificate never expires after the signing certificate. If `--expiry` asks for a later date then the signing certificate's expiry is used instead and this is reported; renew the signing certificate first to get the full lifetime.
+
+### Which certificates are renewed
+
+To protect certificates when you run `geneos tls renew` for many instances at once, an instance certificate is skipped, and the reason reported, if:
+
+- It does not expire within the number of days given by `--within` (`-W`), which defaults to 30.
+
+- It was not issued by the local root certificate (`rootCA.pem`), for example a certificate from a corporate CA imported with [`geneos tls import`](#geneos-tls-import). Certificates issued by an earlier signing certificate from the same root are treated as local. `geneos tls list -l` shows this in the `Origin` column.
+
+Use `--force` (`-F`) to renew a certificate regardless. This replaces an external certificate with a local one that has the same subject alternative names.
+
+```bash
+# Renew local certificates that expire in the next 60 days
+geneos tls renew --within 60
+
+# Renew one instance now, whatever its expiry or issuer
+geneos tls renew gateway mygateway --force
+```
+
+These checks apply to the default mode and to `--prepare`.
+
 The instance renewal modes are mutually exclusive:
 
-- By default, write the renewed certificate and key to the active paths and update the instance configuration.
+- By default, write the renewed certificate and key to the active paths and update the instance configuration. The previous files are kept with a `-old` suffix, so `--unroll` can restore them.
+
 - `--prepare` (`-P`) writes the new certificate and key with a `-new` suffix without replacing the active files or restarting the instance. Check that the staged files are present before continuing.
-- `--roll` (`-R`) promotes the staged files and keeps the previous active files with a `-old` suffix.
+
+- `--roll` (`-R`) promotes the staged files and keeps the previous active files with a `-old` suffix. The staged certificate must still be valid and match the staged key, otherwise nothing is changed and you should run `--prepare` again.
+
 - `--unroll` (`-U`) restores the previous files from the `-old` suffix and leaves the renewed files staged with the `-new` suffix.
 
 `--roll` and `--unroll` replace files but do not restart the instance. The running process continues to use its currently loaded certificate until it is restarted. This lets you stage certificates during active monitoring and schedule activation and restart for a maintenance window.
@@ -6410,7 +6443,7 @@ The instance renewal modes are mutually exclusive:
 > [!IMPORTANT]
 > Before using staged renewal on an instance that has not been migrated to the current TLS layout, migrate and validate it separately. `geneos tls renew` runs the TLS migration step before applying any renewal mode, and that step can update the instance files and configuration.
 
-Use `--signing` to renew the local signing certificate instead of instance certificates. This requires the local root certificate and private key; `--expiry` does not apply to signing certificates.
+Use `--signing` to renew the local signing certificate instead of instance certificates. This requires the local root certificate and private key; `--expiry` does not apply to signing certificates. The same `--within` and `--force` checks apply: the signing certificate is only renewed if it expires within `--within` days and was issued by the local root, unless `--force` is given. A signing certificate never expires after the root certificate, and this is reported if it limits the new expiry. The previous signing certificate and key are kept with a `.old` suffix.
 
 ### Staged renewal workflow
 
@@ -6432,8 +6465,11 @@ geneos restart gateway mygateway
 ### Renew the signing certificate
 
 ```bash
-# Renew the local signing certificate
-geneos tls renew --signing
+# Renew the local signing certificate if it expires in the next 90 days
+geneos tls renew --signing --within 90
+
+# Renew it now
+geneos tls renew --signing --force
 ```
 
 ## Usage
@@ -6448,6 +6484,9 @@ geneos tls renew [TYPE] [NAME...] [flags]
       --signing[=true|false]      Renew the signing certificate instead of instance certificates
   -E, --expiry int                Instance certificate expiry duration in days.
                                   (No effect with --signing) (default 365)
+  -W, --within DAYS               Only renew certificates that expire within DAYS (default 30)
+  -F, --force[=true|false]        Renew certificates even if they do not expire within --within days
+                                  or were not issued by the local root certificate
   -P, --prepare[=true|false]      Prepare renewal without overwriting existing certificates
   -R, --roll[=true|false]         Roll previously prepared certificates and backup existing ones
   -U, --unroll[=true|false]       Unroll previously rolled certificates to restore backups
