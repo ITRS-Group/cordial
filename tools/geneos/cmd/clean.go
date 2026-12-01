@@ -34,6 +34,7 @@ var cleanCmdFull bool
 
 func init() {
 	Cmd.AddCommand(cleanCmd)
+	AddDryRunFlag(cleanCmd)
 
 	cleanCmd.Flags().BoolVarP(&cleanCmdFull, "full", "F", false, "Perform a full clean. Removes more files than basic clean and restarts instances")
 	cleanCmd.Flags().MarkDeprecated("full", "Please use the `reset` command instead `clean --full`")
@@ -80,6 +81,7 @@ var resetCmdForce bool
 
 func init() {
 	Cmd.AddCommand(resetCmd)
+	AddDryRunFlag(resetCmd)
 
 	resetCmd.Flags().BoolVarP(&resetCmdForce, "force", "F", false, "Force reset (require for proteced instances) even if instance is running")
 

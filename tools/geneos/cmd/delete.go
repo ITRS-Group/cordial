@@ -34,6 +34,7 @@ var deleteCmdStop, deleteCmdForce bool
 
 func init() {
 	Cmd.AddCommand(deleteCmd)
+	AddDryRunFlag(deleteCmd)
 
 	deleteCmd.Flags().BoolVarP(&deleteCmdStop, "stop", "S", false, "Stop instances first")
 	deleteCmd.Flags().BoolVarP(&deleteCmdForce, "force", "F", false, "Force delete of protected instances")

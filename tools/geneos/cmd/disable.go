@@ -34,6 +34,7 @@ var disableCmdForce, disableCmdStop bool
 
 func init() {
 	Cmd.AddCommand(disableCmd)
+	AddDryRunFlag(disableCmd)
 
 	disableCmd.Flags().BoolVarP(&disableCmdStop, "stop", "S", false, "Stop instances")
 	disableCmd.Flags().BoolVarP(&disableCmdForce, "force", "F", false, "Force disable instances")

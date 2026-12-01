@@ -360,6 +360,7 @@ func profileTargets(values []any) (ProfileTargets, []any) {
 // instance, using the name as the key, so that it is reported and fails
 // the command. The remaining instances are still processed.
 func Do(action string, h *geneos.Host, ct *geneos.Component, names []string, fn func(i geneos.Instance, values ...any) *responses.General, values ...any) (rs responses.GeneralResponses) {
+	fn = dryRun(action, fn)
 	targets, values := profileTargets(values)
 	if ct.IsA("profile") {
 		rs = make(responses.GeneralResponses)
@@ -408,6 +409,7 @@ func Do(action string, h *geneos.Host, ct *geneos.Component, names []string, fn 
 // audit event will be generated for each instance function called and
 // the success or failure will be recorded in an attribute "result".
 func DoSerial(action string, h *geneos.Host, ct *geneos.Component, names []string, fn func(i geneos.Instance, values ...any) *responses.General, values ...any) (rs responses.GeneralResponses) {
+	fn = dryRun(action, fn)
 	targets, values := profileTargets(values)
 	rs = make(responses.GeneralResponses)
 
@@ -467,6 +469,7 @@ func DoSerial(action string, h *geneos.Host, ct *geneos.Component, names []strin
 // must match an instance of at least one of the types, instead of all of
 // them as it would if Do was called for each type.
 func DoTypes(action string, h *geneos.Host, ct *geneos.Component, types []*geneos.Component, names []string, fn func(i geneos.Instance, values ...any) *responses.General, values ...any) (rs responses.GeneralResponses) {
+	fn = dryRun(action, fn)
 	var instances []geneos.Instance
 	for ct := range ct.OrList(types...) {
 		instances = append(instances, Instances(h, ct, MatchNames(names...))...)
@@ -535,6 +538,7 @@ func notFound(h *geneos.Host, ct *geneos.Component, name string) error {
 // audit event will be generated for each instance function called and
 // the success or failure will be recorded in an attribute "result".
 func DoInstances(action string, instances []geneos.Instance, fn func(geneos.Instance, ...any) *responses.General, values ...any) (rs responses.GeneralResponses) {
+	fn = dryRun(action, fn)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 
@@ -570,6 +574,26 @@ func DoInstances(action string, instances []geneos.Instance, fn func(geneos.Inst
 	wg.Wait()
 
 	return
+}
+
+// DryRun, when true, makes Do, DoSerial, DoTypes and DoInstances
+// report each instance that would be acted on instead of calling the
+// action function. It is set by the --dry-run option of the commands
+// that support it, see cmd.AddDryRunFlag.
+var DryRun bool
+
+// dryRun returns fn, or if DryRun is set a function that only reports
+// the instance and the action. The dry run is not audited.
+func dryRun(action string, fn func(geneos.Instance, ...any) *responses.General) func(geneos.Instance, ...any) *responses.General {
+	if !DryRun {
+		return fn
+	}
+	return func(i geneos.Instance, _ ...any) *responses.General {
+		resp := responses.New[responses.General](i)
+		resp.Completed = append(resp.Completed, fmt.Sprintf("dry run, would be changed by %q", action))
+		resp.Audited = true
+		return resp
+	}
 }
 
 // maxConcurrentInstances is the maximum number of instances that

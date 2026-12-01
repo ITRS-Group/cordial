@@ -252,6 +252,13 @@ geneos backup all
 				return err
 			}
 		} else {
+			kept, err := keepExistingArchive(archive)
+			if err != nil {
+				return err
+			}
+			if kept != "" {
+				fmt.Fprintln(out2, "existing archive renamed to", kept)
+			}
 			if err = createBackup(h, contents, archive, backupCmdCompression); err != nil {
 				return err
 			}
@@ -260,6 +267,47 @@ geneos backup all
 		fmt.Fprintln(out2, "archive written to", archive)
 		return reportErr
 	},
+}
+
+// keepExistingArchive renames an existing regular file archive so that
+// it is not overwritten by a new backup. The new name has the
+// modification time of the file added in the same format as the
+// --datetime option, before any ".tar" or, failing that, before the
+// file extension. A further "-N" is added if that name is also in use.
+// The new name is returned, or an empty string if there was no file.
+func keepExistingArchive(archive string) (kept string, err error) {
+	st, err := os.Stat(archive)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			err = nil
+		}
+		return
+	}
+	if !st.Mode().IsRegular() {
+		return "", fmt.Errorf("%s exists and is not a regular file", archive)
+	}
+
+	dir, base := filepath.Split(archive)
+	idx := strings.LastIndex(base, ".tar")
+	if idx <= 0 {
+		idx = len(base) - len(filepath.Ext(base))
+	}
+	stem := dir + base[:idx] + "-" + st.ModTime().Local().Format("20060102150405")
+	ext := base[idx:]
+
+	kept = stem + ext
+	for n := 1; ; n++ {
+		if _, err = os.Lstat(kept); errors.Is(err, os.ErrNotExist) {
+			break
+		} else if err != nil {
+			return "", err
+		}
+		kept = fmt.Sprintf("%s-%d%s", stem, n, ext)
+	}
+	if err = os.Rename(archive, kept); err != nil {
+		return "", err
+	}
+	return kept, nil
 }
 
 // createBackup writes the archive to the file named archive, removing

@@ -48,6 +48,7 @@ var setCmdDescription string
 
 func init() {
 	Cmd.AddCommand(setCmd)
+	AddDryRunFlag(setCmd)
 
 	setCmd.Flags().VarP(&setCmdKeyfile, "keyfile", "k", "keyfile to use for encoding secrets\ndefault is instance configured keyfile,\nor user keyfile if not used by the instance type")
 
