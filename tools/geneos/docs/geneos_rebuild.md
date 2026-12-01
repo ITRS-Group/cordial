@@ -29,6 +29,7 @@ geneos rebuild [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -F, --force[=true|false]        Force rebuild
   -r, --reload[=true|false]       Reload instances after rebuild
       --allow-root[=true|false]   allow running as root (not recommended)

@@ -19,6 +19,7 @@ geneos delete [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -S, --stop[=true|false]         Stop instances first
   -F, --force[=true|false]        Force delete of protected instances
       --allow-root[=true|false]   allow running as root (not recommended)

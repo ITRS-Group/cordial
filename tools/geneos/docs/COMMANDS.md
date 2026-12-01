@@ -1237,7 +1237,7 @@ The global `tls/` directory is always included in the backup. This is so that th
 
 The default output format is a `tar.gz` file (gzipped tar). You can also select bzip2 or none using the `--compress/-z` option. Unless you set your own archive file name using the `--output/-o` flag, the file name will be automatically generated based on how many unique component types and instance names there are. The `--output/-o` flags will also accept `-` to mean output to stdout.
 
-If a single instance is selected than the default destination archive is made up of `geneos`, the component type and the instance name, in the format `geneos-TYPE-NAME.tar.gz` in the current directory. Use the `--output`/`-o` option to override, including a `-` to indicate STDOUT for piping to another command. In this case any other messages are written to STDERR. If written to a file. any existing file with the same name is overwritten. If the program is invoked using another name then that is used instead of `geneos`. All spaces in instance names are replaced with underscores. So, a Gateway with the name "Demo Gateway" would be saved as `geneos-gateway-Demo_Gateway.tar.gz`.
+If a single instance is selected than the default destination archive is made up of `geneos`, the component type and the instance name, in the format `geneos-TYPE-NAME.tar.gz` in the current directory. Use the `--output`/`-o` option to override, including a `-` to indicate STDOUT for piping to another command. In this case any other messages are written to STDERR. If written to a file, any existing file with the same name is not overwritten but renamed first, adding its modification time in the same format as the `--datetime`/`-D` option, for example `geneos-gateway-Demo_Gateway-20260102030405.tar.gz`. If the program is invoked using another name then that is used instead of `geneos`. All spaces in instance names are replaced with underscores. So, a Gateway with the name "Demo Gateway" would be saved as `geneos-gateway-Demo_Gateway.tar.gz`.
 
 You can add a time and date to the file name using the `--datetime/-D` flag, and this is in the fixed numeric format like `YYYYMMDDhhmmss`.
 
@@ -1364,6 +1364,7 @@ geneos clean [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
@@ -1698,6 +1699,7 @@ geneos delete [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -S, --stop[=true|false]         Stop instances first
   -F, --force[=true|false]        Force delete of protected instances
       --allow-root[=true|false]   allow running as root (not recommended)
@@ -1904,6 +1906,7 @@ geneos disable [TYPE] [NAME...] [flags]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -S, --stop[=true|false]         Stop instances
   -F, --force[=true|false]        Force disable instances
       --allow-root[=true|false]   allow running as root (not recommended)
@@ -5013,6 +5016,7 @@ geneos rebuild [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -F, --force[=true|false]        Force rebuild
   -r, --reload[=true|false]       Reload instances after rebuild
       --allow-root[=true|false]   allow running as root (not recommended)
@@ -5073,6 +5077,7 @@ geneos reset [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -F, --force[=true|false]        Force reset (require for proteced instances) even if instance is running
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
@@ -5122,6 +5127,7 @@ geneos restart [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -a, --all[=true|false]          Start all matching instances, not just those already running
   -F, --force[=true|false]        Force restart of protected instances
   -K, --kill[=true|false]         Force stop by sending an immediate SIGKILL
@@ -5630,6 +5636,7 @@ geneos set [flags] [TYPE] [NAME...] [KEY=VALUE...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]          List the instances that would be acted on, without changing them
   -k, --keyfile KEYFILE               keyfile to use for encoding secrets
                                       default is instance configured keyfile,
                                       or user keyfile if not used by the instance type
@@ -5903,6 +5910,7 @@ geneos stop [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -p, --port uint16               Stop instance matching port (overrides TYPE and NAME)
   -F, --force[=true|false]        Stop protected instances
   -K, --kill[=true|false]         Force immediate stop by sending an immediate SIGKILL
@@ -6114,6 +6122,7 @@ geneos tls import [flags] [TYPE] [NAME...] [PATH]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -f, --file stringArray          Certificate or bundle file name or glob pattern to import.
                                   Can be repeated, and is combined with any file names given as
                                   arguments. Use this to avoid file names being mistaken for
@@ -6348,6 +6357,7 @@ geneos tls migrate [TYPE] [NAME...] [flags]
       --allow-root[=true|false]   allow running as root (not recommended)
   -c, --check[=true|false]        check if instance is already migrated
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
 ```
@@ -6481,6 +6491,7 @@ geneos tls renew [TYPE] [NAME...] [flags]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
       --signing[=true|false]      Renew the signing certificate instead of instance certificates
   -E, --expiry int                Instance certificate expiry duration in days.
                                   (No effect with --signing) (default 365)
@@ -6682,6 +6693,7 @@ geneos unset [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -k, --key KEY                   Unset configuration parameter KEY
                                   (Repeat as required)
   -e, --env NAME                  Remove an environment variable NAME

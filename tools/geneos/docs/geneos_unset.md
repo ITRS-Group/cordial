@@ -21,6 +21,7 @@ geneos unset [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -k, --key KEY                   Unset configuration parameter KEY
                                   (Repeat as required)
   -e, --env NAME                  Remove an environment variable NAME

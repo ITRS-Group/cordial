@@ -23,6 +23,7 @@ geneos restart [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
   -a, --all[=true|false]          Start all matching instances, not just those already running
   -F, --force[=true|false]        Force restart of protected instances
   -K, --kill[=true|false]         Force stop by sending an immediate SIGKILL

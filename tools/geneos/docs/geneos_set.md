@@ -138,6 +138,7 @@ geneos set [flags] [TYPE] [NAME...] [KEY=VALUE...]
 ### Options
 
 ```text
+  -n, --dry-run[=true|false]          List the instances that would be acted on, without changing them
   -k, --keyfile KEYFILE               keyfile to use for encoding secrets
                                       default is instance configured keyfile,
                                       or user keyfile if not used by the instance type
