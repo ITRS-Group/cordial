@@ -111,6 +111,12 @@ territory, then public holidays, bank holidays, collective leave and exchange cl
 The XML country groups use the same order, so public and exchange calendars stay
 together for each jurisdiction.
 
+## Calendar status view
+
+Each regional include also carries an optional status type, **Layer 0 - Holidays Status - Region**, with its own sampler, rules and source links. Add the type to a managed entity on the Gateway's own virtual probe to see, for each calendar in that include, its confidence, when it was last gathered, the last year-specific date it holds whether it is active on the Gateway's date, and whether its latest refresh was complete. The rules flag a calendar that is close to running out, has already run out, or has not been refreshed recently, and a `kind` cell link opens each calendar's sources.
+
+The status view needs no external probe, file or script: a Gateway-SQL sampler creates its table once from static values. A Low confidence calendar is supplied disabled, so a copy that you enable under another name is not visible in the view. See each regional page for the columns and thresholds.
+
 ## Refresh process
 
 The [monthly refresh runbook](RUNBOOK.md) describes source retrieval, date

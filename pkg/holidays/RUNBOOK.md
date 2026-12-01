@@ -48,10 +48,15 @@ exchange scope is part of its meaning.
 5. Update snapshot metadata only from successful source retrievals. Validate
    dates, scope, ordering and disabled states, then run the focused tests.
 
-6. Check the publication horizon table below before concluding that a year is
+6. Record this refresh's results in `pkg/holidays/refresh-status.csv`: one row
+   for each calendar whose latest refresh was `partial` or `stale`, with a note,
+   and remove rows that are now complete. Then run `go generate ./pkg/holidays`
+   to regenerate every include's status block.
+
+7. Check the publication horizon table below before concluding that a year is
    missing, and run the event-driven and ad hoc checks it describes.
 
-7. Report calendars checked and changed, publication horizons, unavailable
+8. Report calendars checked and changed, publication horizons, unavailable
    sources, confidence changes, exclusions and validation results. An unchanged
    source is a successful check; an inaccessible source is not an empty calendar.
 
@@ -422,9 +427,38 @@ more conservative course and leave the version unchanged.
 Do not change the standard includes or Cordial versions.
 
 A calendar with no recurring dates whose dates are all before its `Gathered`
-date applies no closures, so release it as Low confidence and disabled, and re-enable it when its next schedule is
+date applies no closures, so release it as Low confidence and disabled with the
+status `refresh` value `expired`, and re-enable it when its next schedule is
 published. A user referencing it is then forced to review it instead of silently
 running without holidays.
+
+## Maintain the status view
+
+Each regional include also carries a status type, sampler, rules and
+knowledge-base links, named `Layer 0 - Holidays Status - <Region>` (see the
+README). The sampler's table has one row per calendar, and the sampler runs at
+start-up and once a day at 00:00 Gateway local time.
+
+The values come from two places. The calendar's own definition and comment give
+its kind, confidence (Low when it is disabled), `Gathered` date, last
+year-specific date, its recurring and dated lists (for `activeToday`) and its
+source URLs (one `kba` per URL in its `Sources` list). Only the `refresh` value
+and its note are kept by hand, in `pkg/holidays/refresh-status.csv`
+(`calendar,refresh,note`): `partial` (a source could not be read) or `stale` (the
+calendar was not rescanned). A calendar with no recurring dates whose dates are
+all before its `Gathered` date is `expired` automatically; every other calendar
+is `ok`.
+
+Run `go generate ./pkg/holidays` after any calendar edit or change to the
+status table. It rewrites the status type, sampler, rules and knowledge-base
+links in each include and leaves the rest of the file untouched. The package
+tests fail if an include is out of date, if a row, a date list or a link
+disagrees with its calendar, or if the status table names a calendar that does
+not exist.
+
+Low confidence rows are shown without severity, because a copy a user enables
+under another name is not visible to the view. `activeToday` uses the Gateway's
+local date, so it ignores the calendar's timezone and is indicative only.
 
 ## Validate and stop
 

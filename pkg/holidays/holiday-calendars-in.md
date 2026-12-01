@@ -182,3 +182,34 @@ The source scopes are distinct:
 The New Delhi RBI page also contains office-access and working-hour notes; these are not full-day holidays. RBI's second/fourth-Saturday rule and ordinary Sunday closures belong in separate recurring scheduling rules, not inferred holiday-date entries.
 
 The [BSE holiday page](https://www.bseindia.com/static/markets/marketinfo/listholi.aspx) returned a JavaScript application shell without a dated schedule in the fetched response. No BSE calendar is encoded. Neither the NSE cash-market calendar nor Mumbai's bank holidays establish BSE or other trading-segment closures.
+
+## Calendar status view
+
+The India include also carries an optional status type, **Layer 0 - Holidays Status - India**, under the **Layer 0 - Holidays Status** type group. Add it to a managed entity on the Gateway's own virtual probe to see one row per calendar in this include. It uses a Gateway-SQL sampler whose table is created once from static values, so it needs no external probe, file or script.
+
+| Column | Meaning |
+| --- | --- |
+| `confidence` | The calendar's source confidence. Low calendars are supplied disabled, so a copy that a user enables under another name is not visible here. |
+| `activeToday` | `Active` when the Gateway's local date at the sample is one of the calendar's dates, otherwise `Inactive`. A Low confidence calendar is always `Inactive` because it is supplied disabled. This is indicative only: SQLite has no timezone database, so the calendar's own timezone is ignored and a calendar far west of the Gateway can read a day behind. |
+| `gathered` | The date the calendar's sources were last gathered. |
+| `ageDays` | Days since `gathered`. |
+| `lastDate` | The last year-specific date the calendar holds. Recurring dates are ignored because they do not show how far coverage extends. A calendar with only recurring dates has no value. |
+| `daysRemaining` | Days from today to `lastDate`. A negative value means the calendar has run out. |
+| `refresh` | `ok`, `partial` (some sources could not be read), `stale` (the calendar was not rescanned in the latest refresh) or `expired` (every date held is in the past, so the calendar is supplied disabled). |
+| `note` | Why a calendar is `partial` or `stale`. |
+
+The matching rules set severity on four columns. Low confidence rows are left without severity.
+
+- `daysRemaining` is a warning below 60 days and critical below 14, including any date in the past.
+
+- `ageDays` is a warning over 45 days and critical over 90.
+
+- `refresh` is a warning when it is not `ok`.
+
+- `confidence` is shown without severity for Low and OK otherwise.
+
+Each row's `kind` cell also carries knowledge base links, one per source URL in the calendar's Sources list, labelled "Source: ...". Right-click the cell to open them. They are generated from the same source list and checked by the package tests.
+
+The sampler runs when it starts and then once a day at 00:00 Gateway local time, because the ages and days remaining change only once a day. A change to a calendar's data appears at the next restart or midnight sample.
+
+The package tests check that every row agrees with the calendar definitions in the same file. Only `refresh` and `note` are maintained by hand during a refresh.

@@ -3,6 +3,361 @@
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
 See holiday-calendars-na.md for North America coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
+	<types>
+		<typeGroup name="Layer 0 - Holidays Status">
+			<type name="Layer 0 - Holidays Status - North America">
+				<!--Adds the North America holiday calendar status view to a managed entity. The view
+lists each calendar in this include with its confidence, when its sources were
+last gathered, the last year-specific date it holds and a refresh status. It
+reads no external files or probes and runs on the Gateway's own virtual probe,
+so attach it to a managed entity on that probe.-->
+				<sampler ref="Holidays Status - North America"/>
+			</type>
+		</typeGroup>
+	</types>
+	<samplers>
+		<samplerGroup name="Layer 0 - Holidays Status">
+			<sampler name="Holidays Status - North America">
+				<!--Static status table for the calendars in this include, created once at
+sampler start. The values are generated from the calendar definitions and
+checked by the package tests. Recurring dates are ignored when working out the
+last date, because they never indicate how far coverage extends.
+
+The sampler runs when it starts and then once a day at 00:00 Gateway local time,
+instead of at a regular interval, because the ages and days remaining only
+change once a day.
+
+activeToday compares the Gateway's local date at the sample with the dates in
+each calendar. It is indicative only: SQLite has no IANA timezone support, so
+it ignores the calendar's own timezone and can read a day behind for a calendar
+far west of the Gateway. A Low confidence calendar is shown as Inactive because
+it is supplied disabled.-->
+				<var-group>
+					<data>Holidays</data>
+				</var-group>
+				<sampleInterval>
+					<data>0</data>
+				</sampleInterval>
+				<sampleTimes>
+					<time>
+						<data>00:00</data>
+					</time>
+				</sampleTimes>
+				<plugin>
+					<Gateway-sql>
+						<setupSql>
+							<sql>
+								<data>CREATE TABLE holiday_calendars_north_america (calendar TEXT PRIMARY KEY, kind TEXT, confidence TEXT, gathered TEXT,
+    refresh TEXT, last_date TEXT, note TEXT, recurring TEXT, dated TEXT);
+INSERT INTO holiday_calendars_north_america (calendar, kind, confidence, gathered, refresh, last_date, note, recurring, dated) VALUES
+    (&apos;Holidays - CA Ontario - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-10-11&apos;, &apos;&apos;, &apos;01-01,07-01,12-25,12-26&apos;, &apos;2026-02-16,2026-04-03,2026-05-18,2026-09-07,2026-10-12,2027-02-15,2027-03-26,2027-05-24,2027-09-06,2027-10-11&apos;),
+    (&apos;Holidays - CA TSX - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-16,2026-04-03,2026-05-18,2026-07-01,2026-08-03,2026-09-07,2026-10-12,2026-12-25,2026-12-28,2027-01-01,2027-02-15,2027-03-26,2027-05-24,2027-07-01,2027-08-02,2027-09-06,2027-10-11,2027-12-27,2027-12-28&apos;),
+    (&apos;Holidays - MX - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2026-11-16&apos;, &apos;&apos;, &apos;01-01,05-01,09-16,12-25&apos;, &apos;2026-02-02,2026-03-16,2026-11-16&apos;),
+    (&apos;Holidays - MX BMV - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2026-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-02,2026-03-16,2026-04-02,2026-04-03,2026-05-01,2026-09-16,2026-11-02,2026-11-16,2026-12-12,2026-12-25&apos;),
+    (&apos;Holidays - US Central - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
+    (&apos;Holidays - US Eastern - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
+    (&apos;Holidays - US Pacific - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
+    (&apos;Holidays - US Cboe Options - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-24&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-04-03,2026-12-25,2027-01-01,2027-03-26,2027-12-24&apos;),
+    (&apos;Holidays - US NYSE - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2028-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-04-03,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-03-26,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-11-25,2027-12-24,2028-01-17,2028-02-21,2028-04-14,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-11-23,2028-12-25&apos;);</data>
+							</sql>
+						</setupSql>
+						<views>
+							<view>
+								<name>
+									<data>Holidays Status - North America</data>
+								</name>
+								<sql>
+									<data>SELECT calendar, kind, confidence,
+    CASE WHEN confidence = &apos;Low&apos; THEN &apos;Inactive&apos;
+         WHEN instr(&apos;,&apos; || dated || &apos;,&apos;, &apos;,&apos; || date(&apos;now&apos;, &apos;localtime&apos;) || &apos;,&apos;) &gt; 0
+           OR instr(&apos;,&apos; || recurring || &apos;,&apos;, &apos;,&apos; || strftime(&apos;%m-%d&apos;, &apos;now&apos;, &apos;localtime&apos;) || &apos;,&apos;) &gt; 0 THEN &apos;Active&apos;
+         ELSE &apos;Inactive&apos; END AS activeToday,
+    gathered,
+    CAST(julianday(date(&apos;now&apos;)) - julianday(gathered) AS INTEGER) AS ageDays,
+    COALESCE(last_date, &apos;&apos;) AS lastDate,
+    CASE WHEN last_date IS NULL THEN &apos;&apos;
+         ELSE CAST(julianday(last_date) - julianday(date(&apos;now&apos;)) AS INTEGER) END AS daysRemaining,
+    refresh, note
+FROM holiday_calendars_north_america
+ORDER BY calendar;</data>
+								</sql>
+							</view>
+						</views>
+					</Gateway-sql>
+				</plugin>
+			</sampler>
+		</samplerGroup>
+	</samplers>
+	<rules>
+		<ruleGroup name="Layer 0 - Holidays Status - North America">
+			<!--Status rules for the North America holiday calendars. Low confidence calendars are
+supplied disabled and a local copy is not visible here, so they are shown
+without severity. daysRemaining is days from today to the last year-specific
+date held: below 60 is a warning and below 14, including a date in the past,
+is critical. ageDays is days since the sources were gathered: over 45 is a
+warning and over 90 is critical. A refresh value other than ok means a
+source could not be rescanned.-->
+			<default name="Holidays Status - North America Defaults">
+				<rule>
+					<priorityGroup>11000</priorityGroup>
+				</rule>
+			</default>
+			<rule name="Holidays Status - North America - days remaining">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row/cell[(@column=&quot;daysRemaining&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<lt>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<integer>14</integer>
+								</lt>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>critical</severity>
+									</update>
+								</transaction>
+								<if>
+									<lt>
+										<dataItem>
+											<property>@value</property>
+										</dataItem>
+										<integer>60</integer>
+									</lt>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>warning</severity>
+										</update>
+									</transaction>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>ok</severity>
+										</update>
+									</transaction>
+								</if>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - North America - age">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row/cell[(@column=&quot;ageDays&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<gt>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<integer>90</integer>
+								</gt>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>critical</severity>
+									</update>
+								</transaction>
+								<if>
+									<gt>
+										<dataItem>
+											<property>@value</property>
+										</dataItem>
+										<integer>45</integer>
+									</gt>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>warning</severity>
+										</update>
+									</transaction>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>ok</severity>
+										</update>
+									</transaction>
+								</if>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - North America - refresh">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row/cell[(@column=&quot;refresh&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<equal>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<string>ok</string>
+								</equal>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>ok</severity>
+									</update>
+								</transaction>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>warning</severity>
+									</update>
+								</transaction>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - North America - confidence">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row/cell[(@column=&quot;confidence&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>ok</severity>
+								</update>
+							</transaction>
+						</if>
+					</if>
+				</block>
+			</rule>
+		</ruleGroup>
+	</rules>
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
 			<activeTimeGroup name="Layer 0 - North America - Canada">
@@ -412,4 +767,121 @@ equities venue is listed. -->
 			</activeTimeGroup>
 		</activeTimeGroup>
 	</activeTimes>
+	<knowledgeBase>
+		<kbaSet name="Holidays Status - North America Sources">
+			<!--Links to the sources behind each calendar, attached to the kind cell of its
+row. Generated from the Sources list in each calendar's comment and checked
+by the package tests.-->
+			<kba>
+				<label>Source: Ontario Employment Standards Act guide</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.ontario.ca/document/your-guide-employment-standards-act-0/public-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - CA Ontario - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: TSX, TSXV and Alpha market calendar</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.tsx.com/en/trading/calendars-and-trading-hours/calendar</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - CA TSX - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: PROFEDET mandatory rest days</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.gob.mx/profedet/articulos/sabes-cuales-son-los-dias-de-descanso-obligatorio-para-este-2026</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - MX - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: BMV market holidays</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.bmv.com.mx/es/Grupo_BMV/Calendario_de_dias_festivos</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - MX BMV - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: US Office of Personnel Management</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - US Central - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: US Office of Personnel Management</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - US Eastern - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: US Office of Personnel Management</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - US Pacific - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Cboe options hours and holidays</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.cboe.com/about/hours/us-options/</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - US Cboe Options - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: CME Group product-specific schedules</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.cmegroup.com/trading-hours.html</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - US Cboe Options - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: NYSE holidays and trading hours</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.nyse.com/trade/hours-calendars</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - North America&quot;)]/dataview[(@name=&quot;Holidays Status - North America&quot;)]/rows/row[(@name=&quot;Holidays - US NYSE - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+		</kbaSet>
+	</knowledgeBase>
 </gateway>

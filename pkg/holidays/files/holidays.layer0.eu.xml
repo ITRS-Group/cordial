@@ -3,6 +3,364 @@
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
 See holiday-calendars-eu.md for Europe and UK coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
+	<types>
+		<typeGroup name="Layer 0 - Holidays Status">
+			<type name="Layer 0 - Holidays Status - Europe and UK">
+				<!--Adds the Europe and UK holiday calendar status view to a managed entity. The view
+lists each calendar in this include with its confidence, when its sources were
+last gathered, the last year-specific date it holds and a refresh status. It
+reads no external files or probes and runs on the Gateway's own virtual probe,
+so attach it to a managed entity on that probe.-->
+				<sampler ref="Holidays Status - Europe and UK"/>
+			</type>
+		</typeGroup>
+	</types>
+	<samplers>
+		<samplerGroup name="Layer 0 - Holidays Status">
+			<sampler name="Holidays Status - Europe and UK">
+				<!--Static status table for the calendars in this include, created once at
+sampler start. The values are generated from the calendar definitions and
+checked by the package tests. Recurring dates are ignored when working out the
+last date, because they never indicate how far coverage extends.
+
+The sampler runs when it starts and then once a day at 00:00 Gateway local time,
+instead of at a regular interval, because the ages and days remaining only
+change once a day.
+
+activeToday compares the Gateway's local date at the sample with the dates in
+each calendar. It is indicative only: SQLite has no IANA timezone support, so
+it ignores the calendar's own timezone and can read a day behind for a calendar
+far west of the Gateway. A Low confidence calendar is shown as Inactive because
+it is supplied disabled.-->
+				<var-group>
+					<data>Holidays</data>
+				</var-group>
+				<sampleInterval>
+					<data>0</data>
+				</sampleInterval>
+				<sampleTimes>
+					<time>
+						<data>00:00</data>
+					</time>
+				</sampleTimes>
+				<plugin>
+					<Gateway-sql>
+						<setupSql>
+							<sql>
+								<data>CREATE TABLE holiday_calendars_europe_and_uk (calendar TEXT PRIMARY KEY, kind TEXT, confidence TEXT, gathered TEXT,
+    refresh TEXT, last_date TEXT, note TEXT, recurring TEXT, dated TEXT);
+INSERT INTO holiday_calendars_europe_and_uk (calendar, kind, confidence, gathered, refresh, last_date, note, recurring, dated) VALUES
+    (&apos;Holidays - FR Metropolitan - Public&apos;, &apos;Public&apos;, &apos;High&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2031-06-02&apos;, &apos;&apos;, &apos;01-01,05-01,05-08,07-14,08-15,11-01,11-11,12-25&apos;, &apos;2026-04-06,2026-05-14,2026-05-25,2027-03-29,2027-05-06,2027-05-17,2028-04-17,2028-05-25,2028-06-05,2029-04-02,2029-05-10,2029-05-21,2030-04-22,2030-05-30,2030-06-10,2031-04-14,2031-05-22,2031-06-02&apos;),
+    (&apos;Holidays - DE Hesse - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2026-06-04&apos;, &apos;&apos;, &apos;01-01,05-01,10-03,12-25,12-26&apos;, &apos;2026-04-03,2026-04-06,2026-05-14,2026-05-25,2026-06-04&apos;),
+    (&apos;Holidays - DE Xetra and Frankfurt - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2031-04-14&apos;, &apos;&apos;, &apos;01-01,05-01,12-24,12-25,12-26,12-31&apos;, &apos;2026-04-03,2026-04-06,2027-03-26,2027-03-29,2028-04-14,2028-04-17,2029-03-30,2029-04-02,2030-04-19,2030-04-22,2031-04-11,2031-04-14&apos;),
+    (&apos;Holidays - GR Euronext Athens - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-31&apos;, &apos;&apos;, &apos;&apos;, &apos;2027-01-01,2027-01-06,2027-03-15,2027-03-25,2027-03-26,2027-03-29,2027-04-30,2027-05-03,2027-06-21,2027-10-28,2027-12-24,2027-12-31&apos;),
+    (&apos;Holidays - IE Euronext Dublin - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-04-03,2026-04-06,2026-05-01,2026-05-04,2026-12-25,2026-12-28,2027-01-01,2027-03-26,2027-03-29,2027-05-03,2027-12-27,2027-12-28&apos;),
+    (&apos;Holidays - IT Euronext Milan - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-03-29&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-04-03,2026-04-06,2026-05-01,2026-12-24,2026-12-25,2026-12-31,2027-01-01,2027-03-26,2027-03-29&apos;),
+    (&apos;Holidays - NL - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-05-17&apos;, &apos;&apos;, &apos;01-01,05-05,12-25,12-26&apos;, &apos;2026-04-03,2026-04-05,2026-04-06,2026-04-27,2026-05-14,2026-05-24,2026-05-25,2027-03-26,2027-03-28,2027-03-29,2027-04-27,2027-05-06,2027-05-16,2027-05-17&apos;),
+    (&apos;Holidays - Euronext Amsterdam and Paris - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-03-29&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-04-03,2026-04-06,2026-05-01,2026-12-25,2027-01-01,2027-03-26,2027-03-29&apos;),
+    (&apos;Holidays - NO Euronext Oslo - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-31&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-04-02,2026-04-03,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-12-24,2026-12-25,2026-12-31,2027-01-01,2027-03-25,2027-03-26,2027-03-29,2027-05-06,2027-05-17,2027-12-24,2027-12-31&apos;),
+    (&apos;Holidays - UK England and Wales - Public&apos;, &apos;Public&apos;, &apos;High&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2029-12-26&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-04-03,2026-04-06,2026-05-04,2026-05-25,2026-08-31,2026-12-25,2026-12-28,2027-01-01,2027-03-26,2027-03-29,2027-05-03,2027-05-31,2027-08-30,2027-12-27,2027-12-28,2028-01-03,2028-04-14,2028-04-17,2028-05-01,2028-05-29,2028-08-28,2028-12-25,2028-12-26,2029-01-01,2029-03-30,2029-04-02,2029-05-07,2029-05-28,2029-08-27,2029-12-25,2029-12-26&apos;),
+    (&apos;Holidays - UK Northern Ireland - Public&apos;, &apos;Public&apos;, &apos;High&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2029-12-26&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-03-17,2026-04-03,2026-04-06,2026-05-04,2026-05-25,2026-07-13,2026-08-31,2026-12-25,2026-12-28,2027-01-01,2027-03-17,2027-03-26,2027-03-29,2027-05-03,2027-05-31,2027-07-12,2027-08-30,2027-12-27,2027-12-28,2028-01-03,2028-03-17,2028-04-14,2028-04-17,2028-05-01,2028-05-29,2028-07-12,2028-08-28,2028-12-25,2028-12-26,2029-01-01,2029-03-19,2029-03-30,2029-04-02,2029-05-07,2029-05-28,2029-07-12,2029-08-27,2029-12-25,2029-12-26&apos;),
+    (&apos;Holidays - UK Scotland - Public&apos;, &apos;Public&apos;, &apos;High&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2029-12-26&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-02,2026-04-03,2026-05-04,2026-05-25,2026-06-15,2026-08-03,2026-11-30,2026-12-25,2026-12-28,2027-01-01,2027-01-04,2027-03-26,2027-05-03,2027-05-31,2027-08-02,2027-11-30,2027-12-27,2027-12-28,2028-01-03,2028-01-04,2028-04-14,2028-05-01,2028-05-29,2028-08-07,2028-11-30,2028-12-25,2028-12-26,2029-01-01,2029-01-02,2029-03-30,2029-05-07,2029-05-28,2029-08-06,2029-11-30,2029-12-25,2029-12-26&apos;);</data>
+							</sql>
+						</setupSql>
+						<views>
+							<view>
+								<name>
+									<data>Holidays Status - Europe and UK</data>
+								</name>
+								<sql>
+									<data>SELECT calendar, kind, confidence,
+    CASE WHEN confidence = &apos;Low&apos; THEN &apos;Inactive&apos;
+         WHEN instr(&apos;,&apos; || dated || &apos;,&apos;, &apos;,&apos; || date(&apos;now&apos;, &apos;localtime&apos;) || &apos;,&apos;) &gt; 0
+           OR instr(&apos;,&apos; || recurring || &apos;,&apos;, &apos;,&apos; || strftime(&apos;%m-%d&apos;, &apos;now&apos;, &apos;localtime&apos;) || &apos;,&apos;) &gt; 0 THEN &apos;Active&apos;
+         ELSE &apos;Inactive&apos; END AS activeToday,
+    gathered,
+    CAST(julianday(date(&apos;now&apos;)) - julianday(gathered) AS INTEGER) AS ageDays,
+    COALESCE(last_date, &apos;&apos;) AS lastDate,
+    CASE WHEN last_date IS NULL THEN &apos;&apos;
+         ELSE CAST(julianday(last_date) - julianday(date(&apos;now&apos;)) AS INTEGER) END AS daysRemaining,
+    refresh, note
+FROM holiday_calendars_europe_and_uk
+ORDER BY calendar;</data>
+								</sql>
+							</view>
+						</views>
+					</Gateway-sql>
+				</plugin>
+			</sampler>
+		</samplerGroup>
+	</samplers>
+	<rules>
+		<ruleGroup name="Layer 0 - Holidays Status - Europe and UK">
+			<!--Status rules for the Europe and UK holiday calendars. Low confidence calendars are
+supplied disabled and a local copy is not visible here, so they are shown
+without severity. daysRemaining is days from today to the last year-specific
+date held: below 60 is a warning and below 14, including a date in the past,
+is critical. ageDays is days since the sources were gathered: over 45 is a
+warning and over 90 is critical. A refresh value other than ok means a
+source could not be rescanned.-->
+			<default name="Holidays Status - Europe and UK Defaults">
+				<rule>
+					<priorityGroup>11000</priorityGroup>
+				</rule>
+			</default>
+			<rule name="Holidays Status - Europe and UK - days remaining">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row/cell[(@column=&quot;daysRemaining&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<lt>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<integer>14</integer>
+								</lt>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>critical</severity>
+									</update>
+								</transaction>
+								<if>
+									<lt>
+										<dataItem>
+											<property>@value</property>
+										</dataItem>
+										<integer>60</integer>
+									</lt>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>warning</severity>
+										</update>
+									</transaction>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>ok</severity>
+										</update>
+									</transaction>
+								</if>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - Europe and UK - age">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row/cell[(@column=&quot;ageDays&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<gt>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<integer>90</integer>
+								</gt>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>critical</severity>
+									</update>
+								</transaction>
+								<if>
+									<gt>
+										<dataItem>
+											<property>@value</property>
+										</dataItem>
+										<integer>45</integer>
+									</gt>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>warning</severity>
+										</update>
+									</transaction>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>ok</severity>
+										</update>
+									</transaction>
+								</if>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - Europe and UK - refresh">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row/cell[(@column=&quot;refresh&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<equal>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<string>ok</string>
+								</equal>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>ok</severity>
+									</update>
+								</transaction>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>warning</severity>
+									</update>
+								</transaction>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - Europe and UK - confidence">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row/cell[(@column=&quot;confidence&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>ok</severity>
+								</update>
+							</transaction>
+						</if>
+					</if>
+				</block>
+			</rule>
+		</ruleGroup>
+	</rules>
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
 			<activeTimeGroup name="Layer 0 - Europe and UK - France">
@@ -488,4 +846,154 @@ bank holiday on 15/06/2026. Published 2026 to 2029. -->
 			</activeTimeGroup>
 		</activeTimeGroup>
 	</activeTimes>
+	<knowledgeBase>
+		<kbaSet name="Holidays Status - Europe and UK Sources">
+			<!--Links to the sources behind each calendar, attached to the kind cell of its
+row. Generated from the Sources list in each calendar's comment and checked
+by the package tests.-->
+			<kba>
+				<label>Source: French government calendar API, metropolitan France</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://calendrier.api.gouv.fr/jours-feries/metropole.json</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - FR Metropolitan - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Hesse Ministry of the Interior</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://innen.hessen.de/buerger-staat/feiertage</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - DE Hesse - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Deutsche Börse trading calendar</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.cashmarket.deutsche-boerse.com/cash-en/trading/trading-calendar-and-trading-hours</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - DE Xetra and Frankfurt - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Euronext 2026 and 2027 holiday tables, by market</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.euronext.com/en/trading/trading-hours-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - GR Euronext Athens - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Euronext 2026 and 2027 holiday tables, by market</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.euronext.com/en/trading/trading-hours-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - IE Euronext Dublin - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Euronext 2026 and 2027 holiday tables, by market</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.euronext.com/en/trading/trading-hours-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - IT Euronext Milan - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Government of the Netherlands</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.government.nl/documents/question-and-answer/work/public-holidays-in-the-netherlands</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - NL - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Euronext cash and derivatives trading calendars</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.euronext.com/en/trading/trading-hours-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - Euronext Amsterdam and Paris - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Euronext 2026 and 2027 holiday tables, by market</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.euronext.com/en/trading/trading-hours-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - NO Euronext Oslo - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: GOV.UK bank holiday feed</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.gov.uk/bank-holidays.json</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - UK England and Wales - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: LSE business days table</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.londonstockexchange.com/en/resources/markets-products/business-days</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - UK England and Wales - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: GOV.UK bank holiday feed, northern-ireland division</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.gov.uk/bank-holidays.json</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - UK Northern Ireland - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: GOV.UK bank holiday feed, scotland division</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.gov.uk/bank-holidays.json</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Europe and UK&quot;)]/dataview[(@name=&quot;Holidays Status - Europe and UK&quot;)]/rows/row[(@name=&quot;Holidays - UK Scotland - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+		</kbaSet>
+	</knowledgeBase>
 </gateway>

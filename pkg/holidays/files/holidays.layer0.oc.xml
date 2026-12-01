@@ -3,6 +3,365 @@
     <!-- Full-day local-time overrides. Annual dates (DD/MM) precede dated exceptions (DD/MM/YYYY).
 See holiday-calendars-oc.md for Oceania coverage and source confidence.
 Confidence varies by calendar and source format; it is not a guarantee of accuracy or completeness. -->
+	<types>
+		<typeGroup name="Layer 0 - Holidays Status">
+			<type name="Layer 0 - Holidays Status - Oceania">
+				<!--Adds the Oceania holiday calendar status view to a managed entity. The view
+lists each calendar in this include with its confidence, when its sources were
+last gathered, the last year-specific date it holds and a refresh status. It
+reads no external files or probes and runs on the Gateway's own virtual probe,
+so attach it to a managed entity on that probe.-->
+				<sampler ref="Holidays Status - Oceania"/>
+			</type>
+		</typeGroup>
+	</types>
+	<samplers>
+		<samplerGroup name="Layer 0 - Holidays Status">
+			<sampler name="Holidays Status - Oceania">
+				<!--Static status table for the calendars in this include, created once at
+sampler start. The values are generated from the calendar definitions and
+checked by the package tests. Recurring dates are ignored when working out the
+last date, because they never indicate how far coverage extends.
+
+The sampler runs when it starts and then once a day at 00:00 Gateway local time,
+instead of at a regular interval, because the ages and days remaining only
+change once a day.
+
+activeToday compares the Gateway's local date at the sample with the dates in
+each calendar. It is indicative only: SQLite has no IANA timezone support, so
+it ignores the calendar's own timezone and can read a day behind for a calendar
+far west of the Gateway. A Low confidence calendar is shown as Inactive because
+it is supplied disabled.-->
+				<var-group>
+					<data>Holidays</data>
+				</var-group>
+				<sampleInterval>
+					<data>0</data>
+				</sampleInterval>
+				<sampleTimes>
+					<time>
+						<data>00:00</data>
+					</time>
+				</sampleTimes>
+				<plugin>
+					<Gateway-sql>
+						<setupSql>
+							<sql>
+								<data>CREATE TABLE holiday_calendars_oceania (calendar TEXT PRIMARY KEY, kind TEXT, confidence TEXT, gathered TEXT,
+    refresh TEXT, last_date TEXT, note TEXT, recurring TEXT, dated TEXT);
+INSERT INTO holiday_calendars_oceania (calendar, kind, confidence, gathered, refresh, last_date, note, recurring, dated) VALUES
+    (&apos;Holidays - AU ACT - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2029-10-01&apos;, &apos;&apos;, &apos;01-01,04-25,12-25,12-26&apos;, &apos;2026-01-26,2026-03-09,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-04-27,2026-06-01,2026-06-08,2026-10-05,2026-12-28,2027-01-26,2027-03-08,2027-03-26,2027-03-27,2027-03-28,2027-03-29,2027-04-26,2027-05-31,2027-06-14,2027-10-04,2027-12-27,2027-12-28,2028-01-03,2028-01-26,2028-03-13,2028-04-14,2028-04-15,2028-04-16,2028-04-17,2028-05-29,2028-06-12,2028-10-02,2029-01-26,2029-03-12,2029-03-30,2029-03-31,2029-04-01,2029-04-02,2029-05-28,2029-06-11,2029-10-01&apos;),
+    (&apos;Holidays - AU NSW - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;01-01,04-25,12-25,12-26&apos;, &apos;2026-01-26,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-04-27,2026-06-08,2026-10-05,2026-12-28,2027-01-26,2027-03-26,2027-03-27,2027-03-28,2027-03-29,2027-04-26,2027-06-14,2027-10-04,2027-12-27,2027-12-28&apos;),
+    (&apos;Holidays - AU NT Darwin - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2028-08-07&apos;, &apos;&apos;, &apos;01-01,04-25,12-25,12-26&apos;, &apos;2026-01-26,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-05-04,2026-06-08,2026-07-24,2026-08-03,2026-12-28,2027-01-26,2027-03-26,2027-03-27,2027-03-28,2027-03-29,2027-04-26,2027-05-03,2027-06-14,2027-07-23,2027-08-02,2027-12-27,2027-12-28,2028-01-03,2028-01-26,2028-04-14,2028-04-15,2028-04-16,2028-04-17,2028-05-01,2028-06-12,2028-07-28,2028-08-07&apos;),
+    (&apos;Holidays - AU QLD Brisbane - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2029-10-01&apos;, &apos;&apos;, &apos;01-01,12-25,12-26&apos;, &apos;2026-01-26,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-04-25,2026-05-04,2026-08-12,2026-10-05,2026-12-28,2027-01-26,2027-03-26,2027-03-27,2027-03-28,2027-03-29,2027-04-26,2027-05-03,2027-08-11,2027-10-04,2027-12-27,2027-12-28,2028-01-03,2028-01-26,2028-04-14,2028-04-15,2028-04-16,2028-04-17,2028-04-25,2028-05-01,2028-08-16,2028-10-02,2029-01-26,2029-03-30,2029-03-31,2029-04-01,2029-04-02,2029-04-25,2029-05-07,2029-08-15,2029-10-01&apos;),
+    (&apos;Holidays - AU SA - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2028-10-02&apos;, &apos;&apos;, &apos;01-01,04-25,12-25,12-26&apos;, &apos;2026-01-26,2026-03-09,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-06-08,2026-10-05,2026-12-28,2027-01-26,2027-03-08,2027-03-26,2027-03-27,2027-03-28,2027-03-29,2027-06-14,2027-10-04,2027-12-27,2027-12-28,2028-01-03,2028-01-26,2028-03-13,2028-04-14,2028-04-15,2028-04-16,2028-04-17,2028-06-12,2028-10-02&apos;),
+    (&apos;Holidays - AU TAS Hobart - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2028-12-26&apos;, &apos;&apos;, &apos;04-25,12-25&apos;, &apos;2026-01-01,2026-01-26,2026-02-09,2026-03-09,2026-04-03,2026-04-06,2026-06-08,2026-10-22,2026-12-28,2027-01-01,2027-01-26,2027-02-08,2027-03-08,2027-03-26,2027-03-28,2027-03-29,2027-06-14,2027-10-21,2027-12-27,2027-12-28,2028-01-01,2028-01-26,2028-02-14,2028-03-13,2028-04-14,2028-04-16,2028-04-17,2028-06-12,2028-10-26,2028-12-26&apos;),
+    (&apos;Holidays - AU VIC Melbourne - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2028-11-07&apos;, &apos;&apos;, &apos;01-01,04-25,12-25,12-26&apos;, &apos;2026-01-26,2026-03-09,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-06-08,2026-09-25,2026-11-03,2026-12-28,2027-01-26,2027-03-08,2027-03-26,2027-03-27,2027-03-28,2027-03-29,2027-06-14,2027-11-02,2027-12-27,2027-12-28,2028-01-03,2028-01-26,2028-03-13,2028-04-14,2028-04-15,2028-04-16,2028-04-17,2028-06-12,2028-11-07&apos;),
+    (&apos;Holidays - AU WA Perth - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2029-11-12&apos;, &apos;&apos;, &apos;01-01,04-25,12-25,12-26&apos;, &apos;2026-01-26,2026-03-02,2026-04-03,2026-04-05,2026-04-06,2026-04-27,2026-06-01,2026-09-28,2026-12-28,2027-01-26,2027-03-01,2027-03-26,2027-03-28,2027-03-29,2027-04-26,2027-06-07,2027-09-27,2027-12-27,2027-12-28,2028-01-03,2028-01-26,2028-03-13,2028-04-14,2028-04-15,2028-04-16,2028-04-17,2028-06-12,2028-11-13,2029-01-26,2029-03-19,2029-03-30,2029-03-31,2029-04-01,2029-04-02,2029-06-11,2029-11-12&apos;),
+    (&apos;Holidays - AU ASX 24 - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-04-03,2026-04-06,2026-12-25,2026-12-28,2027-01-01,2027-03-26,2027-03-29,2027-12-27,2027-12-28&apos;),
+    (&apos;Holidays - AU ASX Cash - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-26,2026-04-03,2026-04-06,2026-04-25,2026-06-08,2026-12-25,2026-12-28,2027-01-01,2027-01-26,2027-03-26,2027-03-29,2027-06-14,2027-12-27,2027-12-28&apos;),
+    (&apos;Holidays - AU TMX Australia - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-26,2026-04-03,2026-04-06,2026-06-08,2026-12-25,2026-12-28,2027-01-01,2027-01-26,2027-03-26,2027-03-29,2027-06-14,2027-12-27,2027-12-28&apos;),
+    (&apos;Holidays - NZ - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-02,2026-02-06,2026-04-03,2026-04-06,2026-04-27,2026-06-01,2026-07-10,2026-10-26,2026-12-25,2026-12-28,2027-01-01,2027-01-04,2027-02-08,2027-03-26,2027-03-29,2027-04-26,2027-06-07,2027-06-25,2027-10-25,2027-12-27,2027-12-28&apos;),
+    (&apos;Holidays - NZ NZX - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2028-01-04&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-12-25,2026-12-28,2027-01-01,2027-01-04,2027-02-08,2027-03-26,2027-03-29,2027-04-26,2027-06-07,2027-06-25,2027-10-25,2027-12-27,2027-12-28,2028-01-03,2028-01-04&apos;);</data>
+							</sql>
+						</setupSql>
+						<views>
+							<view>
+								<name>
+									<data>Holidays Status - Oceania</data>
+								</name>
+								<sql>
+									<data>SELECT calendar, kind, confidence,
+    CASE WHEN confidence = &apos;Low&apos; THEN &apos;Inactive&apos;
+         WHEN instr(&apos;,&apos; || dated || &apos;,&apos;, &apos;,&apos; || date(&apos;now&apos;, &apos;localtime&apos;) || &apos;,&apos;) &gt; 0
+           OR instr(&apos;,&apos; || recurring || &apos;,&apos;, &apos;,&apos; || strftime(&apos;%m-%d&apos;, &apos;now&apos;, &apos;localtime&apos;) || &apos;,&apos;) &gt; 0 THEN &apos;Active&apos;
+         ELSE &apos;Inactive&apos; END AS activeToday,
+    gathered,
+    CAST(julianday(date(&apos;now&apos;)) - julianday(gathered) AS INTEGER) AS ageDays,
+    COALESCE(last_date, &apos;&apos;) AS lastDate,
+    CASE WHEN last_date IS NULL THEN &apos;&apos;
+         ELSE CAST(julianday(last_date) - julianday(date(&apos;now&apos;)) AS INTEGER) END AS daysRemaining,
+    refresh, note
+FROM holiday_calendars_oceania
+ORDER BY calendar;</data>
+								</sql>
+							</view>
+						</views>
+					</Gateway-sql>
+				</plugin>
+			</sampler>
+		</samplerGroup>
+	</samplers>
+	<rules>
+		<ruleGroup name="Layer 0 - Holidays Status - Oceania">
+			<!--Status rules for the Oceania holiday calendars. Low confidence calendars are
+supplied disabled and a local copy is not visible here, so they are shown
+without severity. daysRemaining is days from today to the last year-specific
+date held: below 60 is a warning and below 14, including a date in the past,
+is critical. ageDays is days since the sources were gathered: over 45 is a
+warning and over 90 is critical. A refresh value other than ok means a
+source could not be rescanned.-->
+			<default name="Holidays Status - Oceania Defaults">
+				<rule>
+					<priorityGroup>11000</priorityGroup>
+				</rule>
+			</default>
+			<rule name="Holidays Status - Oceania - days remaining">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row/cell[(@column=&quot;daysRemaining&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<lt>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<integer>14</integer>
+								</lt>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>critical</severity>
+									</update>
+								</transaction>
+								<if>
+									<lt>
+										<dataItem>
+											<property>@value</property>
+										</dataItem>
+										<integer>60</integer>
+									</lt>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>warning</severity>
+										</update>
+									</transaction>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>ok</severity>
+										</update>
+									</transaction>
+								</if>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - Oceania - age">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row/cell[(@column=&quot;ageDays&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<gt>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<integer>90</integer>
+								</gt>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>critical</severity>
+									</update>
+								</transaction>
+								<if>
+									<gt>
+										<dataItem>
+											<property>@value</property>
+										</dataItem>
+										<integer>45</integer>
+									</gt>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>warning</severity>
+										</update>
+									</transaction>
+									<transaction>
+										<update>
+											<property>state/@severity</property>
+											<severity>ok</severity>
+										</update>
+									</transaction>
+								</if>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - Oceania - refresh">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row/cell[(@column=&quot;refresh&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<if>
+								<equal>
+									<dataItem>
+										<property>@value</property>
+									</dataItem>
+									<string>ok</string>
+								</equal>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>ok</severity>
+									</update>
+								</transaction>
+								<transaction>
+									<update>
+										<property>state/@severity</property>
+										<severity>warning</severity>
+									</update>
+								</transaction>
+							</if>
+						</if>
+					</if>
+				</block>
+			</rule>
+			<rule name="Holidays Status - Oceania - confidence">
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row/cell[(@column=&quot;confidence&quot;)]</target>
+				</targets>
+				<priority>1</priority>
+				<pathAliases>
+					<pathAlias name="confidence">../cell[(@column=&quot;confidence&quot;)]</pathAlias>
+				</pathAliases>
+				<block>
+					<if>
+						<equal>
+							<dataItem>
+								<pathAlias ref="confidence"/>
+								<property>@value</property>
+							</dataItem>
+							<string>Low</string>
+						</equal>
+						<transaction>
+							<update>
+								<property>state/@severity</property>
+								<severity>undefined</severity>
+							</update>
+						</transaction>
+						<if>
+							<equal>
+								<dataItem>
+									<property>@value</property>
+								</dataItem>
+								<string/>
+							</equal>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>undefined</severity>
+								</update>
+							</transaction>
+							<transaction>
+								<update>
+									<property>state/@severity</property>
+									<severity>ok</severity>
+								</update>
+							</transaction>
+						</if>
+					</if>
+				</block>
+			</rule>
+		</ruleGroup>
+	</rules>
 	<activeTimes>
 		<activeTimeGroup name="Layer 0 - Holidays">
 			<activeTimeGroup name="Layer 0 - Oceania - Australia">
@@ -588,4 +947,231 @@ not cover the SGX-NZX Dairy Derivatives market. -->
 			</activeTimeGroup>
 		</activeTimeGroup>
 	</activeTimes>
+	<knowledgeBase>
+		<kbaSet name="Holidays Status - Oceania Sources">
+			<!--Links to the sources behind each calendar, attached to the kind cell of its
+row. Generated from the Sources list in each calendar's comment and checked
+by the package tests.-->
+			<kba>
+				<label>Source: ACT Government</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.act.gov.au/living-in-the-act/public-holidays-school-terms-and-daylight-saving</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU ACT - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: NSW Government</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.nsw.gov.au/about-nsw/public-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU NSW - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Northern Territory Government</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://nt.gov.au/nt-public-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU NT Darwin - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: www.fairwork.gov.au</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU NT Darwin - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Queensland Government</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.qld.gov.au/recreation/travel/holidays/public</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU QLD Brisbane - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: SafeWork SA</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.safework.sa.gov.au/resources/public-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU SA - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: WorkSafe Tasmania, page last updated 23 January 2026</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://worksafe.tas.gov.au/topics/laws-and-compliance/public-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU TAS Hobart - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: www.fairwork.gov.au</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU TAS Hobart - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Tasmanian Statutory Holidays Act; the page returns no readable text</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2000-096</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU TAS Hobart - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Business Victoria 2026, updated 21 May 2026</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2026</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU VIC Melbourne - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Business Victoria 2027, updated 02 Dec 2025</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2027</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU VIC Melbourne - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Business Victoria 2028, updated 02 Dec 2025</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2028</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU VIC Melbourne - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: www.fairwork.gov.au</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU VIC Melbourne - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Western Australian Government</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.wa.gov.au/service/employment/workplace-arrangements/public-holidays-western-australia</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU WA Perth - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: ASX 24 trading calendar</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.asx.com.au/markets/market-resources/asx-24-trading-calendar</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU ASX 24 - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: ASX Trade cash market calendar</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.asx.com.au/markets/market-resources/trading-hours-calendar/cash-market-trading-hours/trading-calendar</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU ASX Cash - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: TMX Australia hours and holidays</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.tmxaustralia.com/about/hours</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - AU TMX Australia - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: govt.nz, last updated 21 January 2026</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.govt.nz/browse/work-and-tax/public-holidays-and-work/dates-for-public-holidays-and-anniversary-days/</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - NZ - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: Employment New Zealand</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.employment.govt.nz/leave-and-holidays/public-holidays/public-holidays-and-anniversary-dates</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - NZ - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: NZX market holidays and trading hours</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://www.nzx.com/learning/help-reference/trading-hours</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Oceania&quot;)]/dataview[(@name=&quot;Holidays Status - Oceania&quot;)]/rows/row[(@name=&quot;Holidays - NZ NZX - Exchange&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+		</kbaSet>
+	</knowledgeBase>
 </gateway>
