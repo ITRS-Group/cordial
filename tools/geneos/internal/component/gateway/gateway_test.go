@@ -96,11 +96,11 @@ func TestRebuildSwitchesConventionalPortsOnly(t *testing.T) {
 	}
 }
 
+// the TLS port is in use, here by another gateway, so the configured
+// port is kept. The result is the same if anything else on the host is
+// using 7038, so the test does not depend on the ports in use
 func TestRebuildNeverJumpsToAnotherPort(t *testing.T) {
 	root := geneostest.NewRoot(t, "", "gateway")
-	if _, ok := instance.GetAllPorts(geneos.LOCAL)[7038]; ok {
-		t.Skip("port 7038 is in use on this host")
-	}
 
 	// another gateway has the TLS port
 	first := addTestGateway(t, root, "first", 7038, true)

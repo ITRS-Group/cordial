@@ -168,6 +168,12 @@ func TestRebuildKeystoreAndTruststore(t *testing.T) {
 
 	t.Run("updated", func(t *testing.T) {
 		i, sp, ks, ts := setup(t, "right-password", "trust-password")
+		// 8443 is used for TLS unless it is in use on this host, in which
+		// case the configured 8080 is kept
+		want := uint16(8443)
+		if _, used := instance.GetAllPorts(geneos.LOCAL)[8443]; used {
+			want = 8080
+		}
 		if changed, err := i.Rebuild(true); err != nil || !changed {
 			t.Fatalf("Rebuild() = %v, %v", changed, err)
 		}
@@ -179,11 +185,9 @@ func TestRebuildKeystoreAndTruststore(t *testing.T) {
 		if err != nil || !slices.Contains(tk.Aliases(), "other-ca") || !slices.Contains(tk.Aliases(), "test-root-ca") {
 			t.Errorf("truststore entries %v, want other-ca preserved and the root added (%v)", tk.Aliases(), err)
 		}
-		// 8443 is used for TLS unless it is in use on this host, in which
-		// case another free port is allocated, and 8080 is never kept
 		port := config.Get[uint16](i.Config(), "port")
-		if port == 8080 || port == 0 {
-			t.Errorf("port = %d, want 8443 or another free port", port)
+		if port != want {
+			t.Errorf("port = %d, want %d", port, want)
 		}
 		if data, _ := os.ReadFile(sp); !bytes.Contains(data, []byte("trustStore="+ts)) || !bytes.Contains(data, []byte(fmt.Sprintf("port=%d", port))) {
 			t.Errorf("security.properties does not refer to the truststore:\n%s", data)
