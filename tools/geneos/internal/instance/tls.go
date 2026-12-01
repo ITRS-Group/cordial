@@ -248,6 +248,29 @@ func ReadLeafCertificate(i geneos.Instance, ext ...string) (cert *x509.Certifica
 	return nil, geneos.ErrNotExist
 }
 
+// ReadLeafAndChain reads the instance certificates and returns the
+// leaf, which is the first certificate that is not a CA, and the other
+// certificates. Unlike [ReadLeafCertificate] the leaf is returned even
+// if it has expired. If there is no leaf certificate then
+// geneos.ErrNotExist is returned.
+func ReadLeafAndChain(i geneos.Instance, ext ...string) (leaf *x509.Certificate, chain []*x509.Certificate, err error) {
+	all, err := ReadCertificates(i, ext...)
+	if err != nil {
+		return
+	}
+	for _, c := range all {
+		if leaf == nil && !c.IsCA {
+			leaf = c
+			continue
+		}
+		chain = append(chain, c)
+	}
+	if leaf == nil {
+		err = geneos.ErrNotExist
+	}
+	return
+}
+
 // ReadCertificatesWithKey TODO: Document its behavior, inputs, and effects.
 func ReadCertificatesWithKey(i geneos.Instance, ext ...string) (certChain []*x509.Certificate, key certs.PrivateKey, err error) {
 	certChain, err = ReadCertificates(i, ext...)

@@ -6,7 +6,7 @@ Without a component TYPE or instance NAMEs specified, this command will migrate 
 
 The following steps are performed during migration:
 
-1. Existing instance certificate and chain files are loaded and merged into a single PEM file. Any trust roots are written to the global `cs-bundle.pem` file. NO VALIDATION of certificates or private keys is performed during this step, unlike other TLS commands.
+1. Existing instance certificate and chain files are loaded and merged into a single PEM file. The certificates must form a chain from the instance certificate to a trust root. If the files do not include the root then the local root certificate and the roots already in the host's `ca-bundle.pem` file are tried. If no root can be found the instance is not changed; for a certificate from another CA, add its root with `geneos tls import --roots-only` and run the migration again. The trust root is written to the global `ca-bundle.pem` file. The private key is not checked during this step.
 
 2. For Java based `sso-adapter` and `web-server` components, Java KeyStores (JKS) and TrustStores are used as the primary source of certificates and private keys. These are then converted to PEM format for consistency with other components. Existing PEM files are ignored for these components.
 

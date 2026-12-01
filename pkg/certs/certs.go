@@ -65,6 +65,12 @@ const (
 //
 // If the template has no SubjectKeyId then one is derived from the new
 // public key.
+//
+// A certificate that is not self-signed never expires after its
+// parent: if the template NotAfter is later than the parent NotAfter
+// then the new certificate uses the parent NotAfter instead. Callers
+// can compare the NotAfter of the returned certificate with the
+// template to see if this has happened.
 func CreateCertificate(template, parent *x509.Certificate, signingKey PrivateKey, options ...CreateCertOption) (cert *x509.Certificate, key PrivateKey, err error) {
 	opts, err := evalCreateCertOptions(options...)
 	if err != nil {
@@ -124,6 +130,9 @@ func CreateCertificate(template, parent *x509.Certificate, signingKey PrivateKey
 
 	// work on a copy so that the caller's template can be reused
 	tmpl := *template
+	if !selfSigned && tmpl.NotAfter.After(parent.NotAfter) {
+		tmpl.NotAfter = parent.NotAfter
+	}
 	if len(tmpl.SubjectKeyId) == 0 {
 		if tmpl.SubjectKeyId, err = subjectKeyID(pub); err != nil {
 			return nil, nil, err
@@ -218,6 +227,32 @@ func IsValidLeafCert(cert *x509.Certificate) bool {
 	return !cert.IsCA &&
 		(cert.KeyUsage == 0 || cert.KeyUsage&tlsUsages != 0) &&
 		validAt(cert, time.Now())
+}
+
+// IssuedBy returns true if cert is signed by root, either directly or
+// through a chain of one or more of the intermediates. Only signatures
+// are checked, not validity dates or key usages, so that expired
+// certificates, and certificates issued by signing certificates that
+// have since been renewed, can still be traced back to their root.
+func IssuedBy(cert, root *x509.Certificate, intermediates ...*x509.Certificate) bool {
+	if cert == nil || root == nil {
+		return false
+	}
+	// a path cannot be longer than the number of intermediates, plus
+	// one for the root, which also stops any loops
+	for range len(intermediates) + 1 {
+		if bytes.Equal(cert.RawIssuer, root.RawSubject) && cert.CheckSignatureFrom(root) == nil {
+			return true
+		}
+		i := slices.IndexFunc(intermediates, func(c *x509.Certificate) bool {
+			return c != nil && !c.Equal(cert) && bytes.Equal(cert.RawIssuer, c.RawSubject) && cert.CheckSignatureFrom(c) == nil
+		})
+		if i == -1 {
+			return false
+		}
+		cert = intermediates[i]
+	}
+	return false
 }
 
 // CertificateBundle holds a leaf certificate and a certificate chain

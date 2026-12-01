@@ -42,6 +42,7 @@ var importCmdPrivateKey string
 var importCmdPassword config.Secret
 var importCmdRootsOnly bool
 var importCmdFiles []string
+var importCmdForce bool
 
 func init() {
 	tlsCmd.AddCommand(importCmd)
@@ -67,6 +68,13 @@ file extension`,
 ignore all other certificates and keys in the input.
 The local root CA and signing certificate are not changed.
 Also accepted as --root-only`,
+	)
+
+	importCmd.Flags().BoolVarP(&importCmdForce, "force", "F", false,
+		`Replace an instance certificate that was not issued by the local
+root certificate even if the imported certificate has a different root.
+For a signing bundle, replace the local root and signing certificates
+even if there is a local root private key or the root is different`,
 	)
 
 	importCmd.MarkFlagsMutuallyExclusive("roots-only", "key")
@@ -140,7 +148,7 @@ geneos tls import --roots-only --file /path/to/root.pem --file '/path/to/more/*.
 				if i > 0 {
 					fmt.Println()
 				}
-				if importErr := geneos.TLSImportBundle(file, importCmdPrivateKey, importCmdPassword, config.ReadPasswordInput, importCmdRootsOnly); importErr != nil {
+				if importErr := geneos.TLSImportBundle(file, importCmdPrivateKey, importCmdPassword, config.ReadPasswordInput, importCmdRootsOnly, importCmdForce); importErr != nil {
 					if len(files) == 1 {
 						return importErr
 					}
@@ -269,6 +277,11 @@ func tlsWriteInstance(i geneos.Instance, params ...any) (resp *responses.General
 		return
 	}
 
+	if reason := importSkipReason(i, certBundle); reason != "" {
+		resp.Completed = append(resp.Completed, reason)
+		return
+	}
+
 	updated, err := instance.WriteCertificateBundle(i, certBundle)
 	if err != nil {
 		resp.Err = err
@@ -281,4 +294,31 @@ func tlsWriteInstance(i geneos.Instance, params ...any) (resp *responses.General
 	resp = responses.MergeResponse(resp, instance.Write(i))
 
 	return
+}
+
+// importSkipReason returns the reason the instance certificate of i
+// should not be replaced by the certificate in certBundle, or an empty
+// string if it can be replaced. An existing certificate can be replaced
+// if --force is set, if it was issued by the local root certificate or
+// if it was issued by the same root as the certificate being imported.
+func importSkipReason(i geneos.Instance, certBundle *certs.CertificateBundle) string {
+	if importCmdForce {
+		return ""
+	}
+	leaf, chain, err := instance.ReadLeafAndChain(i)
+	if err != nil {
+		// no existing certificate that can be read
+		return ""
+	}
+	local, err := geneos.IssuedByLocalRoot(leaf, chain...)
+	if err != nil {
+		return fmt.Sprintf("skipped, cannot check issuer of existing certificate: %s", err)
+	}
+	if local {
+		return ""
+	}
+	if certs.IssuedBy(leaf, certBundle.Root, append(chain, certBundle.FullChain...)...) {
+		return ""
+	}
+	return fmt.Sprintf("skipped, existing certificate was issued by a different root (issuer %q), use --force to replace it", leaf.Issuer.CommonName)
 }
