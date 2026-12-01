@@ -40,9 +40,11 @@ geneos tls migrate [TYPE] [NAME...] [flags]
       --allow-root[=true|false]   allow running as root (not recommended)
   -c, --check[=true|false]        check if instance is already migrated
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
+      --protected[=true|false]    Also act on instances marked protected
 ```
 
 ## SEE ALSO

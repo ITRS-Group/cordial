@@ -19,6 +19,7 @@ geneos revert [--executables|-X] | [TYPE] [NAME...]
 ### Options
 
 ```text
+      --protected[=true|false]     Also act on instances marked protected
   -X, --executables[=true|false]   Revert 'ctl' executables
       --allow-root[=true|false]    allow running as root (not recommended)
   -G, --config string              config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)

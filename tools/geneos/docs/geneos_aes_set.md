@@ -21,6 +21,7 @@ geneos aes set [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -k, --keyfile PATH|URL|-        Key file to use. PATH|URL|-
                                   Path to a local file, a URL or a dash for STDIN.
                                   The default, unless --crc is given, is to read from STDIN.

@@ -29,6 +29,7 @@ geneos move [TYPE] SOURCE DESTINATION [KEY=VALUE...]
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
+      --protected[=true|false]    Also act on instances marked protected
 ```
 
 ## SEE ALSO

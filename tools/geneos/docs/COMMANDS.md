@@ -1121,6 +1121,7 @@ geneos aes new [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -k, --keyfile KEYFILE           Path to key file, defaults to STDOUT
       --user[=true|false]         Write to user key file (typically "${HOME}/.config/geneos/keyfile.aes")
   -b, --backup string             Backup existing keyfile with extension given (default "-prev")
@@ -1206,6 +1207,7 @@ geneos aes set [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -k, --keyfile PATH|URL|-        Key file to use. PATH|URL|-
                                   Path to a local file, a URL or a dash for STDIN.
                                   The default, unless --crc is given, is to read from STDIN.
@@ -1351,9 +1353,9 @@ Clean the working directory for matching instances.
 
 The default behaviour is to leave the instance running and only remove files known to be old or inactive.
 
-The `--full`/`-F` option has been deprecated, use the `reset` command instead. It will remove more files than the basic clean and restart the instance.
+The `--full`/`-F` option has been replaced by the `reset` command and now fails with a message saying so. Use `geneos reset`, with `--restart` to start the instances again afterwards.
 
-**Note**: Files removed by `geneos clean` are defined in the geneos main configuration file `geneos.json` as `[TYPE].clean`. Files removed by `geneos clean -F` or `geneos clean --full` are defined in the geneos main configuration file `geneos.json` as `[TYPE].purge`. Both these lists are formatted as a PathListSeparator (typically a colon) separated list of file pattern globs (not regular expressions).
+**Note**: Files removed by `geneos clean` are defined in the geneos main configuration file `geneos.json` as `[TYPE].clean`. Files also removed by `geneos reset` are defined in the geneos main configuration file `geneos.json` as `[TYPE].purge`. Both these lists are formatted as a PathListSeparator (typically a colon) separated list of file pattern globs (not regular expressions).
 
 ## Usage
 
@@ -1364,7 +1366,8 @@ geneos clean [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
@@ -1699,7 +1702,9 @@ geneos delete [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -S, --stop[=true|false]         Stop instances first
   -F, --force[=true|false]        Force delete of protected instances
       --allow-root[=true|false]   allow running as root (not recommended)
@@ -1906,7 +1911,9 @@ geneos disable [TYPE] [NAME...] [flags]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -S, --stop[=true|false]         Stop instances
   -F, --force[=true|false]        Force disable instances
       --allow-root[=true|false]   allow running as root (not recommended)
@@ -2371,7 +2378,9 @@ geneos host add remote1 ssh://server.example.com/opt/geneos
 
 <sub>[Up: geneos host](#geneos-host) | [Top: geneos](#geneos)</sub>
 
-Delete the local configuration referring to a remote host.
+Delete the local configuration referring to a remote host. By default only the details used to connect to the host are removed and the instances on the host are not changed.
+
+Use `--stop`/`-S` to stop all the instances on the host first, and `--instances`/`-R` to also delete them, which implies `--stop`. Instances are only deleted if they are disabled, unless you also use `--force`/`-F`. The `--instances` option was previously called `--all`, which is still accepted.
 
 ## Usage
 
@@ -2383,7 +2392,7 @@ geneos host delete [flags] NAME...
 
 ```text
   -F, --force[=true|false]        Delete instances without checking if disabled
-  -R, --all[=true|false]          Recursively delete all instances on the host before removing the host config
+  -R, --instances[=true|false]    Also delete all instances on the host before removing the host config
   -S, --stop[=true|false]         Stop all instances on the host before deleting the local entry
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
@@ -2532,6 +2541,8 @@ geneos host unset rem2 -i /path/to/id_rsa
 
 Import each `SOURCE` to instances. With the `--common`/`-c` option imports are saved in the component sub-directory with the name passed as an argument. See examples below.
 
+Without `--common` you must give a component TYPE, one or more instance NAMEs or the keyword `all`, so that a file is not imported to every instance by mistake.
+
 The `SOURCE` can be the path to a local file, a URL or '-' for `STDIN`. `SOURCE` may not be a directory.
 
 If `SOURCE` is a file in the current directory then it must be prefixed with `"./"` to avoid being seen as an instance NAME to search for. Any file path with a directory separator already present does not need this precaution. The program will read from `STDIN` if the `SOURCE` '-' is given but this can only be used once and a destination DEST must be defined.
@@ -2553,6 +2564,7 @@ geneos import [flags] [TYPE] [NAME...] [DEST=]SOURCE...
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -c, --common SUFFIX             Import files to a component directory named TYPE_SUFFIX
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
@@ -3911,6 +3923,7 @@ geneos move [TYPE] SOURCE DESTINATION [KEY=VALUE...]
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
+      --protected[=true|false]    Also act on instances marked protected
 ```
 
 ## SEE ALSO
@@ -4068,6 +4081,7 @@ geneos package install [flags] [TYPE] [FILE|URL...]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -u, --username string           Username for downloads, defaults to configuration value in download.username
   -L, --local[=true|false]        Install from local files only.
                                   * Implied if files or directories are given on command line.
@@ -4178,6 +4192,7 @@ geneos package uninstall [flags] [TYPE] [VERSION]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -b, --base BASE                 Remove the base link BASE for matching TYPEs if no instances reference it.
                                   This overrides other options below.
   -V, --version VERSION           Uninstall VERSION
@@ -4234,6 +4249,7 @@ geneos package update [flags] [TYPE] [VERSION]
 ### Options
 
 ```text
+      --protected[=true|false]    Also act on instances marked protected
   -V, --version string            Update to this version, defaults to latest
   -b, --base string               Base name for the symlink, defaults to active_prod (default "active_prod")
   -R, --restart[=true|false]      Restart all instances that may have an update applied (default true)
@@ -4915,7 +4931,9 @@ geneos profile list
 
 <sub>[Up: geneos](#geneos)</sub>
 
-The `protect` command marks matching instances as protected. Various operations that affect the state or availability of an instance will be prevented if it is marked `protected`.
+The `protect` command marks matching instances as protected. Various operations that affect the state or availability of an instance will be prevented if it is marked `protected`. These are `stop`, `restart`, `reset`, `delete`, `disable`, `revert`, `set`, `unset`, `rebuild`, `import`, `move`, `tls renew`, `tls import`, `aes new --update`, `aes set` and the `package` commands `install`, `update` and `uninstall` when they would stop or change protected instances.
+
+To act on protected instances use the `--protected` option of those commands. For `stop`, `restart`, `reset`, `package update` and `package uninstall` the `--force`/`-F` option does the same. For `delete`, `disable` and `package install` the `--force` option also allows protected instances, but has other effects too, so `--protected` is the better choice.
 
 To reverse this you must use the same command with the `-U` flag. There is no `unprotect` command. This is by design.
 
@@ -5016,7 +5034,9 @@ geneos rebuild [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -F, --force[=true|false]        Force rebuild
   -r, --reload[=true|false]       Reload instances after rebuild
       --allow-root[=true|false]   allow running as root (not recommended)
@@ -5062,7 +5082,7 @@ geneos reload [TYPE] [NAME...]
 
 <sub>[Up: geneos](#geneos)</sub>
 
-The `reset` command removes files and directories in the matching instance working directory to a near-default state. The instances are stopped, the directories cleaned and the instance restarted. Because the command can have side-effects, to match all instances you must provide the `all` keyword as `geneos reset` will not match any instances by default.
+The `reset` command removes files and directories in the matching instance working directory to a near-default state. Running instances are stopped and the directories cleaned. The instances are left stopped unless you use the `--restart`/`-R` option, which starts again those that were running. Because the command can have side-effects, to match all instances you must provide the `all` keyword as `geneos reset` will not match any instances by default.
 
 For instances that are "protected" you must use the `--force`/`-F` option to reset the instance even if it is running.
 
@@ -5077,8 +5097,11 @@ geneos reset [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
-  -F, --force[=true|false]        Force reset (require for proteced instances) even if instance is running
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
+      --protected[=true|false]    Also act on instances marked protected
+  -F, --force[=true|false]        Reset protected instances, stopping them if running
+  -R, --restart[=true|false]      Start instances again that were stopped for the reset
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
@@ -5088,9 +5111,9 @@ geneos reset [flags] [TYPE] [NAME...]
 ## Examples
 
 ```bash
-# Stop all netprobes and remove all non-essential files from working 
-# directories, then restart netprobes
-geneos reset netprobe
+# Stop all netprobes and remove all non-essential files from working
+# directories, then start again the netprobes that were running
+geneos reset netprobe --restart
 
 ```
 
@@ -5127,7 +5150,9 @@ geneos restart [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -a, --all[=true|false]          Start all matching instances, not just those already running
   -F, --force[=true|false]        Force restart of protected instances
   -K, --kill[=true|false]         Force stop by sending an immediate SIGKILL
@@ -5213,11 +5238,11 @@ This is intentional. Root and signing material is managed separately from instan
 
    ```bash
    geneos init --restore backup.tar.gz
-   geneos tls import --file <exported-bundle>
-   geneos tls renew
+   geneos tls import --force --file <exported-bundle>
+   geneos tls renew --force
    ```
 
-   `geneos tls renew` runs on the restored server and replaces existing instance certificates using the imported signing key. Select specific component types or instance names when only some certificates need renewing.
+   The restore creates a new local root and signing certificate, so `--force` is needed to replace them with the imported ones; the replaced files are kept with a `.old` suffix. `geneos tls renew --force` runs on the restored server and replaces existing instance certificates using the imported signing key, whatever their expiry. Select specific component types or instance names when only some certificates need renewing, and add `--protected` for protected instances.
 
 **Option 2: Create replacement instance bundles centrally**
 
@@ -5292,6 +5317,7 @@ geneos revert [--executables|-X] | [TYPE] [NAME...]
 ### Options
 
 ```text
+      --protected[=true|false]     Also act on instances marked protected
   -X, --executables[=true|false]   Revert 'ctl' executables
       --allow-root[=true|false]    allow running as root (not recommended)
   -G, --config string              config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
@@ -5636,7 +5662,9 @@ geneos set [flags] [TYPE] [NAME...] [KEY=VALUE...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]          List the instances that would be acted on, without changing them
+      --protected[=true|false]        Also act on instances marked protected
+  -n, --dry-run[=true|false]          List the instances selected, without acting on them.
+                                      Per-instance checks, such as protection or expiry, are not applied
   -k, --keyfile KEYFILE               keyfile to use for encoding secrets
                                       default is instance configured keyfile,
                                       or user keyfile if not used by the instance type
@@ -5910,7 +5938,9 @@ geneos stop [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -p, --port uint16               Stop instance matching port (overrides TYPE and NAME)
   -F, --force[=true|false]        Stop protected instances
   -K, --kill[=true|false]         Force immediate stop by sending an immediate SIGKILL
@@ -6122,7 +6152,9 @@ geneos tls import [flags] [TYPE] [NAME...] [PATH]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -f, --file stringArray          Certificate or bundle file name or glob pattern to import.
                                   Can be repeated, and is combined with any file names given as
                                   arguments. Use this to avoid file names being mistaken for
@@ -6357,9 +6389,11 @@ geneos tls migrate [TYPE] [NAME...] [flags]
       --allow-root[=true|false]   allow running as root (not recommended)
   -c, --check[=true|false]        check if instance is already migrated
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
+      --protected[=true|false]    Also act on instances marked protected
 ```
 
 ## SEE ALSO
@@ -6402,6 +6436,7 @@ geneos tls new [TYPE] [NAME...] [flags]
   -E, --expiry int                Certificate expiry duration in days (default 365)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
+      --protected[=true|false]    Also act on instances marked protected
 ```
 
 ## SEE ALSO
@@ -6491,7 +6526,9 @@ geneos tls renew [TYPE] [NAME...] [flags]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
       --signing[=true|false]      Renew the signing certificate instead of instance certificates
   -E, --expiry int                Instance certificate expiry duration in days.
                                   (No effect with --signing) (default 365)
@@ -6693,7 +6730,9 @@ geneos unset [flags] [TYPE] [NAME...]
 ### Options
 
 ```text
-  -n, --dry-run[=true|false]      List the instances that would be acted on, without changing them
+      --protected[=true|false]    Also act on instances marked protected
+  -n, --dry-run[=true|false]      List the instances selected, without acting on them.
+                                  Per-instance checks, such as protection or expiry, are not applied
   -k, --key KEY                   Unset configuration parameter KEY
                                   (Repeat as required)
   -e, --env NAME                  Remove an environment variable NAME

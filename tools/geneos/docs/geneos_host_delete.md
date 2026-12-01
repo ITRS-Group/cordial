@@ -1,6 +1,8 @@
 # `geneos host delete`
 
-Delete the local configuration referring to a remote host.
+Delete the local configuration referring to a remote host. By default only the details used to connect to the host are removed and the instances on the host are not changed.
+
+Use `--stop`/`-S` to stop all the instances on the host first, and `--instances`/`-R` to also delete them, which implies `--stop`. Instances are only deleted if they are disabled, unless you also use `--force`/`-F`. The `--instances` option was previously called `--all`, which is still accepted.
 
 ## Usage
 
@@ -12,7 +14,7 @@ geneos host delete [flags] NAME...
 
 ```text
   -F, --force[=true|false]        Delete instances without checking if disabled
-  -R, --all[=true|false]          Recursively delete all instances on the host before removing the host config
+  -R, --instances[=true|false]    Also delete all instances on the host before removing the host config
   -S, --stop[=true|false]         Stop all instances on the host before deleting the local entry
       --allow-root[=true|false]   allow running as root (not recommended)
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
