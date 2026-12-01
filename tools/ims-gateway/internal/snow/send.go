@@ -14,6 +14,17 @@ import (
 	snowcore "github.com/itrs-group/cordial/pkg/ims/snow"
 )
 
+// controlFields are the internal fields used by the gateway to find
+// the configuration item and the record, which are never sent to
+// ServiceNow
+var controlFields = []string{
+	ims.SNOW_CMDB_CI_DEFAULT,
+	ims.SNOW_CMDB_SEARCH,
+	ims.SNOW_CMDB_TABLE,
+	ims.SNOW_INCIDENT_TABLE,
+	ims.SNOW_CORRELATION,
+}
+
 // send is the main entry point for accepting a record from the
 // ServiceNow proxy. It expects a JSON body with the record to create or
 // update. It will look up the record based on the cmdb_ci and
@@ -150,16 +161,28 @@ func send(w http.ResponseWriter, r *http.Request) {
 	// leading double underscore, for use in the messages returned, and
 	// what is sent to ServiceNow has the internal ones removed
 	fields = maps.Clone(incident)
-	payload := maps.Clone(incident)
-	if transform, ok := table.State(state); ok {
-		transformed, err := transform.TransformKeepInternal(cf, "snow", incident)
-		if err != nil {
-			fail(http.StatusBadRequest, fmt.Sprintf("error applying transform for state %d: %v", state, err))
-			return
-		}
-		payload = transformed
-		maps.Copy(fields, transformed)
+
+	// the fields that control the gateway have the `__snow_` prefix,
+	// which the transform removes from fields to send them to
+	// ServiceNow, so they are dropped first
+	for _, k := range controlFields {
+		delete(incident, k)
 	}
+	//
+	// with no transformation for the state an empty one is used, so
+	// that fields with the `__snow_` prefix are always sent without it
+	transform, _ := table.State(state)
+	payload, err := transform.TransformKeepInternal(cf, "snow", incident)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, ims.ErrInvalidPattern) {
+			// a configuration error, not a problem with the request
+			status = http.StatusInternalServerError
+		}
+		fail(status, fmt.Sprintf("error applying transform for state %d: %v", state, err))
+		return
+	}
+	maps.Copy(fields, payload)
 	ims.RemoveInternal(payload, "__")
 
 	if incidentID != "" {

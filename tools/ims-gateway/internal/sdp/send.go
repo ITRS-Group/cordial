@@ -25,10 +25,12 @@ import (
 // request is created
 //
 // if there is an existing request with the same correlation ID, the
-// most recent request is updated
+// most recent request is updated, with a note added from the
+// `update.add_note` template and the request edited using the
+// `update.edit_request` template
 //
-// if `__sdp_add_note` field is present in the request, a note is added
-// to the existing request instead of updating the request
+// if `__incident_update_only` is true and there is no existing request
+// then nothing is done and the action is "Ignored", as for ServiceNow
 func send(w http.ResponseWriter, r *http.Request) {
 	var ok bool
 
@@ -120,7 +122,12 @@ func send(w http.ResponseWriter, r *http.Request) {
 	if transform, ok := config.Lookup[ims.Transformation](cf, cf.Join("sdp", "requests", "transform")); ok {
 		requestTransformed, err = transform.TransformKeepInternal(cf, "sdp", request)
 		if err != nil {
-			fail(http.StatusBadRequest, fmt.Errorf("error applying transform: %v", err), request)
+			status := http.StatusBadRequest
+			if errors.Is(err, ims.ErrInvalidPattern) {
+				// a configuration error, not a problem with the request
+				status = http.StatusInternalServerError
+			}
+			fail(status, fmt.Errorf("error applying transform: %v", err), request)
 			return
 		}
 		for k, v := range request {
@@ -136,7 +143,11 @@ func send(w http.ResponseWriter, r *http.Request) {
 	// correlation ID and __incident_update_only is not set to true
 	if resp.ListInfo.RowCount == 0 || len(resp.Requests) == 0 {
 		if updateOnly {
-			fail(http.StatusBadRequest, errors.New("no existing request found with the same correlation ID and "+ims.INCIDENT_UPDATE_ONLY+" is set to true"), request)
+			response.StatusCode = http.StatusOK
+			response.Status = http.StatusText(http.StatusOK)
+			response.Action = "Ignored"
+			response.ResultDetail = "No Incident Created. '" + ims.INCIDENT_UPDATE_ONLY + "' set."
+			ims.WriteJSONResponse(w, r, http.StatusOK)
 			return
 		}
 
@@ -154,8 +165,8 @@ func send(w http.ResponseWriter, r *http.Request) {
 			requestID = config.Get[string](createResponse, "request.id")
 		}
 
-		response.StatusCode = http.StatusOK
-		response.Status = http.StatusText(http.StatusOK)
+		response.StatusCode = http.StatusCreated
+		response.Status = http.StatusText(http.StatusCreated)
 		response.ID = requestID
 		response.ResultDetail = expandResponse(cf, cf.Join("sdp", "response", "created"), requestTransformed,
 			map[string]string{
@@ -163,7 +174,7 @@ func send(w http.ResponseWriter, r *http.Request) {
 				"__timestamp":  timestamp,
 			})
 		response.Action = "Created"
-		ims.WriteJSONResponse(w, r, http.StatusOK)
+		ims.WriteJSONResponse(w, r, http.StatusCreated)
 		return
 	}
 
