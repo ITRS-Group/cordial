@@ -21,6 +21,10 @@ import (
 	"github.com/itrs-group/cordial/pkg/host"
 )
 
+// maxGatewayXMLSize is the most that is read for a gateway setup file,
+// which is held in memory to decode it
+const maxGatewayXMLSize = 512 << 20
+
 type gatewayReadOptions struct {
 	host               host.Host
 	insecureSkipVerify bool
@@ -187,9 +191,12 @@ func ReadGatewayContext(ctx context.Context, source string, options ...GatewayRe
 		return nil, err
 	}
 
-	data, err := io.ReadAll(input)
+	data, err := io.ReadAll(io.LimitReader(input, maxGatewayXMLSize+1))
 	if err != nil {
 		return nil, fmt.Errorf("read gateway XML from %q: %w", source, err)
+	}
+	if len(data) > maxGatewayXMLSize {
+		return nil, fmt.Errorf("gateway XML from %q is larger than %d bytes", source, maxGatewayXMLSize)
 	}
 	decoder := xml.NewDecoder(bytes.NewReader(data))
 	decoder.CharsetReader = charset.NewReaderLabel

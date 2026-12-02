@@ -365,3 +365,21 @@ func TestFetchURLClosesBodyOnErrorStatus(t *testing.T) {
 		t.Error("the default client for fetching URLs has no timeout")
 	}
 }
+
+func TestFetchURLLimitsSize(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/big" {
+			w.Write(make([]byte, maxFetchSize+10))
+			return
+		}
+		w.Write([]byte(" value \n"))
+	}))
+	defer srv.Close()
+
+	if s, err := fetchURL(nil, srv.URL+"/small", true); err != nil || s != "value" {
+		t.Errorf("small: %q, %v", s, err)
+	}
+	if _, err := fetchURL(nil, srv.URL+"/big", true); err == nil || !strings.Contains(err.Error(), "larger than") {
+		t.Errorf("big: err = %v", err)
+	}
+}
