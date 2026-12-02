@@ -36,3 +36,15 @@ func TestRedirectedCommandIsAnError(t *testing.T) {
 		t.Errorf("posts = %d", posts)
 	}
 }
+
+func TestErrorUnwrapsToHTTPError(t *testing.T) {
+	var err error = &Error{StatusCode: http.StatusForbidden, Status: "403 Forbidden", Message: "no"}
+	var he *rest.HTTPError
+	if !errors.As(err, &he) || he.StatusCode != 403 || he.Status != "403 Forbidden" {
+		t.Errorf("As = %v, %+v", errors.As(err, &he), he)
+	}
+	err = &Error{StatusCode: http.StatusOK, Status: "error", Message: "failed"}
+	if errors.As(err, &he) {
+		t.Error("a command error in a 200 response should not unwrap")
+	}
+}

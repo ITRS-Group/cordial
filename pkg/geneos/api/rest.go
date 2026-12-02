@@ -21,6 +21,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"time"
 
 	"github.com/itrs-group/cordial/pkg/rest"
 )
@@ -50,9 +51,16 @@ func NewRESTClient(endpoint string, options ...rest.Option) (c APIClient, err er
 	return &RESTClient{Client: rest.NewClient(options...)}, nil
 }
 
+// requestTimeout is the longest a single call on a [RESTClient] takes,
+// as the methods of [APIClient] have no context and the rest client has
+// no timeout of its own
+const requestTimeout = 30 * time.Second
+
 // Healthy returns true if the REST API healthcheck endpoint responds with HTTP 200.
 func (c *RESTClient) Healthy() bool {
-	resp, err := c.Get(context.Background(), "/healthcheck", nil, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+	defer cancel()
+	resp, err := c.Get(ctx, "/healthcheck", nil, nil)
 	if err != nil || resp.StatusCode != 200 {
 		return false
 	}
@@ -112,14 +120,18 @@ func (c *RESTClient) DeleteHeadline(entity, sampler, view, name string) (err err
 // CreateStream creates the named stream.
 func (c *RESTClient) CreateStream(entity, sampler, name string) (err error) {
 	endpoint, _ := url.JoinPath("managedEntity", entity, "sampler", sampler, "stream", name)
-	_, err = c.Put(context.Background(), endpoint, nil, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+	defer cancel()
+	_, err = c.Put(ctx, endpoint, nil, nil)
 	return
 }
 
 // UpdateStream sends message to the named stream.
 func (c *RESTClient) UpdateStream(entity, sampler, name string, message any) (err error) {
 	endpoint, _ := url.JoinPath("managedEntity", entity, "sampler", sampler, "stream", name)
-	_, err = c.Put(context.Background(), endpoint, message, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+	defer cancel()
+	_, err = c.Put(ctx, endpoint, message, nil)
 	return
 }
 

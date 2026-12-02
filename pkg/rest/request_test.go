@@ -597,7 +597,7 @@ func TestClientConfigurationErrors(t *testing.T) {
 
 	t.Run("defaults", func(t *testing.T) {
 		c := NewClient()
-		if c.BaseURL.String() != "https://localhost" || c.HTTPClient.Timeout != 30*time.Second || c.err != nil {
+		if c.BaseURL.String() != "https://localhost" || c.HTTPClient.Timeout != 0 || c.err != nil {
 			t.Errorf("defaults = %v, %v, %v", c.BaseURL, c.HTTPClient.Timeout, c.err)
 		}
 		if c := NewClient(HTTPClient(nil)); c.HTTPClient == nil {
