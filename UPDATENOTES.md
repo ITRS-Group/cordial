@@ -210,6 +210,8 @@ These changes stop commands that act on many instances, such as a `geneos tls re
 
 * **Teams webhooks:** `libalert` and `libemail` require HTTPS URLs whose entire host is a supported Microsoft host; previously accepted lookalike or non-HTTPS URLs are rejected. `libalert` uses milliseconds for `_TIMEOUT`, matching `libemail`, and alert values are no longer expanded as configuration. No accepted webhook now means failure rather than success.
 
+* **Webhook redirects:** `libalert` and `libemail` no longer count a message as sent when the webhook answers with a 301, 302 or 303 redirect. The standard library turns the POST into a GET for those statuses, so the message was not delivered, but a `200` from the redirect target was reported as success. Now the redirect is logged, for example `ERR: MsTeams (target https://…) redirected the message to "https://…" (status 302), which would not deliver it, so it was not sent`, and the webhook does not count towards the number sent, so the alert fails if no webhook accepts it. A 307 or 308 redirect, which repeats the POST, is still followed.
+
 * **`dv2email`:** Filter lists keep items matching any pattern rather than requiring every pattern. Explicit output filenames no longer gain timestamps; only `auto` names do. The unused `--inline-css` option is hidden and ignored, serial numbering starts at 1, and entity-split output is ordered by entity name. Review consumers relying on the previous output.
 
 * **Report formatting:** Formatted reporters sort by the first column only, keeping input order for ties. Previously ineffective scrambling, headlines and writer options now apply. XLSX updates replace the table rather than append, and duplicate first-column values no longer discard rows.

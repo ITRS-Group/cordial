@@ -23,6 +23,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	htmltemplate "html/template"
 	"io"
 	"log"
@@ -599,10 +600,38 @@ func goSendToMsTeamsWorkflow(conf EMailConfig) int {
 	return 0
 }
 
+// postClient returns a copy of client that does not follow a redirect
+// that changes the POST to a GET, which the standard library does for a
+// 301, 302 or 303 status. The message would not be delivered, but the
+// GET could return a success status, so the redirecting response is
+// returned instead, and is not accepted. A 307 or 308 redirect, which
+// repeats the POST, is followed.
+func postClient(client *http.Client) *http.Client {
+	c := *client
+	next := client.CheckRedirect
+	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if req.Response != nil {
+			switch req.Response.StatusCode {
+			case http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther:
+				return http.ErrUseLastResponse
+			}
+		}
+		if next != nil {
+			return next(req, via)
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	}
+	return &c
+}
+
 // postWebhooks posts the JSON to each of the webhooks and returns how
 // many accepted it, which is the number that returned a successful
 // status
 func postWebhooks(client *http.Client, webhooks []string, jsonValue []byte) (sent int) {
+	client = postClient(client)
 	for _, webhook := range webhooks {
 		// each request has its own body
 		request, err := http.NewRequestWithContext(context.Background(), http.MethodPost, webhook, bytes.NewReader(jsonValue))
@@ -618,6 +647,10 @@ func postWebhooks(client *http.Client, webhooks []string, jsonValue []byte) (sen
 		}
 		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
+		if resp.StatusCode >= 300 && resp.StatusCode < 400 {
+			log.Printf("ERR: Workflow (target %s) redirected the message to %q (status %d), which would not deliver it, so it was not sent", webhook, resp.Header.Get("Location"), resp.StatusCode)
+			continue
+		}
 		if resp.StatusCode < 200 || resp.StatusCode > 299 {
 			log.Printf("ERR: Workflow (target %s) did not accept the message, status %d", webhook, resp.StatusCode)
 			continue
