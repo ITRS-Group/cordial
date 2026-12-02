@@ -42,10 +42,22 @@ func evalOptions(c *Connection, options ...Option) {
 func SetBasicAuth(username string, password config.Secret) Option {
 	return func(c *Connection) {
 		if username != "" {
-			c.authType = Basic
+			c.authType = authBasic
 			c.username = username
 			c.password = password.Clone()
 		}
+	}
+}
+
+// SetBearerToken configures SSO bearer token authentication on the
+// connection, in place of a username and password. See
+// [Connection.Authorize] for how to obtain a token. Calls made after
+// the token expires fail with [ErrTokenExpired], without being sent;
+// use [Connection.SetToken] to provide a new token.
+func SetBearerToken(token Token) Option {
+	return func(c *Connection) {
+		c.authType = authBearer
+		c.token = token
 	}
 }
 

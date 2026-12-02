@@ -46,9 +46,9 @@ import (
 // Command is the wrapper for a Geneos REST Command
 type Command struct {
 	Name   string       `json:"command,omitempty"`
-	Target *xpath.XPath `json:"target"`
+	Target *xpath.XPath `json:"target,omitempty"`
 	Args   *CommandArgs `json:"args,omitempty"`
-	Scope  Scope        `json:"scope"`
+	Scope  *Scope       `json:"scope,omitempty"`
 	Limit  int          `json:"limit,omitempty"`
 }
 
@@ -104,11 +104,11 @@ type Connection struct {
 	redialMu sync.Mutex
 	rrurls   []*url.URL
 
-	authType int
+	// authentication, protected by mu
+	authType authType
 	username string
 	password config.Secret
-	// TODO: Revisit unused field sso; restore it only when needed.
-	// 	sso                SSOAuth
+	token    Token
 
 	// transport options, only used if the connection creates its own
 	// HTTP client
@@ -283,6 +283,78 @@ func (c *Connection) endpointURL(endpoint string) (*url.URL, error) {
 	return base.ResolveReference(r), nil
 }
 
+// request sends an HTTP request to the REST endpoint and returns the
+// response, with the body read (up to maxResponseSize) and closed. The
+// Accept header is set to accept.
+func (c *Connection) request(ctx context.Context, method, endpoint string, body any, accept string) (resp *http.Response, b []byte, err error) {
+	u, err := c.endpointURL(endpoint)
+	if err != nil {
+		return
+	}
+
+	req, err := c.newRequest(ctx, method, u, body, accept)
+	if err != nil {
+		return
+	}
+
+	resp, err = c.httpClient().Do(req)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+
+	b, err = io.ReadAll(io.LimitReader(resp.Body, maxResponseSize+1))
+	if err != nil {
+		return
+	}
+	if len(b) > maxResponseSize {
+		err = fmt.Errorf("response from %s exceeds %d bytes", u.Redacted(), maxResponseSize)
+	}
+	return
+}
+
+// newRequest creates a request with authentication, and a JSON body if
+// body is not nil
+func (c *Connection) newRequest(ctx context.Context, method string, u *url.URL, body any, accept string) (req *http.Request, err error) {
+	var r io.Reader
+	if body != nil {
+		var q []byte
+		if q, err = json.Marshal(body); err != nil {
+			return
+		}
+		r = bytes.NewReader(q)
+	}
+	if req, err = http.NewRequestWithContext(ctx, method, u.String(), r); err != nil {
+		return
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	req.Header.Set("Accept", accept)
+	err = c.authenticate(req)
+	return
+}
+
+// call sends a request and decodes a successful JSON response into out,
+// if out is not nil. An error response is returned as an [*Error].
+func (c *Connection) call(ctx context.Context, method, endpoint string, body, out any) error {
+	resp, b, err := c.request(ctx, method, endpoint, body, "application/json")
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode > 299 {
+		_, err = c.errorResponse(resp, b)
+		return err
+	}
+	if out == nil {
+		return nil
+	}
+	if err := json.Unmarshal(b, out); err != nil {
+		return fmt.Errorf("cannot unmarshal response: %w", err)
+	}
+	return nil
+}
+
 // Do executes command on the REST endpoint and returns the processed
 // response.
 //
@@ -291,42 +363,8 @@ func (c *Connection) endpointURL(endpoint string) (*url.URL, error) {
 // examined using [errors.As], and the response Status and Stderr are
 // also set.
 func (c *Connection) Do(ctx context.Context, endpoint string, command *Command) (response CommandResponse, err error) {
-	u, err := c.endpointURL(endpoint)
+	resp, b, err := c.request(ctx, http.MethodPost, endpoint, command, "application/json")
 	if err != nil {
-		return
-	}
-
-	q, err := json.Marshal(command)
-	if err != nil {
-		return
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), bytes.NewReader(q))
-	if err != nil {
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-	switch c.authType {
-	case Basic:
-		req.SetBasicAuth(c.username, string(c.password))
-	case SSO:
-		// XXX
-	default:
-		// No auth
-	}
-
-	resp, err := c.httpClient().Do(req)
-	if err != nil {
-		return
-	}
-	defer resp.Body.Close()
-
-	b, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseSize+1))
-	if err != nil {
-		return
-	}
-	if len(b) > maxResponseSize {
-		err = fmt.Errorf("response from %s exceeds %d bytes", u.Redacted(), maxResponseSize)
 		return
 	}
 

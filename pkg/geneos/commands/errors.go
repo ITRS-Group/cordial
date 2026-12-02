@@ -29,6 +29,10 @@ var (
 	// target is given an XPath that does not match exactly one data
 	// item
 	ErrNotUnique = errors.New("target does not match exactly one data item")
+
+	// ErrTokenExpired is returned, without contacting the Gateway, when
+	// the connection's SSO bearer token has expired
+	ErrTokenExpired = errors.New("SSO token expired")
 )
 
 // Error is the error type returned when the Gateway reports an error,

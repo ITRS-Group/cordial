@@ -404,3 +404,74 @@ func TestCookResponseKeepsSingleMessageExactly(t *testing.T) {
 		}
 	}
 }
+
+func TestBearerToken(t *testing.T) {
+	var gotAuth atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth.Store(r.Header.Get("Authorization"))
+		if r.URL.Path == "/rest/authorize" {
+			if r.Method != http.MethodGet {
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+			io.WriteString(w, `{"access_token":"tok1","expires":4102444800,"token_type":"Bearer"}`)
+			return
+		}
+		io.WriteString(w, `{"status":"finished"}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+
+	c, err := DialGateway(t.Context(), u, SetBearerToken(Token{AccessToken: "tok0"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := gotAuth.Load(); got != "Bearer tok0" {
+		t.Errorf("Authorization = %v, want Bearer tok0", got)
+	}
+
+	tok, err := c.Authorize(t.Context())
+	if err != nil || tok.AccessToken != "tok1" || tok.Expired() {
+		t.Fatalf("token = %+v, err = %v", tok, err)
+	}
+	c.SetToken(tok)
+	if _, err := c.Do(t.Context(), "/rest/gatewayinfo/timezone", &Command{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := gotAuth.Load(); got != "Bearer tok1" {
+		t.Errorf("Authorization = %v, want Bearer tok1", got)
+	}
+
+	// an expired token is not sent
+	gotAuth.Store("")
+	c.SetToken(Token{AccessToken: "old", Expires: 1})
+	_, err = c.Do(t.Context(), "/rest/gatewayinfo/timezone", &Command{})
+	if !errors.Is(err, ErrTokenExpired) {
+		t.Errorf("err = %v, want ErrTokenExpired", err)
+	}
+	if got := gotAuth.Load(); got != "" {
+		t.Errorf("a request was sent with an expired token: %v", got)
+	}
+}
+
+func TestAuthorizeWithoutSSOAgent(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/authorize" {
+			w.WriteHeader(http.StatusForbidden)
+			io.WriteString(w, `{"error":"SSO agent not available"}`)
+			return
+		}
+		io.WriteString(w, `{"status":"finished"}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+	c, err := DialGateway(t.Context(), u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.Authorize(t.Context())
+	var restErr *Error
+	if !errors.As(err, &restErr) || restErr.StatusCode != http.StatusForbidden || restErr.Message != "SSO agent not available" {
+		t.Errorf("err = %v", err)
+	}
+}

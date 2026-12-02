@@ -251,7 +251,7 @@ func (c *Connection) Snapshot(ctx context.Context, target *xpath.XPath, rowname 
 	}
 	cr, err := c.Do(ctx, endpoint, &Command{
 		Target: target,
-		Scope:  s,
+		Scope:  &s,
 	})
 	if err != nil {
 		return nil, err
