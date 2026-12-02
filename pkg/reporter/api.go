@@ -18,6 +18,7 @@ limitations under the License.
 package reporter
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"maps"
@@ -41,6 +42,7 @@ type APIReporter struct {
 	resetDV       bool
 	dvCreateDelay time.Duration
 	maxrows       int
+	timeout       time.Duration
 }
 
 // ensure that *APIReporter conforms to the Reporter interface
@@ -77,6 +79,7 @@ func newAPIReporter(_ string, _ io.Writer, options ...any) (r Reporter, err erro
 		resetDV:        opts.reset,
 		dvCreateDelay:  opts.dvCreateDelay,
 		maxrows:        opts.maxrows,
+		timeout:        opts.timeout,
 	}
 
 	scheme := "http"
@@ -98,7 +101,13 @@ func newAPIReporter(_ string, _ io.Writer, options ...any) (r Reporter, err erro
 		a.conn.InsecureSkipVerify()
 	}
 
-	if !a.conn.Exists() {
+	ctx, cancel := a.opContext(0)
+	defer cancel()
+	smp := a.conn.Sampler.WithContext(ctx)
+	if !smp.Exists() {
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("checking entity/sampler %s/%s on %s: %w", opts.entity, opts.sampler, u.Host, ctx.Err())
+		}
 		return nil, fmt.Errorf(
 			"no such entity/sampler %s/%s on %s (secure=%v, skip-verify=%v)",
 			opts.entity, opts.sampler, u.Host, opts.secure, opts.skipVerify,
@@ -122,20 +131,36 @@ func (a *APIReporter) Prepare(report Report) (err error) {
 		err = fmt.Errorf("invalid report name: %s - %s", group, title)
 		return
 	}
+
+	ctx, cancel := a.opContext(a.dvCreateDelay)
+	defer cancel()
+	dv := a.dv.WithContext(ctx)
 	if a.resetDV {
-		a.dv.Remove()
+		dv.Remove()
 	}
-	if !a.dv.Exists() {
+	if !dv.Exists() {
 		if a.dvCreateDelay > 0 {
 			time.Sleep(a.dvCreateDelay)
 		}
 
-		_, err = a.conn.NewDataview(group, title)
+		_, err = a.conn.Sampler.WithContext(ctx).NewDataview(group, title)
 		if err != nil {
 			return
 		}
 	}
 	return
+}
+
+// opContext returns a context for one operation on the Netprobe, which
+// ends after the reporter's timeout plus extra, or has no limit if the
+// timeout is not positive. The dataview and sampler held by the
+// reporter have no context, so the caller derives them with
+// WithContext.
+func (a *APIReporter) opContext(extra time.Duration) (context.Context, context.CancelFunc) {
+	if a.timeout <= 0 {
+		return context.WithCancel(context.Background())
+	}
+	return context.WithTimeout(context.Background(), a.timeout+extra)
 }
 
 // UpdateTable takes a table of data in the form of a slice of slices of
@@ -149,8 +174,12 @@ func (a *APIReporter) UpdateTable(columns []string, rows [][]string) {
 
 	rows = a.scrambleTable(columns, rows)
 
+	ctx, cancel := a.opContext(a.dvCreateDelay)
+	defer cancel()
+	dv := a.dv.WithContext(ctx)
+
 	// check if columns have changed
-	existing, err := a.dv.ColumnNames()
+	existing, err := dv.ColumnNames()
 	if err != nil {
 		return
 	}
@@ -158,29 +187,34 @@ func (a *APIReporter) UpdateTable(columns []string, rows [][]string) {
 	// "rowNames" is the default first (and only) column name in an empty dataview
 	if !(len(existing) == 1 && existing[0] == "rowNames") && !slices.Equal(existing, columns) {
 		// recreate dataview
-		groupName, viewName, _ := strings.Cut(a.dv.String(), "-")
-		a.dv.Remove()
+		groupName, viewName, _ := strings.Cut(dv.String(), "-")
+		dv.Remove()
 		time.Sleep(a.dvCreateDelay)
-		_, err = a.conn.NewDataview(groupName, viewName)
+		_, err = a.conn.Sampler.WithContext(ctx).NewDataview(groupName, viewName)
 		if err != nil {
 			return
 		}
 	}
-	_ = a.dv.UpdateTable(columns, rows...)
+	_ = dv.UpdateTable(columns, rows...)
 }
 
 // AddHeadline TODO: Document its behavior, inputs, and effects.
 func (a *APIReporter) AddHeadline(name, value string) {
 	if a.dv != nil {
-		a.dv.Headline(name, value)
+		ctx, cancel := a.opContext(0)
+		defer cancel()
+		a.dv.WithContext(ctx).Headline(name, value)
 	}
 }
 
 // AddHeadlines TODO: Document its behavior, inputs, and effects.
 func (a *APIReporter) AddHeadlines(headlines map[string]string) {
 	if a.dv != nil {
+		ctx, cancel := a.opContext(0)
+		defer cancel()
+		dv := a.dv.WithContext(ctx)
 		for _, name := range slices.Sorted(maps.Keys(headlines)) {
-			a.dv.Headline(name, headlines[name])
+			dv.Headline(name, headlines[name])
 		}
 	}
 }
@@ -192,7 +226,9 @@ func (a *APIReporter) Reset(report Report) error {
 	}
 	dv := a.conn.Dataview(report.Dataview.Group, report.Title)
 	if dv != nil {
-		return dv.Remove()
+		ctx, cancel := a.opContext(0)
+		defer cancel()
+		return dv.WithContext(ctx).Remove()
 	}
 	return nil
 }

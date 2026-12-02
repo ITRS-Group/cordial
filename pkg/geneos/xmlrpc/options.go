@@ -33,8 +33,14 @@ func Secure(secure bool) Option {
 	}
 }
 
+// DefaultTimeout is the limit on each request made by a Client unless
+// changed with [Timeout]
+const DefaultTimeout = 30 * time.Second
+
 // Timeout sets a limit on each request made by the Client, including
-// reading the response. A zero value, the default, means no limit.
+// reading the response, the default being [DefaultTimeout]. A zero
+// value means no limit, other than any context set with
+// [Client.WithContext].
 func Timeout(timeout time.Duration) Option {
 	return func(xo *xmlrpcOptions) {
 		xo.timeout = timeout

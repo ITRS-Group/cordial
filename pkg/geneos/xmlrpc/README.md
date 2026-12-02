@@ -79,7 +79,7 @@ The files in this package have the following functions:
 
 ## Contexts
 
-Requests are made with `context.Background()` unless the `Client`, `Sampler` or `Dataview` was derived with `WithContext(ctx)`, which returns a copy that shares the connections. Cancelling `ctx`, or its deadline, ends a request in progress, and a `Sampler` or `Dataview` created from a client with a context keeps it:
+Each request is limited to `DefaultTimeout` (30 seconds) unless changed with the `Timeout` option, where zero means no limit. Requests are made with `context.Background()` unless the `Client`, `Sampler` or `Dataview` was derived with `WithContext(ctx)`, which returns a copy that shares the connections. Cancelling `ctx`, or its deadline, ends a request in progress, and a `Sampler` or `Dataview` created from a client with a context keeps it:
 
 ```go
 dv := sampler.WithContext(ctx).Dataview("group", "view")

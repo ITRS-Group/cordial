@@ -73,11 +73,11 @@ func newTransport(insecureSkipVerify bool) *http.Transport {
 // NewClient returns a Client for the XML-RPC endpoint at url. Unless
 // the InsecureSkipVerify or Secure(false) options are given, HTTPS
 // certificates are verified. The Timeout option sets a limit on each
-// request, the default being no limit. Idle connections are closed by
+// request, the default being [DefaultTimeout]. Idle connections are closed by
 // the transport after 30 seconds so there is nothing to clean up when
 // the Client is discarded.
 func NewClient(url *url.URL, options ...Option) (c *Client) {
-	opt := &xmlrpcOptions{}
+	opt := &xmlrpcOptions{timeout: DefaultTimeout}
 	evalOptions(opt, options...)
 	c = &Client{
 		Client: http.Client{
