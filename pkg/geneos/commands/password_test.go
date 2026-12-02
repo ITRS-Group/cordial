@@ -381,3 +381,53 @@ func TestGatewayCommandPassword(t *testing.T) {
 		t.Errorf("cr = %+v, err = %v, args = %v", cr, err, got)
 	}
 }
+
+// the password is a copy that is cleared by the package, leaving the
+// caller's copy alone, and is only put in the arguments sent
+func TestCommandPasswordIsCopiedAndCleared(t *testing.T) {
+	c, _ := passwordGateway(t)
+	pw := []byte("secret")
+
+	ra, err := c.resolveArguments(t.Context(), "ls", passwordTarget, []ArgOption{CommandPassword(pw)})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// a copy, so the caller can clear theirs while the call is running
+	clear(pw)
+	if string(ra.password) != "secret" {
+		t.Fatalf("copy = %q, changed when the caller cleared theirs", ra.password)
+	}
+	pw = []byte("secret")
+
+	// the stored arguments never include the password
+	if _, set := ra.args["2"]; set || len(ra.args) != 0 {
+		t.Errorf("args = %v, want no password in them", ra.args)
+	}
+	if got := ra.body(); got["2"] != "secret" || len(got) != 1 {
+		t.Errorf("body = %v", got)
+	}
+	// the body is a new map each time
+	ra.body()["2"] = "changed"
+	if got := ra.body(); got["2"] != "secret" {
+		t.Errorf("body = %v after changing a previous one", got)
+	}
+
+	ra.clear()
+	if string(ra.password) != strings.Repeat("\x00", len("secret")) {
+		t.Errorf("copy = %q after clear, want zeros", ra.password)
+	}
+	if string(pw) != "secret" {
+		t.Errorf("the caller's password was cleared: %q", pw)
+	}
+}
+
+// the copies made for options that are replaced are cleared too
+func TestCommandPasswordReplaced(t *testing.T) {
+	a := evalArgOptions(CommandPassword([]byte("first")))
+	first := a.password
+	CommandPassword([]byte("second"))(a)
+	if string(first) != strings.Repeat("\x00", 5) || string(a.password) != "second" {
+		t.Errorf("first = %q, current = %q", first, a.password)
+	}
+}

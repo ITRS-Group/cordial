@@ -145,11 +145,14 @@ func (c *Connection) httpClient() *http.Client {
 	return c.client
 }
 
-// Close releases any idle network connections held by the Connection.
-// The Connection can still be used after Close, in which case new
-// network connections are made as required.
+// Close releases any idle network connections held by the Connection
+// and clears the password or token it holds. The Connection must not be
+// used after Close.
 func (c *Connection) Close() {
 	c.httpClient().CloseIdleConnections()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.clearCredentials()
 }
 
 func (c *Connection) getBaseURL() *url.URL {
@@ -339,6 +342,8 @@ func (c *Connection) call(ctx context.Context, method, endpoint string, body, ou
 	if err != nil {
 		return err
 	}
+	// responses can include a token, so do not leave them behind
+	defer clear(b)
 	if resp.StatusCode > 299 {
 		_, err = c.errorResponse(resp, b)
 		return err
@@ -507,11 +512,12 @@ func (c *Connection) RunCommand(ctx context.Context, command string, target *xpa
 	if err != nil {
 		return
 	}
+	defer ra.clear()
 	for {
 		response, err = c.Do(ctx, endpoint, &Command{
 			Name:   command,
 			Target: target,
-			Args:   ra.args,
+			Args:   ra.body(),
 		})
 		if err == nil || !ra.retry(err) {
 			return
@@ -540,6 +546,7 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 	if err != nil {
 		return
 	}
+	defer ra.clear()
 	responses = []CommandResponse{}
 
 	var errs []error
@@ -550,7 +557,7 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 			cr, doErr = c.Do(ctx, endpoint, &Command{
 				Name:   command,
 				Target: t,
-				Args:   ra.args,
+				Args:   ra.body(),
 			})
 			if doErr == nil || !ra.retry(doErr) {
 				break
@@ -572,8 +579,13 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 // resolvedArgs is the arguments for a command, and the position of the
 // command password in them if there is one
 type resolvedArgs struct {
-	args     CommandArgs
-	password string
+	// args are the arguments set by the caller
+	args CommandArgs
+
+	// password is a copy of the command password, if there is one,
+	// which is cleared when the arguments are finished with
+	password    config.Secret
+	hasPassword bool
 
 	// index is the position of the password argument. If guessed is
 	// true then it is the position after the last argument listed in
@@ -611,34 +623,54 @@ func (r *resolvedArgs) retry(err error) bool {
 	if _, set := r.args[next]; set {
 		return false
 	}
-	delete(r.args, strconv.Itoa(r.index))
 	r.index++
-	r.args[next] = r.password
 	r.tries++
 	return true
+}
+
+// body returns the arguments to send to the Gateway, including the
+// password, if any, at its position. This is where the password is
+// converted to a string, so it should be called for each request and the
+// result not kept.
+func (r *resolvedArgs) body() CommandArgs {
+	if !r.hasPassword {
+		return r.args
+	}
+	args := make(CommandArgs, len(r.args)+1)
+	maps.Copy(args, r.args)
+	args[strconv.Itoa(r.index)] = string(r.password)
+	return args
+}
+
+// clear clears the copy of the password
+func (r *resolvedArgs) clear() {
+	if r != nil {
+		clear(r.password)
+	}
 }
 
 // resolveArguments evaluates the argument options for a command. If a
 // command password was given then it is added as the argument after the
 // ones defined by the command, which is found from the definition of
-// the command on target.
+// the command on target. The caller must call clear on the result when
+// finished with it, unless there is an error.
 func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, options []ArgOption) (*resolvedArgs, error) {
 	a := evalArgOptions(options...)
-	ra := &resolvedArgs{args: a.values}
+	ra := &resolvedArgs{args: a.values, password: a.password, hasPassword: a.hasPassword}
 	if !a.hasPassword {
 		return ra, nil
 	}
 
 	index, guessed, err := c.passwordIndex(ctx, command, target)
 	if err != nil {
+		ra.clear()
 		return nil, err
 	}
-	key := strconv.Itoa(index)
-	if _, set := ra.args[key]; set {
+	if _, set := ra.args[strconv.Itoa(index)]; set {
+		ra.clear()
 		return nil, fmt.Errorf("argument %d of %s is already set, cannot use it for the command password", index, command)
 	}
-	ra.args[key] = a.password
-	ra.password, ra.index, ra.guessed = a.password, index, guessed
+	ra.index, ra.guessed = index, guessed
 	return ra, nil
 }
 

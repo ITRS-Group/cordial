@@ -233,6 +233,7 @@ func (c *Connection) RunCommandMulti(ctx context.Context, command string, target
 	}
 	arguments := evalArgOptions(args...)
 	if arguments.hasPassword {
+		clear(arguments.password)
 		return nil, errors.New("CommandPassword is not supported for commands run on multiple targets")
 	}
 

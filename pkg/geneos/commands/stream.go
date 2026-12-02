@@ -82,6 +82,7 @@ func (c *Connection) Stream(ctx context.Context, command string, target *xpath.X
 			yield(Event{}, err)
 			return
 		}
+		defer ra.clear()
 		u, err := c.endpointURL(endpoint)
 		if err != nil {
 			yield(Event{}, err)
@@ -95,7 +96,7 @@ func (c *Connection) Stream(ctx context.Context, command string, target *xpath.X
 
 		var resp *http.Response
 		for {
-			req, err := c.newRequest(ctx, http.MethodPost, u, &Command{Name: command, Target: target, Args: ra.args}, "text/event-stream")
+			req, err := c.newRequest(ctx, http.MethodPost, u, &Command{Name: command, Target: target, Args: ra.body()}, "text/event-stream")
 			if err != nil {
 				yield(Event{}, err)
 				return

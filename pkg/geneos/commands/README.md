@@ -22,7 +22,7 @@ if err != nil {
 defer c.Close()
 ```
 
-`DialGateways` takes a list of URLs, e.g. for a standby pair, and uses the first that responds. Dialling checks the connection and the credentials. Every call takes a `context.Context`, which is the way to limit the time taken: there are no timeouts, so a call without a deadline waits as long as the Gateway does. A `Connection` can be used by many goroutines.
+`DialGateways` takes a list of URLs, e.g. for a standby pair, and uses the first that responds. Dialling checks the connection and the credentials. Call `Close` when finished, which also clears the password or token the connection holds. Every call takes a `context.Context`, which is the way to limit the time taken: there are no timeouts, so a call without a deadline waits as long as the Gateway does. A `Connection` can be used by many goroutines.
 
 Options:
 

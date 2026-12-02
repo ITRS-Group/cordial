@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -422,7 +423,7 @@ func TestBearerToken(t *testing.T) {
 	t.Cleanup(srv.Close)
 	u, _ := url.Parse(srv.URL)
 
-	c, err := DialGateway(t.Context(), u, SetBearerToken(Token{AccessToken: "tok0"}))
+	c, err := DialGateway(t.Context(), u, SetBearerToken(Token{AccessToken: []byte("tok0")}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +432,7 @@ func TestBearerToken(t *testing.T) {
 	}
 
 	tok, err := c.Authorize(t.Context())
-	if err != nil || tok.AccessToken != "tok1" || tok.Expired() {
+	if err != nil || string(tok.AccessToken) != "tok1" || tok.Expired() {
 		t.Fatalf("token = %+v, err = %v", tok, err)
 	}
 	c.SetToken(tok)
@@ -444,7 +445,7 @@ func TestBearerToken(t *testing.T) {
 
 	// an expired token is not sent
 	gotAuth.Store("")
-	c.SetToken(Token{AccessToken: "old", Expires: 1})
+	c.SetToken(Token{AccessToken: []byte("old"), Expires: 1})
 	_, err = c.Do(t.Context(), "/rest/gatewayinfo/timezone", &Command{})
 	if !errors.Is(err, ErrTokenExpired) {
 		t.Errorf("err = %v, want ErrTokenExpired", err)
@@ -473,5 +474,75 @@ func TestAuthorizeWithoutSSOAgent(t *testing.T) {
 	var restErr *Error
 	if !errors.As(err, &restErr) || restErr.StatusCode != http.StatusForbidden || restErr.Message != "SSO agent not available" {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestTokenSecret(t *testing.T) {
+	var tok Token
+	if err := json.Unmarshal([]byte(`{"access_token":"abc.def_ghi","expires":4102444800,"token_type":"Bearer"}`), &tok); err != nil {
+		t.Fatal(err)
+	}
+	if string(tok.AccessToken) != "abc.def_ghi" || tok.Expires != 4102444800 || tok.TokenType != "Bearer" {
+		t.Errorf("token = %q %d %q", tok.AccessToken, tok.Expires, tok.TokenType)
+	}
+
+	// escaped text is decoded
+	if err := json.Unmarshal([]byte(`{"access_token":"a\u0062c\"d"}`), &tok); err != nil || string(tok.AccessToken) != `abc"d` {
+		t.Errorf("escaped token = %q, err = %v", tok.AccessToken, err)
+	}
+
+	// a token does not show its access token when printed
+	tok = Token{AccessToken: []byte("sekrit"), Expires: 4102444800}
+	for _, s := range []string{tok.String(), fmt.Sprint(tok), fmt.Sprintf("%v", &tok)} {
+		if strings.Contains(s, "sekrit") {
+			t.Errorf("printed token includes the access token: %q", s)
+		}
+	}
+}
+
+// the connection keeps its own copy of tokens and passwords, which it
+// clears when they are replaced and when it is closed
+func TestConnectionClearsCredentials(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"status":"finished"}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+
+	callers := []byte("tok0")
+	c, err := DialGateway(t.Context(), u, SetBearerToken(Token{AccessToken: callers}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// a copy, so clearing it does not affect the caller's, or the other way
+	held := c.token.AccessToken
+	if string(held) != "tok0" || &held[0] == &callers[0] {
+		t.Fatalf("held = %q, not a separate copy", held)
+	}
+	clear(callers)
+	if string(c.token.AccessToken) != "tok0" {
+		t.Errorf("connection's token changed when the caller cleared theirs")
+	}
+
+	// replaced
+	c.SetToken(Token{AccessToken: []byte("tok1")})
+	if string(held) != "\x00\x00\x00\x00" || string(c.token.AccessToken) != "tok1" {
+		t.Errorf("old = %q, new = %q", held, c.token.AccessToken)
+	}
+
+	// switching to a password clears the token
+	oldToken := c.token.AccessToken
+	c.mu.Lock()
+	SetBasicAuth("user", []byte("pw"))(c)
+	c.mu.Unlock()
+	if string(oldToken) != "\x00\x00\x00\x00" || c.authType != authBasic {
+		t.Errorf("token = %q, authType = %v", oldToken, c.authType)
+	}
+
+	// closed
+	pw := c.password
+	c.Close()
+	if string(pw) != "\x00\x00" || c.password != nil || c.authType != authNone {
+		t.Errorf("password = %q, authType = %v after Close", pw, c.authType)
 	}
 }

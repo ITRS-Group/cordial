@@ -41,6 +41,7 @@ func evalOptions(c *Connection, options ...Option) {
 func SetBasicAuth(username string, password config.Secret) Option {
 	return func(c *Connection) {
 		if username != "" {
+			c.clearCredentials()
 			c.authType = authBasic
 			c.username = username
 			c.password = password.Clone()
@@ -55,8 +56,10 @@ func SetBasicAuth(username string, password config.Secret) Option {
 // use [Connection.SetToken] to provide a new token.
 func SetBearerToken(token Token) Option {
 	return func(c *Connection) {
+		c.clearCredentials()
 		c.authType = authBearer
 		c.token = token
+		c.token.AccessToken = token.AccessToken.Clone()
 	}
 }
 
@@ -108,8 +111,8 @@ type arguments struct {
 	values CommandArgs
 
 	// the command password, which is not put in values until its
-	// position is known
-	password    string
+	// position is known. It is a copy, to be cleared after use.
+	password    config.Secret
 	hasPassword bool
 }
 
@@ -184,10 +187,14 @@ func Arg(index int, value string) ArgOption {
 // incorrect password as an error from the command.
 //
 // It can be used with [Connection.RunCommand], [Connection.RunCommandAll]
-// and [Connection.Stream]. The password is copied, so the caller may
-// clear their copy after the call.
+// and [Connection.Stream]. The password is copied for the duration of
+// the call, and the copy is cleared when it returns, so the caller
+// should clear their own. It is only converted to a string while the
+// request is being sent, but as strings cannot be cleared that copy
+// remains until it is garbage collected.
 func CommandPassword(password config.Secret) ArgOption {
 	return func(a *arguments) {
-		a.password, a.hasPassword = string(password), true
+		clear(a.password)
+		a.password, a.hasPassword = password.Clone(), true
 	}
 }
