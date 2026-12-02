@@ -63,12 +63,15 @@ var exportCmd = &cobra.Command{
 			exportCmdDir = "."
 		}
 
-		gw, err := dialGateway(cmd.Context(), globalCf)
+		ctx, cancel := gatewayContext(cmd.Context(), globalCf)
+		defer cancel()
+
+		gw, err := dialGateway(ctx, globalCf)
 		if err != nil {
 			return fmt.Errorf("failed to dial gateway: %w", err)
 		}
 		defer gw.Close()
-		data, err := fetchDataviews(cmd, gw, exportCmdFirstColumn, exportCmdHeadlines, exportCmdRows, exportCmdColumns, exportCmdRowOrder)
+		data, err := fetchDataviews(ctx, cmd, gw, exportCmdFirstColumn, exportCmdHeadlines, exportCmdRows, exportCmdColumns, exportCmdRowOrder)
 		if err != nil {
 			return
 		}

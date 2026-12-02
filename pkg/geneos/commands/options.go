@@ -20,9 +20,8 @@ package commands
 import (
 	"context"
 	"crypto/tls"
-	"fmt"
 	"net/http"
-	"time"
+	"strconv"
 
 	"github.com/itrs-group/cordial/pkg/config"
 )
@@ -42,6 +41,7 @@ func evalOptions(c *Connection, options ...Option) {
 func SetBasicAuth(username string, password config.Secret) Option {
 	return func(c *Connection) {
 		if username != "" {
+			c.clearCredentials()
 			c.authType = authBasic
 			c.username = username
 			c.password = password.Clone()
@@ -56,8 +56,10 @@ func SetBasicAuth(username string, password config.Secret) Option {
 // use [Connection.SetToken] to provide a new token.
 func SetBearerToken(token Token) Option {
 	return func(c *Connection) {
+		c.clearCredentials()
 		c.authType = authBearer
 		c.token = token
+		c.token.AccessToken = token.AccessToken.Clone()
 	}
 }
 
@@ -81,9 +83,9 @@ func TLSConfig(config *tls.Config) Option {
 }
 
 // HTTPClient sets the HTTP client used for all requests on the
-// connection, in place of one created by the connection. The Timeout,
-// TLSConfig and AllowInsecureCertificates options are not applied to a
-// supplied client, as it is expected to be configured by the caller.
+// connection, in place of one created by the connection. The TLSConfig
+// and AllowInsecureCertificates options are not applied to a supplied
+// client, as it is expected to be configured by the caller.
 func HTTPClient(client *http.Client) Option {
 	return func(c *Connection) {
 		c.client = client
@@ -99,40 +101,46 @@ func Ping(ping func(context.Context, *Connection) error) Option {
 	}
 }
 
-// Timeout sets the timeout of each REST request as a time.Duration. The
-// default is no timeout, so callers should normally use a context with
-// a deadline, or set a timeout. It has no effect if an HTTP client is
-// supplied with [HTTPClient].
-func Timeout(timeout time.Duration) Option {
-	return func(c *Connection) {
-		c.timeout = timeout
-	}
+// ArgOption is an option that sets an argument for a Geneos command run
+// through the REST API. Use [Arg] and [CommandPassword] to create them.
+type ArgOption func(*arguments)
+
+// arguments is the arguments for a command as set by [ArgOption]s
+type arguments struct {
+	// values are the arguments by position, as strings of the position
+	values CommandArgs
+
+	// the command password, which is not put in values until its
+	// position is known. It is a copy, to be cleared after use.
+	password    config.Secret
+	hasPassword bool
 }
 
-// Args is an option type used to add positional arguments to Geneos
-// commands called via the REST API
-type Args func(*CommandArgs)
-
-func evalArgOptions(args *CommandArgs, options ...Args) {
+func evalArgOptions(options ...ArgOption) *arguments {
+	a := &arguments{values: CommandArgs{}}
 	for _, opt := range options {
-		opt(args)
+		opt(a)
 	}
+	return a
 }
 
-// Arg is a positional argument passed to a Geneos REST command. Use
-// multiple Arg() options to [RunCommand] or [RunCommandAll] to set the
-// required values. e.g.
+// Arg sets a positional argument for a Geneos REST command. Use
+// multiple Arg() options with [Connection.RunCommand],
+// [Connection.RunCommandAll] or [Connection.Stream] to set the required
+// values, e.g.
 //
-// fn(..., Arg(1, "value"), Arg(5, "string"))
-func Arg(index int, value string) Args {
-	return func(a *CommandArgs) {
-		(*a)[fmt.Sprint(index)] = value
+//	c.RunCommand(ctx, name, target, Arg(1, "value"), Arg(5, "string"))
+//
+// The positions and types of the arguments for a command are in the
+// definitions returned by [Connection.Commands] and
+// [Connection.AvailableCommands]. An argument that is not set is passed
+// to the command as an empty string by the Gateway. Arguments that the
+// Gateway defines as static cannot be set.
+func Arg(index int, value string) ArgOption {
+	return func(a *arguments) {
+		a.values[strconv.Itoa(index)] = value
 	}
 }
-
-// the key used to carry the command password in the arguments until
-// the position of the argument is known; it is never sent to a Gateway
-const commandPasswordKey = "command-password"
 
 // CommandPassword supplies the password for a command that requires
 // one, without needing to know where the command runs or the position of
@@ -179,10 +187,14 @@ const commandPasswordKey = "command-password"
 // incorrect password as an error from the command.
 //
 // It can be used with [Connection.RunCommand], [Connection.RunCommandAll]
-// and [Connection.Stream]. The password is copied, so the caller may
-// clear their copy after the call.
-func CommandPassword(password config.Secret) Args {
-	return func(a *CommandArgs) {
-		(*a)[commandPasswordKey] = string(password)
+// and [Connection.Stream]. The password is copied for the duration of
+// the call, and the copy is cleared when it returns, so the caller
+// should clear their own. It is only converted to a string while the
+// request is being sent, but as strings cannot be cleared that copy
+// remains until it is garbage collected.
+func CommandPassword(password config.Secret) ArgOption {
+	return func(a *arguments) {
+		clear(a.password)
+		a.password, a.hasPassword = password.Clone(), true
 	}
 }

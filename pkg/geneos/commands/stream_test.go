@@ -15,7 +15,7 @@ import (
 )
 
 // streamConnection returns a connection to a Gateway that serves the
-// run command endpoint with handler, and that has a short client
+// run command endpoint with handler, using a client with a short
 // timeout to check that it does not apply to streams
 func streamConnection(t *testing.T, handler http.HandlerFunc) *Connection {
 	t.Helper()
@@ -27,7 +27,7 @@ func streamConnection(t *testing.T, handler http.HandlerFunc) *Connection {
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	u, _ := url.Parse(srv.URL)
-	c, err := DialGateway(t.Context(), u, Timeout(100*time.Millisecond))
+	c, err := DialGateway(t.Context(), u, HTTPClient(&http.Client{Timeout: 100 * time.Millisecond}))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -322,6 +322,10 @@ The configuration is in three parts; Gateway connectivity, EMail server connecti
 
     In a future release the program may be able to automatically check against the certificate chain created and maintained by the `geneos` program.
 
+  * `timeout` - default `60s`
+
+    The time allowed for all of the requests to the Gateway, from connecting to fetching the last dataview, as a duration such as `90s` or `2m`. Use `0` for no limit.
+
   * `username` - no default
   * `password` - no default
 

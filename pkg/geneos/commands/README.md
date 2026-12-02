@@ -9,10 +9,12 @@ The REST service must be enabled in the Gateway configuration, under the top lev
 ## Connecting
 
 ```go
+ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+defer cancel()
+
 u, _ := url.Parse("https://gateway.example:7039")
 c, err := commands.DialGateway(ctx, u,
     commands.SetBasicAuth("user", password),
-    commands.Timeout(30*time.Second),
 )
 if err != nil {
     return err
@@ -20,15 +22,13 @@ if err != nil {
 defer c.Close()
 ```
 
-`DialGateways` takes a list of URLs, e.g. for a standby pair, and uses the first that responds. Dialling checks the connection and the credentials. Every call takes a `context.Context`, and a `Connection` can be used by many goroutines.
+`DialGateways` takes a list of URLs, e.g. for a standby pair, and uses the first that responds. Dialling checks the connection and the credentials. Call `Close` when finished, which also clears the password or token the connection holds. Every call takes a `context.Context`, which is the way to limit the time taken: there are no timeouts, so a call without a deadline waits as long as the Gateway does. A `Connection` can be used by many goroutines.
 
 Options:
 
 * `SetBasicAuth` and `SetBearerToken` set the credentials. `Authorize` requests an SSO token, which needs an SSO agent configured on the Gateway and an HTTP client that does Kerberos, supplied with `HTTPClient`, as this package does not.
 
 * `TLSConfig`, e.g. to trust the Geneos CA, and `AllowInsecureCertificates` configure TLS for the HTTP client the package creates, while `HTTPClient` replaces that client.
-
-* `Timeout` limits each request. It does not apply to `Stream`.
 
 * `Ping` replaces the connection check.
 

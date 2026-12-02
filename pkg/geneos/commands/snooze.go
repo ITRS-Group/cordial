@@ -49,7 +49,7 @@ func snoozeCommand(target *xpath.XPath, entityCommand, itemCommand string) (comm
 // runSnooze runs a snooze command against all the items matched by
 // target that support it, using as few requests as possible. If there are
 // no targets then an error wrapping [ErrNoMatch] is returned.
-func (c *Connection) runSnooze(ctx context.Context, command string, target *xpath.XPath, args ...Args) (responses []CommandResponse, err error) {
+func (c *Connection) runSnooze(ctx context.Context, command string, target *xpath.XPath, args ...ArgOption) (responses []CommandResponse, err error) {
 	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return nil, err
@@ -88,7 +88,7 @@ func (c *Connection) SnoozeManual(ctx context.Context, target *xpath.XPath, info
 	if err != nil {
 		return err
 	}
-	args := []Args{Arg(1, info)}
+	args := []ArgOption{Arg(1, info)}
 	if item {
 		args = append(args, Arg(5, "this"))
 	}
@@ -106,7 +106,7 @@ func (c *Connection) Unsnooze(ctx context.Context, target *xpath.XPath) (err err
 	if err != nil {
 		return err
 	}
-	var args []Args
+	var args []ArgOption
 	if item {
 		args = append(args, Arg(1, "this"))
 	}

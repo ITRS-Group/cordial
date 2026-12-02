@@ -37,7 +37,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/itrs-group/cordial/pkg/config"
 	"github.com/itrs-group/cordial/pkg/geneos/xpath"
@@ -47,7 +46,7 @@ import (
 type Command struct {
 	Name   string       `json:"command,omitempty"`
 	Target *xpath.XPath `json:"target,omitempty"`
-	Args   *CommandArgs `json:"args,omitempty"`
+	Args   CommandArgs  `json:"args,omitempty"`
 	Scope  *Scope       `json:"scope,omitempty"`
 	Limit  int          `json:"limit,omitempty"`
 }
@@ -114,7 +113,6 @@ type Connection struct {
 	// HTTP client
 	insecureSkipVerify bool
 	tlsConfig          *tls.Config
-	timeout            time.Duration
 
 	ping func(context.Context, *Connection) error
 
@@ -142,17 +140,19 @@ func (c *Connection) httpClient() *http.Client {
 		transport.TLSClientConfig = tlsConfig
 		c.client = &http.Client{
 			Transport: transport,
-			Timeout:   c.timeout,
 		}
 	})
 	return c.client
 }
 
-// Close releases any idle network connections held by the Connection.
-// The Connection can still be used after Close, in which case new
-// network connections are made as required.
+// Close releases any idle network connections held by the Connection
+// and clears the password or token it holds. The Connection must not be
+// used after Close.
 func (c *Connection) Close() {
 	c.httpClient().CloseIdleConnections()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.clearCredentials()
 }
 
 func (c *Connection) getBaseURL() *url.URL {
@@ -187,6 +187,8 @@ func DialGateway(ctx context.Context, u *url.URL, options ...Option) (c *Connect
 	}
 	evalOptions(c, options...)
 	if err = c.Redial(ctx); err != nil {
+		// nobody else has the connection, so release what it holds
+		c.Close()
 		return nil, err
 	}
 	return c, nil
@@ -205,6 +207,8 @@ func DialGateways(ctx context.Context, urls []*url.URL, options ...Option) (c *C
 	}
 	evalOptions(c, options...)
 	if err = c.Redial(ctx); err != nil {
+		// nobody else has the connection, so release what it holds
+		c.Close()
 		return nil, err
 	}
 	return c, nil
@@ -224,10 +228,17 @@ func (c *Connection) defaultPing(ctx context.Context) error {
 	return nil
 }
 
-// Redial the connection, finding the next working endpoint using either the default
-// ping function or the one provided when the connection was originally dialled.
+// Redial checks that the connection to the current endpoint still
+// works, using either the default ping function or the one provided when
+// the connection was originally dialled, and if it does not then it
+// finds the first working endpoint.
 //
-// An aggregated error is returned if all endpoints fail the connection test.
+// An aggregated error is returned if all endpoints fail the connection
+// test. The connection then has no endpoint selected, so calls fail
+// until a later Redial succeeds, but it keeps its credentials, and is
+// not closed, so that it can be redialled. The caller owns the
+// connection and should [Connection.Close] it when it is no longer
+// wanted.
 func (c *Connection) Redial(ctx context.Context) (err error) {
 	c.redialMu.Lock()
 	defer c.redialMu.Unlock()
@@ -259,6 +270,9 @@ func (c *Connection) Redial(ctx context.Context) (err error) {
 			break
 		}
 	}
+
+	// do not leave the last endpoint tried, which failed, selected
+	c.setBaseURL(nil)
 	return errors.Join(errs...)
 }
 
@@ -342,6 +356,8 @@ func (c *Connection) call(ctx context.Context, method, endpoint string, body, ou
 	if err != nil {
 		return err
 	}
+	// responses can include a token, so do not leave them behind
+	defer clear(b)
 	if resp.StatusCode > 299 {
 		_, err = c.errorResponse(resp, b)
 		return err
@@ -497,7 +513,7 @@ func cookResponse(raw CommandResponseRaw) (cr CommandResponse) {
 // response. If the target does not match exactly one data item that
 // supports the command then an error wrapping [ErrNotUnique] is
 // returned.
-func (c *Connection) RunCommand(ctx context.Context, command string, target *xpath.XPath, args ...Args) (response CommandResponse, err error) {
+func (c *Connection) RunCommand(ctx context.Context, command string, target *xpath.XPath, args ...ArgOption) (response CommandResponse, err error) {
 	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return
@@ -510,11 +526,12 @@ func (c *Connection) RunCommand(ctx context.Context, command string, target *xpa
 	if err != nil {
 		return
 	}
+	defer ra.clear()
 	for {
 		response, err = c.Do(ctx, endpoint, &Command{
 			Name:   command,
 			Target: target,
-			Args:   ra.args,
+			Args:   ra.body(),
 		})
 		if err == nil || !ra.retry(err) {
 			return
@@ -529,7 +546,7 @@ func (c *Connection) RunCommand(ctx context.Context, command string, target *xpa
 // failed targets are returned joined together, each identifying its
 // target. If there are no matching targets then an error wrapping
 // [ErrNoMatch] is returned.
-func (c *Connection) RunCommandAll(ctx context.Context, command string, target *xpath.XPath, args ...Args) (responses []CommandResponse, err error) {
+func (c *Connection) RunCommandAll(ctx context.Context, command string, target *xpath.XPath, args ...ArgOption) (responses []CommandResponse, err error) {
 	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return
@@ -543,6 +560,7 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 	if err != nil {
 		return
 	}
+	defer ra.clear()
 	responses = []CommandResponse{}
 
 	var errs []error
@@ -553,7 +571,7 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 			cr, doErr = c.Do(ctx, endpoint, &Command{
 				Name:   command,
 				Target: t,
-				Args:   ra.args,
+				Args:   ra.body(),
 			})
 			if doErr == nil || !ra.retry(doErr) {
 				break
@@ -575,8 +593,13 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 // resolvedArgs is the arguments for a command, and the position of the
 // command password in them if there is one
 type resolvedArgs struct {
-	args     *CommandArgs
-	password string
+	// args are the arguments set by the caller
+	args CommandArgs
+
+	// password is a copy of the command password, if there is one,
+	// which is cleared when the arguments are finished with
+	password    config.Secret
+	hasPassword bool
 
 	// index is the position of the password argument. If guessed is
 	// true then it is the position after the last argument listed in
@@ -611,41 +634,57 @@ func (r *resolvedArgs) retry(err error) bool {
 		return false
 	}
 	next := strconv.Itoa(r.index + 1)
-	if _, set := (*r.args)[next]; set {
+	if _, set := r.args[next]; set {
 		return false
 	}
-	delete(*r.args, strconv.Itoa(r.index))
 	r.index++
-	(*r.args)[next] = r.password
 	r.tries++
 	return true
+}
+
+// body returns the arguments to send to the Gateway, including the
+// password, if any, at its position. This is where the password is
+// converted to a string, so it should be called for each request and the
+// result not kept.
+func (r *resolvedArgs) body() CommandArgs {
+	if !r.hasPassword {
+		return r.args
+	}
+	args := make(CommandArgs, len(r.args)+1)
+	maps.Copy(args, r.args)
+	args[strconv.Itoa(r.index)] = string(r.password)
+	return args
+}
+
+// clear clears the copy of the password
+func (r *resolvedArgs) clear() {
+	if r != nil {
+		clear(r.password)
+	}
 }
 
 // resolveArguments evaluates the argument options for a command. If a
 // command password was given then it is added as the argument after the
 // ones defined by the command, which is found from the definition of
-// the command on target.
-func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, args []Args) (*resolvedArgs, error) {
-	arguments := &CommandArgs{}
-	evalArgOptions(arguments, args...)
-	ra := &resolvedArgs{args: arguments}
-
-	password, ok := (*arguments)[commandPasswordKey]
-	if !ok {
+// the command on target. The caller must call clear on the result when
+// finished with it, unless there is an error.
+func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, options []ArgOption) (*resolvedArgs, error) {
+	a := evalArgOptions(options...)
+	ra := &resolvedArgs{args: a.values, password: a.password, hasPassword: a.hasPassword}
+	if !a.hasPassword {
 		return ra, nil
 	}
-	delete(*arguments, commandPasswordKey)
 
 	index, guessed, err := c.passwordIndex(ctx, command, target)
 	if err != nil {
+		ra.clear()
 		return nil, err
 	}
-	key := strconv.Itoa(index)
-	if _, set := (*arguments)[key]; set {
+	if _, set := ra.args[strconv.Itoa(index)]; set {
+		ra.clear()
 		return nil, fmt.Errorf("argument %d of %s is already set, cannot use it for the command password", index, command)
 	}
-	(*arguments)[key] = password
-	ra.password, ra.index, ra.guessed = password, index, guessed
+	ra.index, ra.guessed = index, guessed
 	return ra, nil
 }
 

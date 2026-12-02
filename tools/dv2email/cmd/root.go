@@ -149,7 +149,10 @@ var Cmd = &cobra.Command{
 		initConfig()
 	},
 	RunE: func(cmd *cobra.Command, _ []string) (err error) {
-		gw, err := dialGateway(cmd.Context(), globalCf)
+		ctx, cancel := gatewayContext(cmd.Context(), globalCf)
+		defer cancel()
+
+		gw, err := dialGateway(ctx, globalCf)
 		if err != nil {
 			return fmt.Errorf("failed to dial gateway: %w", err)
 		}
@@ -158,7 +161,7 @@ var Cmd = &cobra.Command{
 		// we need to pass filters etc. to fetchDataviews
 		em := email.NewEmailConfig(globalCf, toArg, ccArg, bccArg, subjectArg)
 
-		data, err := fetchDataviews(cmd, gw,
+		data, err := fetchDataviews(ctx, cmd, gw,
 			config.Get[string](em, "_firstcolumn"),
 			config.Get[string](em, "__headlines"),
 			config.Get[string](em, "__rows"),
