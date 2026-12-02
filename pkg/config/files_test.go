@@ -383,3 +383,39 @@ func TestFetchURLLimitsSize(t *testing.T) {
 		t.Errorf("big: err = %v", err)
 	}
 }
+
+// a value or secret fetched over https must not be fetched over http
+// because a server redirected to it
+func TestFetchURLRefusesDowngrade(t *testing.T) {
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("secret"))
+	}))
+	defer plain.Close()
+	tlsSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, plain.URL, http.StatusFound)
+	}))
+	defer tlsSrv.Close()
+
+	old := fetchClient
+	c := *old
+	c.Transport = tlsSrv.Client().Transport
+	fetchClient = &c
+	t.Cleanup(func() { fetchClient = old })
+
+	if s, err := fetchURL(nil, tlsSrv.URL, true); err == nil || s != "" || !strings.Contains(err.Error(), "https to http") {
+		t.Errorf("fetchURL = %q, %v; want the downgrade refused", s, err)
+	}
+	if _, err := ReadPEM(tlsSrv.URL, "x"); err == nil || !strings.Contains(err.Error(), "https to http") {
+		t.Errorf("ReadPEM err = %v; want the downgrade refused", err)
+	}
+}
+
+func TestReadPEMLimitsSize(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(make([]byte, maxFetchSize+10))
+	}))
+	defer srv.Close()
+	if _, err := ReadPEM(srv.URL, "x"); err == nil || !strings.Contains(err.Error(), "larger than") {
+		t.Errorf("err = %v", err)
+	}
+}

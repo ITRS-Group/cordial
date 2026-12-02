@@ -795,10 +795,37 @@ func (c *Config) replaceStringParam(value string, opts *expandOptions) string {
 // fetchClient is used for all the expansion and input fetches from
 // URLs. It has a timeout so that a stalled server cannot block
 // expansion forever.
-var fetchClient = &http.Client{Timeout: 30 * time.Second}
+//
+// A redirect from https to http is refused, as the content, which can be
+// a key or a secret, would then be sent unprotected.
+var fetchClient = &http.Client{
+	Timeout: 30 * time.Second,
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) > 0 && strings.EqualFold(via[len(via)-1].URL.Scheme, "https") && strings.EqualFold(req.URL.Scheme, "http") {
+			return errors.New("refusing to follow a redirect from https to http")
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	},
+}
 
 // maxFetchSize is the most that is read from a URL for a value
 const maxFetchSize = 16 << 20
+
+// readLimited reads all of r, up to maxFetchSize bytes, returning an
+// error naming source if there is more
+func readLimited(r io.Reader, source string) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, maxFetchSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxFetchSize {
+		return nil, fmt.Errorf("content of URL %q is larger than %d bytes", source, maxFetchSize)
+	}
+	return b, nil
+}
 
 // fetchURL retrieves the contents of the specified URL. The first
 // argument is a map of config items that may be used for variable
@@ -815,12 +842,8 @@ func fetchURL(_ map[string]any, url string, trim bool, _ ...any) (s string, err 
 		err = fmt.Errorf("error fetching URL %q: status code %d", url, resp.StatusCode)
 		return
 	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, maxFetchSize+1))
+	b, err := readLimited(resp.Body, url)
 	if err != nil {
-		return
-	}
-	if len(b) > maxFetchSize {
-		err = fmt.Errorf("content of URL %q is larger than %d bytes", url, maxFetchSize)
 		return
 	}
 	if !trim {
