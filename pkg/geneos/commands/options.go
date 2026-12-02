@@ -168,9 +168,11 @@ const commandPasswordKey = "command-password"
 // disabled did not accept a password in any position when tested, and
 // is reported as having an invalid password.
 //
-// If the command has optional arguments before the password that are
-// not given then the Gateway passes them to the command as empty
-// strings, so give them all, or none of them and the password.
+// An argument the command defines that is not given, such as an
+// optional path, is simply left out and the password is still added
+// after it. The Gateway passes an argument that is not given to the
+// command as an empty string, with or without a password, which a
+// command may need to handle.
 //
 // A command that does not use the password ignores the extra argument,
 // so it can be given for any command. The Gateway reports a missing or
