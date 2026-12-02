@@ -550,40 +550,37 @@ var limitRE = regexp.MustCompile(`matches at least (\d+) items`)
 // approximate number of matches, then retry with twice this value. If
 // limit is less than 0 then the default limit of 100 is used.
 func (c *Connection) Match(ctx context.Context, target *xpath.XPath, limit int) (matches []*xpath.XPath, err error) {
-	const endpoint = "/rest/xpaths/match"
 	if limit < 0 {
 		limit = 100
 	}
-	command := &Command{
-		Target: target,
-		Limit:  limit,
-	}
+	return c.xpaths(ctx, "/rest/xpaths/match", &Command{Target: target, Limit: limit})
+}
+
+// CommandTargets returns a slice of all XPaths that support the command
+// for the given target. As with [Connection.Match], if the target
+// matches more than the Gateway default of 100 items then the request is
+// retried with a larger limit.
+func (c *Connection) CommandTargets(ctx context.Context, command string, target *xpath.XPath) (matches []*xpath.XPath, err error) {
+	return c.xpaths(ctx, "/rest/xpaths/commandTargets", &Command{Target: target, Name: command})
+}
+
+// xpaths runs a request on one of the endpoints that return a list of
+// XPaths. If the command limit is zero and the request is rejected
+// because there are more matches than the Gateway default limit, then
+// it is retried once with twice the number of matches reported.
+func (c *Connection) xpaths(ctx context.Context, endpoint string, command *Command) ([]*xpath.XPath, error) {
 	cr, err := c.Do(ctx, endpoint, command)
-	if err != nil && limit == 0 {
-		// try again with twice the limit in the error returned
+	if err != nil && command.Limit == 0 {
 		var restErr *Error
 		if errors.As(err, &restErr) {
 			if lims := limitRE.FindStringSubmatch(restErr.Message); lims != nil {
 				newlimit, _ := strconv.Atoi(lims[1])
-				command.Limit = newlimit * 2
-				cr, err = c.Do(ctx, endpoint, command)
+				retry := *command
+				retry.Limit = newlimit * 2
+				cr, err = c.Do(ctx, endpoint, &retry)
 			}
 		}
 	}
-	if err != nil {
-		return nil, err
-	}
-	return parseXPaths(cr.XPaths), nil
-}
-
-// CommandTargets returns a slice of all XPaths that support the command
-// for the given target.
-func (c *Connection) CommandTargets(ctx context.Context, command string, target *xpath.XPath) (matches []*xpath.XPath, err error) {
-	const endpoint = "/rest/xpaths/commandTargets"
-	cr, err := c.Do(ctx, endpoint, &Command{
-		Target: target,
-		Name:   command,
-	})
 	if err != nil {
 		return nil, err
 	}

@@ -30,6 +30,10 @@ var (
 	// item
 	ErrNotUnique = errors.New("target does not match exactly one data item")
 
+	// ErrUnsupportedTarget is returned when a command cannot be used with
+	// the type of data item given as the target
+	ErrUnsupportedTarget = errors.New("unsupported target type")
+
 	// ErrTokenExpired is returned, without contacting the Gateway, when
 	// the connection's SSO bearer token has expired
 	ErrTokenExpired = errors.New("SSO token expired")
