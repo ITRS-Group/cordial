@@ -1,0 +1,56 @@
+/*
+Copyright © 2022 ITRS Group
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package commands
+
+import "errors"
+
+// Sentinel errors returned (possibly wrapped) by the package. Use
+// [errors.Is] to test for them.
+var (
+	// ErrNoMatch is returned when a target XPath matches no data items
+	ErrNoMatch = errors.New("no matches")
+
+	// ErrNotUnique is returned when a command that requires a single
+	// target is given an XPath that does not match exactly one data
+	// item
+	ErrNotUnique = errors.New("target does not match exactly one data item")
+)
+
+// Error is the error type returned when the Gateway reports an error,
+// either as an HTTP error status or as an error status in the command
+// response. Use [errors.As] to extract it and test StatusCode, e.g.
+// http.StatusForbidden for invalid credentials or insufficient
+// permissions.
+type Error struct {
+	// StatusCode is the HTTP status code of the response
+	StatusCode int
+
+	// Status is the HTTP status line (e.g. "403 Forbidden") for HTTP
+	// errors, or "error" if the command itself failed
+	Status string
+
+	// Message is the error text returned by the Gateway
+	Message string
+}
+
+func (e *Error) Error() string {
+	if e.Message == "" {
+		return e.Status
+	}
+	return e.Status + ": " + e.Message
+}

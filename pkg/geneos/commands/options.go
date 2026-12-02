@@ -18,7 +18,10 @@ limitations under the License.
 package commands
 
 import (
+	"context"
+	"crypto/tls"
 	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/itrs-group/cordial/pkg/config"
@@ -47,23 +50,47 @@ func SetBasicAuth(username string, password config.Secret) Option {
 }
 
 // AllowInsecureCertificates allows unverified connections over TLS to
-// the gateway
+// the gateway. It has no effect if an HTTP client is supplied with
+// [HTTPClient].
 func AllowInsecureCertificates(opt bool) Option {
 	return func(c *Connection) {
 		c.insecureSkipVerify = opt
 	}
 }
 
-// Ping overrides the built-in ping() function used to test the
-// availability of the gateway when used with DialGateways() and
-// Redial()
-func Ping(ping func(*Connection) error) Option {
+// TLSConfig sets the base TLS configuration, e.g. to trust a private
+// certificate authority or to present a client certificate, for the
+// HTTP client created by the connection. The configuration is cloned.
+// It has no effect if an HTTP client is supplied with [HTTPClient].
+func TLSConfig(config *tls.Config) Option {
 	return func(c *Connection) {
-		c.ping = &ping
+		c.tlsConfig = config.Clone()
 	}
 }
 
-// Timeout sets the timeout of the REST connection as a time.Duration
+// HTTPClient sets the HTTP client used for all requests on the
+// connection, in place of one created by the connection. The Timeout,
+// TLSConfig and AllowInsecureCertificates options are not applied to a
+// supplied client, as it is expected to be configured by the caller.
+func HTTPClient(client *http.Client) Option {
+	return func(c *Connection) {
+		c.client = client
+	}
+}
+
+// Ping overrides the built-in ping() function used to test the
+// availability of the gateway when used with DialGateways() and
+// Redial()
+func Ping(ping func(context.Context, *Connection) error) Option {
+	return func(c *Connection) {
+		c.ping = ping
+	}
+}
+
+// Timeout sets the timeout of each REST request as a time.Duration. The
+// default is no timeout, so callers should normally use a context with
+// a deadline, or set a timeout. It has no effect if an HTTP client is
+// supplied with [HTTPClient].
 func Timeout(timeout time.Duration) Option {
 	return func(c *Connection) {
 		c.timeout = timeout

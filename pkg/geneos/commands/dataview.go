@@ -19,6 +19,7 @@ package commands
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -234,7 +235,7 @@ NEXTROW:
 // In existing releases the first column name is not exported and is set
 // to rowname, which defaults to the literal "rowname" if passed an
 // empty rowname.
-func (c *Connection) Snapshot(target *xpath.XPath, rowname string, scope ...Scope) (dataview *Dataview, err error) {
+func (c *Connection) Snapshot(ctx context.Context, target *xpath.XPath, rowname string, scope ...Scope) (dataview *Dataview, err error) {
 	if target == nil || target.Dataview == nil {
 		return nil, fmt.Errorf("snapshot target is not a dataview: %w", os.ErrInvalid)
 	}
@@ -248,15 +249,12 @@ func (c *Connection) Snapshot(target *xpath.XPath, rowname string, scope ...Scop
 	if len(scope) > 0 {
 		s = scope[0]
 	}
-	cr, err := c.Do(endpoint, &Command{
+	cr, err := c.Do(ctx, endpoint, &Command{
 		Target: target,
 		Scope:  s,
 	})
 	if err != nil {
-		if cr.Stderr != "" {
-			err = fmt.Errorf("%w (%s)", err, cr.Stderr)
-		}
-		return
+		return nil, err
 	}
 
 	// no error but no dataview? return a dataview with no content

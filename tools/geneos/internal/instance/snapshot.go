@@ -1,12 +1,15 @@
 package instance
 
 import (
+	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/url"
+	"os"
 	"strings"
 
 	"github.com/itrs-group/cordial"
@@ -18,7 +21,7 @@ import (
 )
 
 // SnapshotDataviews TODO: Document its behavior, inputs, and effects.
-func SnapshotDataviews(i geneos.Instance, paths []string, options ...SnapshotOptions) (dataviews []*commands.Dataview, err error) {
+func SnapshotDataviews(ctx context.Context, i geneos.Instance, paths []string, options ...SnapshotOptions) (dataviews []*commands.Dataview, err error) {
 	if i != nil && CompareVersion(i, "5.14") < 0 {
 		err = fmt.Errorf("%s is too old (5.14 or above required)", i)
 		return
@@ -29,8 +32,10 @@ func SnapshotDataviews(i geneos.Instance, paths []string, options ...SnapshotOpt
 
 	opts := evalSnapshotOptions(options...)
 
-	// always try to use auth details in per-instance config, default to
-	// from the command line or user/global config or credentials file.
+	// Credentials given explicitly, by command line flag or environment
+	// variable, override those in the per-instance config. Otherwise use
+	// the per-instance config first, then the global defaults passed in
+	// the options and finally the credentials file.
 	//
 	// only clear passwords that are copies made here, never the one
 	// passed in by the caller, which may be used for other instances
@@ -47,13 +52,32 @@ func SnapshotDataviews(i geneos.Instance, paths []string, options ...SnapshotOpt
 		}
 	}()
 
-	if username == "" {
+	switch {
+	case opts.usernameSet:
+		// an explicit username replaces the pair from the instance; a
+		// password for a different user is never used, so if one is not
+		// also given it is prompted for below
 		username = opts.username
-	}
-
-	if len(password) == 0 {
-		password = opts.password
-		ownPassword = false
+		clear(password)
+		password, ownPassword = nil, false
+		if opts.passwordSet {
+			password = opts.password
+		}
+	case opts.passwordSet:
+		// an explicit password is used with the instance username
+		clear(password)
+		password, ownPassword = opts.password, false
+		if username == "" {
+			username = opts.username
+		}
+	default:
+		if username == "" {
+			username = opts.username
+		}
+		if len(password) == 0 {
+			password = opts.password
+			ownPassword = false
+		}
 	}
 
 	// if username is still unset then look for credentials
@@ -87,6 +111,8 @@ func SnapshotDataviews(i geneos.Instance, paths []string, options ...SnapshotOpt
 		return nil, err
 	}
 
+	tlsConfig := snapshotTLSConfig()
+
 	var gw *commands.Connection
 	for _, path := range paths {
 		var x *xpath.XPath
@@ -105,8 +131,10 @@ func SnapshotDataviews(i geneos.Instance, paths []string, options ...SnapshotOpt
 					i.Log().Debug("dialling", slog.Any("url", u))
 				}
 				gw, err = commands.DialGateway(
+					ctx,
 					u,
 					commands.AllowInsecureCertificates(i != nil),
+					commands.TLSConfig(tlsConfig),
 					commands.SetBasicAuth(username, password),
 				)
 				if err == nil || !autoFallback || n == len(urls)-1 || !snapshotTLSUnsupported(err) {
@@ -122,7 +150,7 @@ func SnapshotDataviews(i geneos.Instance, paths []string, options ...SnapshotOpt
 			i.Log().Debug("matching xpath", slog.Any("xpath", d))
 		}
 		var views []*xpath.XPath
-		views, err = gw.Match(d, 0)
+		views, err = gw.Match(ctx, d, 0)
 		if err != nil {
 			return
 		}
@@ -136,7 +164,7 @@ func SnapshotDataviews(i geneos.Instance, paths []string, options ...SnapshotOpt
 		} else {
 			for _, view := range views {
 				var data *commands.Dataview
-				data, err = gw.Snapshot(view, "", opts.scopes)
+				data, err = gw.Snapshot(ctx, view, "", opts.scopes)
 				if err != nil {
 					return
 				}
@@ -146,6 +174,32 @@ func SnapshotDataviews(i geneos.Instance, paths []string, options ...SnapshotOpt
 	}
 
 	return dataviews, parseErrs
+}
+
+// snapshotTLSConfig returns the TLS configuration for connections to a
+// Gateway. Server certificates are verified against the system root
+// CAs and, if present, the local Geneos ca-bundle.pem, so that
+// Gateways using certificates signed by the local Geneos CA can be
+// verified without extra configuration. A missing or unreadable
+// ca-bundle.pem is not an error.
+func snapshotTLSConfig() *tls.Config {
+	roots, err := x509.SystemCertPool()
+	if err != nil {
+		roots = x509.NewCertPool()
+	}
+
+	if geneos.LOCAL != nil {
+		cabundle := geneos.PathToCABundlePEM(geneos.LOCAL)
+		pem, err := os.ReadFile(cabundle)
+		switch {
+		case err != nil:
+			slog.Debug("no Geneos CA bundle, using system roots only", slog.String("file", cabundle), slog.Any("error", err))
+		case !roots.AppendCertsFromPEM(pem):
+			slog.Warn("no certificates could be parsed from Geneos CA bundle", slog.String("file", cabundle))
+		}
+	}
+
+	return &tls.Config{RootCAs: roots}
 }
 
 func snapshotGatewayURLs(i geneos.Instance, endpoint string) (urls []*url.URL, autoFallback bool, err error) {
@@ -221,6 +275,7 @@ type SnapshotOptions func(*snapshotOptions)
 
 type snapshotOptions struct {
 	username    string
+	usernameSet bool
 	password    config.Secret
 	passwordSet bool
 	prompt      bool
@@ -256,7 +311,18 @@ func SnapshotPassword(password config.Secret) SnapshotOptions {
 	}
 }
 
-// SnapshotPasswordSet records whether an explicitly empty password was supplied.
+// SnapshotUsernameSet records whether the username was supplied
+// explicitly, e.g. on the command line, in which case it overrides any
+// username in the instance configuration rather than being a default.
+func SnapshotUsernameSet(set bool) SnapshotOptions {
+	return func(opts *snapshotOptions) {
+		opts.usernameSet = set
+	}
+}
+
+// SnapshotPasswordSet records whether the password was supplied
+// explicitly, even if empty, in which case it overrides any password in
+// the instance configuration rather than being a default.
 func SnapshotPasswordSet(set bool) SnapshotOptions {
 	return func(opts *snapshotOptions) {
 		opts.passwordSet = set

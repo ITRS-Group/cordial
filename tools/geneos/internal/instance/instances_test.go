@@ -94,7 +94,9 @@ func TestMatchListsEachDirectoryOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"a", "b", "c", "x", "y"}; !slices.Equal(sorted(got), want) {
+	// g1 is a gateway, which is a registered component in this test
+	// binary because other tests in the package import it
+	if want := []string{"a", "b", "c", "g1", "x", "y"}; !slices.Equal(sorted(got), want) {
 		t.Errorf("Match(all) = %v, want %v", got, want)
 	}
 	requireEachDirOnce(t, ch)

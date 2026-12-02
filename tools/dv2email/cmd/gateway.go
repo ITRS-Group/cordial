@@ -18,6 +18,7 @@ limitations under the License.
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 
@@ -25,7 +26,7 @@ import (
 	"github.com/itrs-group/cordial/pkg/geneos/commands"
 )
 
-func dialGateway(cf *config.Config) (gw *commands.Connection, err error) {
+func dialGateway(ctx context.Context, cf *config.Config) (gw *commands.Connection, err error) {
 	var password config.Secret
 
 	u := &url.URL{
@@ -59,7 +60,7 @@ func dialGateway(cf *config.Config) (gw *commands.Connection, err error) {
 		}
 	}
 
-	return commands.DialGateway(u,
+	return commands.DialGateway(ctx, u,
 		commands.SetBasicAuth(username, password),
 		commands.AllowInsecureCertificates(config.Get[bool](cf, "gateway.allow-insecure")),
 	)

@@ -85,7 +85,7 @@ func TestSnapshotVersionLimit(t *testing.T) {
 		}
 
 		// there are no paths to look up, so only the version is checked
-		_, err := instance.SnapshotDataviews(i, nil)
+		_, err := instance.SnapshotDataviews(t.Context(), i, nil)
 		if got := err != nil && strings.Contains(err.Error(), "too old"); got != tooOld {
 			t.Errorf("version %s: too old = %v (%v), want %v", version, got, err, tooOld)
 		}

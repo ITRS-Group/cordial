@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/itrs-group/cordial/pkg/geneos/xpath"
 )
@@ -68,7 +70,7 @@ func newFakeGateway(t *testing.T, names ...string) *fakeGateway {
 func (g *fakeGateway) dial(t *testing.T) *Connection {
 	t.Helper()
 	u, _ := url.Parse(g.URL)
-	c, err := DialGateway(u)
+	c, err := DialGateway(t.Context(), u)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +81,7 @@ func TestRunCommandAllReturnsPerTargetErrors(t *testing.T) {
 	g := newFakeGateway(t, "good1", "bad1", "good2", "bad2")
 	c := g.dial(t)
 
-	responses, err := c.RunCommandAll("/PLUGIN:sampleNow", xpath.NewDataviewPath("*"))
+	responses, err := c.RunCommandAll(t.Context(), "/PLUGIN:sampleNow", xpath.NewDataviewPath("*"))
 	if err == nil {
 		t.Fatal("expected an error for the failing targets")
 	}
@@ -99,14 +101,14 @@ func TestRunCommandAllReturnsPerTargetErrors(t *testing.T) {
 	}
 
 	// the helpers built on RunCommandAll must report the failure
-	if err := c.SampleNow(xpath.NewDataviewPath("*")); err == nil {
+	if err := c.SampleNow(t.Context(), xpath.NewDataviewPath("*")); err == nil {
 		t.Error("SampleNow() reported success although commands failed")
 	}
 }
 
 func TestRunCommandAllNoErrorWhenAllSucceed(t *testing.T) {
 	g := newFakeGateway(t, "one", "two")
-	responses, err := g.dial(t).RunCommandAll("/PLUGIN:sampleNow", xpath.NewDataviewPath("*"))
+	responses, err := g.dial(t).RunCommandAll(t.Context(), "/PLUGIN:sampleNow", xpath.NewDataviewPath("*"))
 	if err != nil || len(responses) != 2 {
 		t.Fatalf("responses = %d, err = %v", len(responses), err)
 	}
@@ -114,25 +116,25 @@ func TestRunCommandAllNoErrorWhenAllSucceed(t *testing.T) {
 
 func TestRunCommandAllNoMatches(t *testing.T) {
 	g := newFakeGateway(t)
-	responses, err := g.dial(t).RunCommandAll("/PLUGIN:sampleNow", xpath.NewDataviewPath("*"))
-	if err == nil || len(responses) != 0 {
+	responses, err := g.dial(t).RunCommandAll(t.Context(), "/PLUGIN:sampleNow", xpath.NewDataviewPath("*"))
+	if !errors.Is(err, ErrNoMatch) || len(responses) != 0 {
 		t.Fatalf("responses = %v, err = %v; want a no matches error", responses, err)
 	}
 }
 
 func TestCookResponseKeepsAllMimeTypes(t *testing.T) {
-	cr, err := cookResponse(CommandResponseRaw{
+	cr := cookResponse(CommandResponseRaw{
 		MimeType:   []map[string]string{{"stdout": "text/plain"}, {"stderr": "text/html"}, {"execLog": "text/csv"}},
-		StreamData: []map[string]string{{"stdout": " a "}, {"stdout": "b"}, {"stderr": "e"}},
+		StreamData: []map[string]string{{"stdout": "  a"}, {"stdout": "b\nc\n"}, {"stdout": "d"}, {"stderr": "e"}, {"unknown": "ignored"}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
 	want := map[string]string{"stdout": "text/plain", "stderr": "text/html", "execLog": "text/csv"}
 	if !reflect.DeepEqual(cr.MimeType, want) {
 		t.Errorf("MimeType = %v, want %v", cr.MimeType, want)
 	}
-	if cr.Stdout != "a\nb\n" || cr.Stderr != "e\n" || cr.ExecLog != "" {
+	if cr.StdoutMimeType != "text/plain" {
+		t.Errorf("StdoutMimeType = %q", cr.StdoutMimeType)
+	}
+	if cr.Stdout != "  a\nb\nc\nd" || cr.Stderr != "e" || cr.ExecLog != "" {
 		t.Errorf("streams = %q %q %q", cr.Stdout, cr.Stderr, cr.ExecLog)
 	}
 }
@@ -143,7 +145,7 @@ func TestDoReusesConnection(t *testing.T) {
 	g := newFakeGateway(t, "one")
 	c := g.dial(t)
 	for range 10 {
-		if _, err := c.Do("/rest/xpaths/commandTargets", &Command{Target: xpath.NewDataviewPath("one")}); err != nil {
+		if _, err := c.Do(t.Context(), "/rest/xpaths/commandTargets", &Command{Target: xpath.NewDataviewPath("one")}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -160,7 +162,7 @@ func TestDialGatewaysKeepsCallerURLsAndJoinsErrors(t *testing.T) {
 	}
 	orig := append([]*url.URL(nil), urls...)
 	for range 5 {
-		_, err := DialGateways(urls)
+		_, err := DialGateways(t.Context(), urls)
 		if err == nil {
 			t.Fatal("expected all gateways to fail")
 		}
@@ -177,7 +179,7 @@ func TestSnapshot(t *testing.T) {
 	g := newFakeGateway(t, "dv")
 	c := g.dial(t)
 
-	dv, err := c.Snapshot(xpath.NewDataviewPath("dv"), "Name")
+	dv, err := c.Snapshot(t.Context(), xpath.NewDataviewPath("dv"), "Name")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +190,7 @@ func TestSnapshot(t *testing.T) {
 		t.Errorf("ColumnOrder = %v, want %v", dv.ColumnOrder, want)
 	}
 
-	dv, err = c.Snapshot(xpath.NewDataviewPath("dv"), "")
+	dv, err = c.Snapshot(t.Context(), xpath.NewDataviewPath("dv"), "")
 	if err != nil || dv.ColumnOrder[0] != "rowname" {
 		t.Errorf("default rowname: %v, %v", dv.ColumnOrder, err)
 	}
@@ -203,8 +205,202 @@ func TestSnapshotRejectsNonDataviewTarget(t *testing.T) {
 		"sampler": xpath.New(&xpath.Sampler{Name: "s"}),
 		"empty":   {},
 	} {
-		if _, err := c.Snapshot(target, ""); !errors.Is(err, os.ErrInvalid) {
+		if _, err := c.Snapshot(t.Context(), target, ""); !errors.Is(err, os.ErrInvalid) {
 			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+}
+
+func TestErrorIsTyped(t *testing.T) {
+	g := newFakeGateway(t, "bad1")
+	c := g.dial(t)
+
+	_, err := c.Do(t.Context(), "/rest/runCommand", &Command{Name: "x", Target: xpath.NewDataviewPath("bad1")})
+	var restErr *Error
+	if !errors.As(err, &restErr) {
+		t.Fatalf("err = %v, want *Error", err)
+	}
+	if restErr.StatusCode != http.StatusInternalServerError || restErr.Message != "command failed" {
+		t.Errorf("error = %+v", restErr)
+	}
+	if want := "500 Internal Server Error: command failed"; err.Error() != want {
+		t.Errorf("Error() = %q, want %q", err, want)
+	}
+}
+
+func TestForbiddenIsReportedOnDial(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, _, ok := r.BasicAuth(); !ok {
+			w.WriteHeader(http.StatusForbidden)
+			io.WriteString(w, `{"error":"User cannot be authenticated"}`)
+			return
+		}
+		io.WriteString(w, `{"status":"finished"}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+
+	_, err := DialGateway(t.Context(), u)
+	var restErr *Error
+	if !errors.As(err, &restErr) || restErr.StatusCode != http.StatusForbidden {
+		t.Fatalf("err = %v, want a 403 *Error", err)
+	}
+
+	c, err := DialGateway(t.Context(), u, SetBasicAuth("user", []byte("pw")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Close()
+}
+
+func TestContextCancellation(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/gatewayinfo/timezone" {
+			io.WriteString(w, `{"status":"finished"}`)
+			return
+		}
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Cleanup(func() { close(release) })
+	u, _ := url.Parse(srv.URL)
+	c, err := DialGateway(t.Context(), u)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	_, err = c.Match(ctx, xpath.NewDataviewPath("x"), 1)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err = %v, want context.DeadlineExceeded", err)
+	}
+	if time.Since(start) > 5*time.Second {
+		t.Errorf("call was not cancelled promptly")
+	}
+}
+
+func TestHTTPClientOption(t *testing.T) {
+	g := newFakeGateway(t, "one")
+	var used atomic.Int32
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		used.Add(1)
+		return http.DefaultTransport.RoundTrip(r)
+	})}
+	u, _ := url.Parse(g.URL)
+	c, err := DialGateway(t.Context(), u, HTTPClient(client))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.CommandTargets(t.Context(), "x", xpath.NewDataviewPath("one")); err != nil {
+		t.Fatal(err)
+	}
+	if used.Load() != 2 { // ping and command targets
+		t.Errorf("supplied client used %d times, want 2", used.Load())
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestMatchRetriesWithHintedLimit(t *testing.T) {
+	var limits []int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/gatewayinfo/timezone" {
+			io.WriteString(w, `{"status":"finished"}`)
+			return
+		}
+		var cmd struct {
+			Limit int `json:"limit"`
+		}
+		json.NewDecoder(r.Body).Decode(&cmd)
+		limits = append(limits, cmd.Limit)
+		if cmd.Limit == 0 {
+			w.WriteHeader(http.StatusInternalServerError)
+			io.WriteString(w, `{"error":"target matches at least 150 items"}`)
+			return
+		}
+		io.WriteString(w, `{"xpaths":["/geneos/gateway/directory/probe/managedEntity/sampler/dataview[(@name=\"a\")]"]}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+	c, err := DialGateway(t.Context(), u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.Match(t.Context(), xpath.NewDataviewPath("*"), 0)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("got %v, err %v", got, err)
+	}
+	if want := []int{0, 300}; !reflect.DeepEqual(limits, want) {
+		t.Errorf("limits = %v, want %v", limits, want)
+	}
+}
+
+// Gateways return command failures as an HTTP error status with a
+// normal response document, not a {"error": "..."} document
+func TestErrorStatusWithResponseDocument(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/runCommand" {
+			w.WriteHeader(http.StatusForbidden)
+			io.WriteString(w, `{"mimetype":[{"stderr":"text/plain"}],"streamdata":[{"stderr":"Permission denied to run: '/PLUGIN:sampleNow'"}],"status":"error"}`)
+			return
+		}
+		io.WriteString(w, `{"status":"finished"}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+	c, err := DialGateway(t.Context(), u)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cr, err := c.Do(t.Context(), "/rest/runCommand", &Command{Name: "/PLUGIN:sampleNow", Target: xpath.NewDataviewPath("x")})
+	var restErr *Error
+	if !errors.As(err, &restErr) || restErr.StatusCode != http.StatusForbidden {
+		t.Fatalf("err = %v, want a 403 *Error", err)
+	}
+	if want := "403 Forbidden: Permission denied to run: '/PLUGIN:sampleNow'"; err.Error() != want {
+		t.Errorf("Error() = %q, want %q", err, want)
+	}
+	if cr.Status != "error" || !strings.Contains(cr.Stderr, "Permission denied") {
+		t.Errorf("response = %+v", cr)
+	}
+}
+
+func TestErrorStatusWithUnknownBody(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/runCommand" {
+			w.WriteHeader(http.StatusBadGateway)
+			io.WriteString(w, "<html>proxy error</html>")
+			return
+		}
+		io.WriteString(w, `{"status":"finished"}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+	c, _ := DialGateway(t.Context(), u)
+
+	_, err := c.Do(t.Context(), "/rest/runCommand", &Command{})
+	var restErr *Error
+	if !errors.As(err, &restErr) || restErr.StatusCode != http.StatusBadGateway || !strings.Contains(restErr.Message, "proxy error") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// a single message is returned exactly as received, whether or not it
+// is multi-line or ends with a newline
+func TestCookResponseKeepsSingleMessageExactly(t *testing.T) {
+	for _, msg := range []string{"one line", "one line\n", "<p>a</p>\n<p>b</p>", "  indented\n\ttabbed\n"} {
+		cr := cookResponse(CommandResponseRaw{StreamData: []map[string]string{{"stdout": msg}}})
+		if cr.Stdout != msg {
+			t.Errorf("Stdout = %q, want %q", cr.Stdout, msg)
 		}
 	}
 }
