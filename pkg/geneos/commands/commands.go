@@ -381,7 +381,7 @@ func (c *Connection) Do(ctx context.Context, endpoint string, command *Command) 
 
 	response = cookResponse(raw)
 	if response.Status == "error" {
-		err = &Error{StatusCode: resp.StatusCode, Status: response.Status, Message: response.Stderr}
+		err = &Error{StatusCode: resp.StatusCode, Status: response.Status, Message: response.errorText()}
 	}
 	return
 }
@@ -406,7 +406,7 @@ func (c *Connection) errorResponse(resp *http.Response, body []byte) (response C
 			restErr.Message = doc.Error
 		case len(doc.StreamData) > 0:
 			response = cookResponse(doc.CommandResponseRaw)
-			restErr.Message = strings.TrimSpace(response.Stderr)
+			restErr.Message = response.errorText()
 		}
 	}
 	if restErr.Message == "" {
@@ -418,6 +418,19 @@ func (c *Connection) errorResponse(resp *http.Response, body []byte) (response C
 		response.Stderr = restErr.Message
 	}
 	return response, restErr
+}
+
+// errorText returns the text to use as the message of an error for a
+// response with an error status. This is normally the stderr stream but
+// some commands, e.g. for an invalid Netprobe password, report the
+// problem in stdout or execLog.
+func (cr CommandResponse) errorText() string {
+	for _, s := range []string{cr.Stderr, cr.Stdout, cr.ExecLog} {
+		if s = strings.TrimSpace(s); s != "" {
+			return s
+		}
+	}
+	return ""
 }
 
 // truncate returns s shortened to at most n bytes, with an ellipsis
@@ -485,14 +498,16 @@ func cookResponse(raw CommandResponseRaw) (cr CommandResponse) {
 // supports the command then an error wrapping [ErrNotUnique] is
 // returned.
 func (c *Connection) RunCommand(ctx context.Context, command string, target *xpath.XPath, args ...Args) (response CommandResponse, err error) {
-	arguments := &CommandArgs{}
-	evalArgOptions(arguments, args...)
 	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return
 	}
 	if len(targets) != 1 {
 		err = fmt.Errorf("%w: %s", ErrNotUnique, target)
+		return
+	}
+	arguments, err := c.resolveArguments(ctx, command, targets[0], args)
+	if err != nil {
 		return
 	}
 	return c.Do(ctx, endpoint, &Command{
@@ -510,14 +525,17 @@ func (c *Connection) RunCommand(ctx context.Context, command string, target *xpa
 // target. If there are no matching targets then an error wrapping
 // [ErrNoMatch] is returned.
 func (c *Connection) RunCommandAll(ctx context.Context, command string, target *xpath.XPath, args ...Args) (responses []CommandResponse, err error) {
-	arguments := &CommandArgs{}
-	evalArgOptions(arguments, args...)
 	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return
 	}
 	if len(targets) == 0 {
 		err = fmt.Errorf("%w: %s", ErrNoMatch, target)
+		return
+	}
+	// the arguments of a command are the same for all targets
+	arguments, err := c.resolveArguments(ctx, command, targets[0], args)
+	if err != nil {
 		return
 	}
 	responses = []CommandResponse{}
@@ -540,6 +558,57 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 	}
 	err = errors.Join(errs...)
 	return
+}
+
+// resolveArguments evaluates the argument options for a command. If a
+// Netprobe password was given then it is added as the argument after the
+// ones defined by the command, which is found from the definition of
+// the command on target.
+func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, args []Args) (*CommandArgs, error) {
+	arguments := &CommandArgs{}
+	evalArgOptions(arguments, args...)
+
+	password, ok := (*arguments)[netprobePasswordKey]
+	if !ok {
+		return arguments, nil
+	}
+	delete(*arguments, netprobePasswordKey)
+
+	index, err := c.passwordIndex(ctx, command, target)
+	if err != nil {
+		return nil, err
+	}
+	key := strconv.Itoa(index)
+	if _, set := (*arguments)[key]; set {
+		return nil, fmt.Errorf("argument %d of %s is already set, cannot use it for the Netprobe password", index, command)
+	}
+	(*arguments)[key] = password
+	return arguments, nil
+}
+
+// passwordIndex returns the position of the Netprobe password argument
+// for the command on target: that of the argument of type "password"
+// if the Gateway lists one, otherwise the position after the last
+// argument listed.
+func (c *Connection) passwordIndex(ctx context.Context, command string, target *xpath.XPath) (int, error) {
+	defs, err := c.AvailableCommands(ctx, target, "^"+regexp.QuoteMeta(command)+"$")
+	if err != nil {
+		return 0, fmt.Errorf("cannot get the definition of %s: %w", command, err)
+	}
+	for _, def := range defs {
+		if def.Name != command {
+			continue
+		}
+		last := 0
+		for _, a := range def.Arguments {
+			if a.Type == "password" {
+				return a.Index, nil
+			}
+			last = max(last, a.Index)
+		}
+		return last + 1, nil
+	}
+	return 0, fmt.Errorf("%w: %s is not available on %s", ErrNoMatch, command, target)
 }
 
 var limitRE = regexp.MustCompile(`matches at least (\d+) items`)

@@ -62,6 +62,12 @@ for ev, err := range c.Stream(ctx, "/PLUGIN:lastSampleInfo", dataview) {
 }
 ```
 
+A command that runs on a Netprobe, such as a user command with its password option enabled, needs the Netprobe password if the Netprobe has one. Use `NetprobePassword` to supply it: the Gateway takes it as an extra argument after the ones the command defines, which is not documented, and the package finds the position from the command definition. System commands that have a `WithPassword` version, e.g. `/PLUGIN:PROCESSES:startWithPassword`, list the password as one of their own arguments, and it is used in that position.
+
+```go
+cr, err := c.RunCommand(ctx, "ls", target, commands.NetprobePassword(password))
+```
+
 `GatewayInfo`, `Alive` and `Validate` return the time zone, liveness and setup validation report.
 
 ## Errors

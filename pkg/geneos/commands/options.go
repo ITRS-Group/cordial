@@ -129,3 +129,35 @@ func Arg(index int, value string) Args {
 		(*a)[fmt.Sprint(index)] = value
 	}
 }
+
+// the key used to carry the Netprobe password in the arguments until
+// the position of the argument is known; it is never sent to a Gateway
+const netprobePasswordKey = "netprobe-password"
+
+// NetprobePassword supplies the Netprobe password for a command that
+// runs on a Netprobe, i.e. a user command with a run location of
+// Netprobe, or a system command that is run on the Netprobe, when the
+// Netprobe is password protected.
+//
+// The Gateway accepts the password as an additional argument, after all
+// of the arguments that the command defines, but does not document it.
+// The position of the argument is taken from the command definition
+// returned by the Gateway: if the Gateway lists an argument of type
+// "password", as it does for a user command with its password option
+// enabled and for the system commands that have a "WithPassword"
+// version, such as /PLUGIN:PROCESSES:startWithPassword, then that
+// position is used and nothing is added, otherwise the position after
+// the last argument listed. Those commands can also be given the
+// password using [Arg] like any other argument. As static arguments are
+// not listed, use [Arg] with the position of the argument if the
+// second case is wrong for a command.
+//
+// It can be used with [Connection.RunCommand], [Connection.RunCommandAll]
+// and [Connection.Stream]. The Gateway reports a missing or incorrect
+// password as an error from the command. The password is copied, so the
+// caller may clear their copy after the call.
+func NetprobePassword(password config.Secret) Args {
+	return func(a *CommandArgs) {
+		(*a)[netprobePasswordKey] = string(password)
+	}
+}

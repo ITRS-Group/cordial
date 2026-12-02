@@ -76,10 +76,12 @@ type Event struct {
 //		fmt.Print(ev.Text)
 //	}
 func (c *Connection) Stream(ctx context.Context, command string, target *xpath.XPath, args ...Args) iter.Seq2[Event, error] {
-	arguments := &CommandArgs{}
-	evalArgOptions(arguments, args...)
-
 	return func(yield func(Event, error) bool) {
+		arguments, err := c.resolveArguments(ctx, command, target, args)
+		if err != nil {
+			yield(Event{}, err)
+			return
+		}
 		u, err := c.endpointURL(endpoint)
 		if err != nil {
 			yield(Event{}, err)
@@ -108,16 +110,14 @@ func (c *Connection) Stream(ctx context.Context, command string, target *xpath.X
 		}
 
 		var mimetypes MimeTypes
-		var stderr strings.Builder
+		var out CommandResponse
 		finished := false
 		err = readMessages(resp.Body, func(m streamMessage) bool {
 			if m.MimeType != nil {
 				mimetypes = m.MimeType
 			}
 			for _, o := range m.output() {
-				if o.Stream == "stderr" {
-					stderr.WriteString(o.Text)
-				}
+				out.add(o)
 				o.MimeType = mimetypes[o.Stream]
 				if !yield(o, nil) {
 					// stop reading, the deferred close ends the command
@@ -129,7 +129,7 @@ func (c *Connection) Stream(ctx context.Context, command string, target *xpath.X
 			case "":
 				return true
 			case "error":
-				yield(Event{}, &Error{StatusCode: resp.StatusCode, Status: "error", Message: strings.TrimSpace(stderr.String())})
+				yield(Event{}, &Error{StatusCode: resp.StatusCode, Status: "error", Message: out.errorText()})
 			}
 			finished = true
 			return false
@@ -151,19 +151,17 @@ func (c *Connection) Stream(ctx context.Context, command string, target *xpath.X
 // so the body must not be read to the end once there is a status.
 func (c *Connection) streamError(resp *http.Response) error {
 	var body bytes.Buffer
-	var stderr strings.Builder
+	var out CommandResponse
 	var status string
 	err := readMessages(io.TeeReader(io.LimitReader(resp.Body, maxResponseSize), &body), func(m streamMessage) bool {
 		for _, o := range m.output() {
-			if o.Stream == "stderr" {
-				stderr.WriteString(o.Text)
-			}
+			out.add(o)
 		}
 		status = m.Status
 		return status == ""
 	})
 	if status != "" {
-		return &Error{StatusCode: resp.StatusCode, Status: resp.Status, Message: strings.TrimSpace(stderr.String())}
+		return &Error{StatusCode: resp.StatusCode, Status: resp.Status, Message: out.errorText()}
 	}
 	if err != nil && body.Len() == 0 {
 		return err
@@ -171,6 +169,18 @@ func (c *Connection) streamError(resp *http.Response) error {
 
 	_, err = c.errorResponse(resp, body.Bytes())
 	return err
+}
+
+// add appends the output in the event to the response
+func (cr *CommandResponse) add(ev Event) {
+	switch ev.Stream {
+	case "stdout":
+		cr.Stdout += ev.Text
+	case "stderr":
+		cr.Stderr += ev.Text
+	case "execLog":
+		cr.ExecLog += ev.Text
+	}
 }
 
 // streamMessage is the content of one "data:" line from a stream.
