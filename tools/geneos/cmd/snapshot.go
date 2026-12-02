@@ -24,6 +24,7 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -41,6 +42,7 @@ var snapshotCmdMaxitems int
 var snapshotCmdUsername string
 var snapshotCmdPassword config.Secret
 var snapshotCmdFormat string
+var snapshotCmdTimeout time.Duration
 var snapshotCmdConnect snapshotConnect
 var snapshotCmdUsernameWasSet, snapshotCmdPasswordWasSet bool
 
@@ -71,6 +73,7 @@ func init() {
 	snapshotCmd.Flags().StringVarP(&snapshotCmdUsername, "username", "u", "", "Username")
 	snapshotCmd.Flags().VarP(&snapshotCmdPassword, "password", "p", "Password (plaintext or ${enc:...})")
 	snapshotCmd.Flags().VarP(&snapshotCmdConnect, "connect", "c", "Connect to a URL or HOST:PORT instead of a configured Gateway")
+	snapshotCmd.Flags().DurationVar(&snapshotCmdTimeout, "timeout", time.Minute, "Time allowed for the whole snapshot, including connecting. Use 0 for no limit")
 	snapshotCmd.Flags().StringVarP(&snapshotCmdFormat, "format", "f", "json", "Output format (json, toolkit, toolkit-multi)")
 
 	snapshotCmd.Flags().IntVarP(&snapshotCmdMaxitems, "limit", "l", 0, "limit matching items to display. default is unlimited. results unsorted.")
@@ -145,27 +148,36 @@ var snapshotCmd = &cobra.Command{
 		snapshotCmdUsernameWasSet = usernameSet
 		snapshotCmdPasswordWasSet = passwordSet
 
+		// the deadline is for the whole snapshot, however many requests
+		// that takes
+		ctx := cmd.Context()
+		if snapshotCmdTimeout > 0 {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, snapshotCmdTimeout)
+			defer cancel()
+		}
+
 		var resp responses.GeneralResponses
 
 		if direct {
 			var result *responses.General
 			switch snapshotCmdFormat {
 			case "toolkit":
-				result = snapshotInstanceToolkit(nil, params, cmd.Context())
+				result = snapshotInstanceToolkit(nil, params, ctx)
 			case "toolkit-multi":
-				result = snapshotInstanceToolkitMulti(nil, params, cmd.Context())
+				result = snapshotInstanceToolkitMulti(nil, params, ctx)
 			default:
-				result = snapshotInstanceJSON(nil, params, cmd.Context())
+				result = snapshotInstanceJSON(nil, params, ctx)
 			}
 			resp = responses.GeneralResponses{snapshotCmdConnect.String(): result}
 		} else {
 			switch {
 			case snapshotCmdFormat == "toolkit":
-				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceToolkit, params, cmd.Context())
+				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceToolkit, params, ctx)
 			case snapshotCmdFormat == "toolkit-multi":
-				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceToolkitMulti, params, cmd.Context())
+				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceToolkitMulti, params, ctx)
 			default:
-				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceJSON, params, cmd.Context())
+				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceJSON, params, ctx)
 			}
 		}
 		err = resp.Report(os.Stdout, responses.IndentJSON(true))

@@ -21,10 +21,26 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"time"
 
 	"github.com/itrs-group/cordial/pkg/config"
 	"github.com/itrs-group/cordial/pkg/geneos/commands"
 )
+
+// the time allowed for all of the requests to the Gateway, if not set
+const defaultGatewayTimeout = 60 * time.Second
+
+// gatewayContext returns a context, derived from parent, that is
+// cancelled after the time allowed for all of the Gateway requests,
+// which is set with `gateway.timeout`. If it is zero or negative there
+// is no limit.
+func gatewayContext(parent context.Context, cf *config.Config) (context.Context, context.CancelFunc) {
+	timeout := config.Get[time.Duration](cf, cf.Join("gateway", "timeout"), config.DefaultValue(defaultGatewayTimeout))
+	if timeout <= 0 {
+		return context.WithCancel(parent)
+	}
+	return context.WithTimeout(parent, timeout)
+}
 
 func dialGateway(ctx context.Context, cf *config.Config) (gw *commands.Connection, err error) {
 	var password config.Secret

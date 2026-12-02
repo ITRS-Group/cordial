@@ -37,7 +37,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/itrs-group/cordial/pkg/config"
 	"github.com/itrs-group/cordial/pkg/geneos/xpath"
@@ -114,7 +113,6 @@ type Connection struct {
 	// HTTP client
 	insecureSkipVerify bool
 	tlsConfig          *tls.Config
-	timeout            time.Duration
 
 	ping func(context.Context, *Connection) error
 
@@ -142,7 +140,6 @@ func (c *Connection) httpClient() *http.Client {
 		transport.TLSClientConfig = tlsConfig
 		c.client = &http.Client{
 			Transport: transport,
-			Timeout:   c.timeout,
 		}
 	})
 	return c.client

@@ -42,7 +42,7 @@ type dataFile struct {
 	content *bytes.Reader
 }
 
-func fetchDataviews(cmd *cobra.Command, gw *commands.Connection, firstcolumn, headlineList, rowList, columnList, rowOrder string) (data DV2EMailData, err error) {
+func fetchDataviews(ctx context.Context, cmd *cobra.Command, gw *commands.Connection, firstcolumn, headlineList, rowList, columnList, rowOrder string) (data DV2EMailData, err error) {
 	data = DV2EMailData{
 		Dataviews: []*commands.Dataview{},
 	}
@@ -63,7 +63,7 @@ func fetchDataviews(cmd *cobra.Command, gw *commands.Connection, firstcolumn, he
 	}
 	dv = dv.ResolveTo(&xpath.Dataview{})
 
-	dataviews, err := gw.Match(cmd.Context(), dv, 0)
+	dataviews, err := gw.Match(ctx, dv, 0)
 	if err != nil {
 		log.Debug("matching dataviews failed", slog.Any("error", err), slog.String("path", varpath))
 		return
@@ -75,7 +75,7 @@ func fetchDataviews(cmd *cobra.Command, gw *commands.Connection, firstcolumn, he
 	}
 
 	for _, d := range dataviews {
-		dataview, err := getDataview(cmd.Context(), gw, d, firstcolumn, headlineList, rowList, columnList, rowOrder)
+		dataview, err := getDataview(ctx, gw, d, firstcolumn, headlineList, rowList, columnList, rowOrder)
 		if err != nil {
 			log.Error("failed to get dataview", slog.Any("error", err))
 			continue

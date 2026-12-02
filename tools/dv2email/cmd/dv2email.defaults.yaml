@@ -23,6 +23,9 @@ gateway:
   # be verified. It is not yet possible to supply a custom certificate
   # chain file or PEM.
   allow-insecure: false
+  # timeout is the time allowed for all of the requests to the Gateway,
+  # as a duration. Use 0 for no limit.
+  timeout: 60s
 
   # Gateway Authentication
   #

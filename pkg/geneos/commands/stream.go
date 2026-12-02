@@ -66,8 +66,8 @@ type Event struct {
 // the Gateway if it has not finished.
 //
 // The target must match exactly one data item, otherwise the Gateway
-// rejects the command. The connection's Timeout, if any, does not apply
-// to streams, so use ctx to limit the time taken.
+// rejects the command. Use ctx to limit the time taken. Any Timeout on
+// an HTTP client supplied with [HTTPClient] does not apply to streams.
 //
 //	for ev, err := range c.Stream(ctx, "/PLUGIN:lastSampleInfo", target) {
 //		if err != nil {
@@ -88,8 +88,8 @@ func (c *Connection) Stream(ctx context.Context, command string, target *xpath.X
 			return
 		}
 
-		// the client timeout includes reading the body, so use a copy
-		// of the client, sharing its transport, without one
+		// a client timeout includes reading the body, so use a copy of
+		// the client, sharing its transport, without one
 		client := *c.httpClient()
 		client.Timeout = 0
 
