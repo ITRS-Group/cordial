@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -536,15 +537,15 @@ geneos:
 }
 
 func TestCheckGateways(t *testing.T) {
-	var live, down int
+	var live, down atomic.Int32
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/liveness" {
-			live++
+			live.Add(1)
 		}
 	}))
 	defer up.Close()
 	broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		down++
+		down.Add(1)
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
 	defer broken.Close()
@@ -564,8 +565,8 @@ geneos:
 	if want := []string{"standbyup", "up"}; !slices.Equal(got, want) {
 		t.Errorf("live gateways = %v, want %v", got, want)
 	}
-	if live == 0 || down == 0 {
-		t.Errorf("liveness requests: up = %d, down = %d", live, down)
+	if live.Load() == 0 || down.Load() == 0 {
+		t.Errorf("liveness requests: up = %d, down = %d", live.Load(), down.Load())
 	}
 }
 

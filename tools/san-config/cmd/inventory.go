@@ -26,14 +26,17 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
 
 	"github.com/itrs-group/cordial/pkg/config"
+	"github.com/itrs-group/cordial/pkg/rest"
 )
 
 // Inventory type stores the results of loading an Inventory, including a host to node_type mapping
@@ -111,7 +114,13 @@ func FetchInventory(cf *config.Config, source string, cacheFile string, options 
 		req.SetBasicAuth(fo.username, string(fo.password))
 	}
 	req.Header.Set("Accept", "application/json")
-	resp, err := fo.client.Do(req)
+	// a redirect to another origin must not be sent the credentials,
+	// including any custom authentication header, which the standard
+	// library would otherwise forward, so use a copy of the client, which
+	// may be shared
+	client := *fo.client
+	rest.SameOriginRedirects(&client, nil, slices.Collect(maps.Keys(fo.header))...)
+	resp, err := client.Do(req)
 	if err != nil {
 		return
 	}

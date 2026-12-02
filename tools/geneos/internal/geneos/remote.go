@@ -124,7 +124,7 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions) (source string
 		}
 	}
 
-	client := newDownloadClient(downloadTimeout(cf))
+	client := newDownloadClient(downloadTimeout(cf), headerNames(opts.headers)...)
 
 	for bp := range strings.FieldsFuncSeq(ct.DownloadBase.Default, func(r rune) bool {
 		return unicode.IsSpace(r) || r == ','
@@ -349,7 +349,7 @@ func openRemoteNexusArchive(ct *Component, opts *geneosOptions) (source string, 
 		}
 	}
 
-	client := newDownloadClient(downloadTimeout(nil))
+	client := newDownloadClient(downloadTimeout(nil), headerNames(opts.headers)...)
 
 	var req *http.Request
 

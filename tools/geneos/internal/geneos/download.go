@@ -36,6 +36,7 @@ import (
 
 	"github.com/itrs-group/cordial/pkg/config"
 	"github.com/itrs-group/cordial/pkg/host"
+	"github.com/itrs-group/cordial/pkg/rest"
 )
 
 const defaultURL = "https://resources.itrsgroup.com/download/latest/"
@@ -60,12 +61,31 @@ func downloadTimeout(cf *config.Config) time.Duration {
 // limited to timeout, so that a transfer that stalls fails with an
 // error, while one that is progressing, however slowly, does not. A
 // timeout of zero or less disables all of these limits.
-func newDownloadClient(timeout time.Duration) *http.Client {
+//
+// A redirect to another origin than the one requested does not send
+// the Authorization header or the headers named in headers, which are
+// the user's extra headers and may be tokens, a redirect from https to
+// http is refused, and so is one that would send a request body, such
+// as a login, to the other origin.
+func newDownloadClient(timeout time.Duration, headers ...string) *http.Client {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.DialContext = (&net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}).DialContext
 	t.TLSHandshakeTimeout = timeout
 	t.ResponseHeaderTimeout = timeout
-	return &http.Client{Transport: &idleTimeoutTransport{base: t, idle: timeout}}
+	c := &http.Client{Transport: &idleTimeoutTransport{base: t, idle: timeout}}
+	rest.RefuseBodyRedirects(c)
+	rest.SameOriginRedirects(c, nil, headers...)
+	return c
+}
+
+// headerNames returns the names from a list of NAME=VALUE headers
+func headerNames(headers []string) (names []string) {
+	for _, h := range headers {
+		if name, _, found := strings.Cut(h, "="); found {
+			names = append(names, name)
+		}
+	}
+	return
 }
 
 // idleTimeoutTransport is a [http.RoundTripper] that fails the reading
@@ -233,7 +253,7 @@ func openSource(source string, options ...GeneosOption) (from io.ReadCloser, fil
 			var req *http.Request
 			var resp *http.Response
 
-			client := newDownloadClient(downloadTimeout(nil))
+			client := newDownloadClient(downloadTimeout(nil), headerNames(opts.headers)...)
 
 			req, err = http.NewRequest("GET", source, nil)
 			if err != nil {

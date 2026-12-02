@@ -18,39 +18,20 @@ limitations under the License.
 package ims
 
 import (
-	"errors"
 	"net/http"
 	"net/url"
-	"strings"
+
+	"github.com/itrs-group/cordial/pkg/rest"
 )
 
 // ErrInsecureRedirect is returned for a redirect from https to http by a
 // client that sends credentials.
-var ErrInsecureRedirect = errors.New("refusing to follow a redirect from https to http")
-
-// maxRedirects is the limit used when the client has no CheckRedirect,
-// which is also the limit of [http.Client].
-const maxRedirects = 10
+var ErrInsecureRedirect = rest.ErrInsecureRedirect
 
 // SameOrigin returns true if a and b have the same scheme, host name
 // and port, using the default port for the scheme if there is none.
 func SameOrigin(a, b *url.URL) bool {
-	return strings.EqualFold(a.Scheme, b.Scheme) &&
-		strings.EqualFold(a.Hostname(), b.Hostname()) &&
-		originPort(a) == originPort(b)
-}
-
-func originPort(u *url.URL) string {
-	if p := u.Port(); p != "" {
-		return p
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "https":
-		return "443"
-	case "http":
-		return "80"
-	}
-	return ""
+	return rest.SameOrigin(a, b)
 }
 
 // OriginOnly returns a [http.RoundTripper] that sends requests for the
@@ -91,31 +72,7 @@ func (t *originTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 // SameOriginRedirects sets the CheckRedirect of c so that a client that
 // sends credentials in headers does not send them to another origin
-// than base. A redirect to another origin (scheme, host or port) has the
-// Authorization and Proxy-Authorization headers, and any others given in
-// headers, such as an API key, removed. A redirect from https to http is
-// refused with [ErrInsecureRedirect]. Any CheckRedirect already set on c
-// is then called, or [http.Client] is limited to 10 redirects.
+// than base. It is [rest.SameOriginRedirects].
 func SameOriginRedirects(c *http.Client, base *url.URL, headers ...string) {
-	next := c.CheckRedirect
-	origin := *base
-	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-		if len(via) > 0 && strings.EqualFold(via[len(via)-1].URL.Scheme, "https") && strings.EqualFold(req.URL.Scheme, "http") {
-			return ErrInsecureRedirect
-		}
-		if !SameOrigin(&origin, req.URL) {
-			req.Header.Del("Authorization")
-			req.Header.Del("Proxy-Authorization")
-			for _, h := range headers {
-				req.Header.Del(h)
-			}
-		}
-		if next != nil {
-			return next(req, via)
-		}
-		if len(via) >= maxRedirects {
-			return errors.New("stopped after 10 redirects")
-		}
-		return nil
-	}
+	rest.SameOriginRedirects(c, base, headers...)
 }
