@@ -19,6 +19,7 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -62,7 +63,7 @@ func fetchDataviews(cmd *cobra.Command, gw *commands.Connection, firstcolumn, he
 	}
 	dv = dv.ResolveTo(&xpath.Dataview{})
 
-	dataviews, err := gw.Match(dv, 0)
+	dataviews, err := gw.Match(cmd.Context(), dv, 0)
 	if err != nil {
 		log.Debug("matching dataviews failed", slog.Any("error", err), slog.String("path", varpath))
 		return
@@ -74,7 +75,7 @@ func fetchDataviews(cmd *cobra.Command, gw *commands.Connection, firstcolumn, he
 	}
 
 	for _, d := range dataviews {
-		dataview, err := getDataview(gw, d, firstcolumn, headlineList, rowList, columnList, rowOrder)
+		dataview, err := getDataview(cmd.Context(), gw, d, firstcolumn, headlineList, rowList, columnList, rowOrder)
 		if err != nil {
 			log.Error("failed to get dataview", slog.Any("error", err))
 			continue
@@ -192,8 +193,8 @@ func validPatterns(patterns []string, what string) (valid []string) {
 // getDataview fetches a dataview and applies filters and ordering based
 // on the configuration. It returns the resulting dataview or an error
 // if the fetch fails.
-func getDataview(gw *commands.Connection, dv *xpath.XPath, firstcolumn, headlineList, rowList, columnList, rowOrder string) (dataview *commands.Dataview, err error) {
-	dataview, err = gw.Snapshot(dv, "", commands.Scope{Value: true, Severity: true, Snooze: true, UserAssignment: true})
+func getDataview(ctx context.Context, gw *commands.Connection, dv *xpath.XPath, firstcolumn, headlineList, rowList, columnList, rowOrder string) (dataview *commands.Dataview, err error) {
+	dataview, err = gw.Snapshot(ctx, dv, "", commands.Scope{Value: true, Severity: true, Snooze: true, UserAssignment: true})
 	if err != nil {
 		log.Error("failed to snapshot dataview", slog.Any("error", err))
 		return

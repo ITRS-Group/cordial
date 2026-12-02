@@ -18,6 +18,7 @@ limitations under the License.
 package cmd
 
 import (
+	"context"
 	_ "embed"
 	"fmt"
 	"log/slog"
@@ -41,7 +42,7 @@ var snapshotCmdUsername string
 var snapshotCmdPassword config.Secret
 var snapshotCmdFormat string
 var snapshotCmdConnect snapshotConnect
-var snapshotCmdPasswordWasSet bool
+var snapshotCmdUsernameWasSet, snapshotCmdPasswordWasSet bool
 
 type snapshotConnect string
 
@@ -141,6 +142,7 @@ var snapshotCmd = &cobra.Command{
 		if !passwordSet {
 			snapshotCmdPassword = config.Get[config.Secret](cf, cf.Join("snapshot", "password"))
 		}
+		snapshotCmdUsernameWasSet = usernameSet
 		snapshotCmdPasswordWasSet = passwordSet
 
 		var resp responses.GeneralResponses
@@ -149,21 +151,21 @@ var snapshotCmd = &cobra.Command{
 			var result *responses.General
 			switch snapshotCmdFormat {
 			case "toolkit":
-				result = snapshotInstanceToolkit(nil, params)
+				result = snapshotInstanceToolkit(nil, params, cmd.Context())
 			case "toolkit-multi":
-				result = snapshotInstanceToolkitMulti(nil, params)
+				result = snapshotInstanceToolkitMulti(nil, params, cmd.Context())
 			default:
-				result = snapshotInstanceJSON(nil, params)
+				result = snapshotInstanceJSON(nil, params, cmd.Context())
 			}
 			resp = responses.GeneralResponses{snapshotCmdConnect.String(): result}
 		} else {
 			switch {
 			case snapshotCmdFormat == "toolkit":
-				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceToolkit, params)
+				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceToolkit, params, cmd.Context())
 			case snapshotCmdFormat == "toolkit-multi":
-				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceToolkitMulti, params)
+				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceToolkitMulti, params, cmd.Context())
 			default:
-				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceJSON, params)
+				resp = instance.Do(cmd.CommandPath(), geneos.GetHost(Hostname), ct, names, snapshotInstanceJSON, params, cmd.Context())
 			}
 		}
 		err = resp.Report(os.Stdout, responses.IndentJSON(true))
@@ -176,25 +178,38 @@ var snapshotCmd = &cobra.Command{
 	},
 }
 
+// snapshotArgs extracts the context and dataview XPaths from the
+// parameters passed to the snapshot instance functions.
+func snapshotArgs(params []any) (ctx context.Context, paths []string, err error) {
+	if len(params) < 2 {
+		return nil, nil, geneos.ErrInvalidArgs
+	}
+	paths, ok := params[0].([]string)
+	if !ok {
+		return nil, nil, fmt.Errorf("expected []string parameter, got %T", params[0])
+	}
+	ctx, ok = params[1].(context.Context)
+	if !ok {
+		return nil, nil, fmt.Errorf("expected context.Context parameter, got %T", params[1])
+	}
+	return ctx, paths, nil
+}
+
 func snapshotInstanceJSON(i geneos.Instance, params ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
 
-	if len(params) == 0 {
-		resp.Err = geneos.ErrInvalidArgs
-		return
-	}
-
-	paths, ok := params[0].([]string)
-	if !ok {
-		resp.Err = fmt.Errorf("expected []string parameter, got %T", params[0])
+	ctx, paths, err := snapshotArgs(params)
+	if err != nil {
+		resp.Err = err
 		return
 	}
 
 	// values := []any{}
 
-	values, err := instance.SnapshotDataviews(i, paths,
+	values, err := instance.SnapshotDataviews(ctx, i, paths,
 		instance.SnapshotUsername(snapshotCmdUsername),
 		instance.SnapshotPassword(snapshotCmdPassword),
+		instance.SnapshotUsernameSet(snapshotCmdUsernameWasSet),
 		instance.SnapshotPasswordSet(snapshotCmdPasswordWasSet),
 		instance.SnapshotPrompt(true),
 		instance.SnapshotEndpoint(snapshotCmdConnect.String()),
@@ -225,20 +240,16 @@ func snapshotInstanceJSON(i geneos.Instance, params ...any) (resp *responses.Gen
 func snapshotInstanceToolkit(i geneos.Instance, params ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
 
-	if len(params) == 0 {
-		resp.Err = geneos.ErrInvalidArgs
+	ctx, paths, err := snapshotArgs(params)
+	if err != nil {
+		resp.Err = err
 		return
 	}
 
-	paths, ok := params[0].([]string)
-	if !ok {
-		resp.Err = fmt.Errorf("expected []string parameter, got %T", params[0])
-		return
-	}
-
-	dataviews, err := instance.SnapshotDataviews(i, paths,
+	dataviews, err := instance.SnapshotDataviews(ctx, i, paths,
 		instance.SnapshotUsername(snapshotCmdUsername),
 		instance.SnapshotPassword(snapshotCmdPassword),
+		instance.SnapshotUsernameSet(snapshotCmdUsernameWasSet),
 		instance.SnapshotPasswordSet(snapshotCmdPasswordWasSet),
 		instance.SnapshotPrompt(true),
 		instance.SnapshotEndpoint(snapshotCmdConnect.String()),
@@ -282,20 +293,16 @@ func snapshotInstanceToolkit(i geneos.Instance, params ...any) (resp *responses.
 func snapshotInstanceToolkitMulti(i geneos.Instance, params ...any) (resp *responses.General) {
 	resp = responses.New[responses.General](i)
 
-	if len(params) == 0 {
-		resp.Err = geneos.ErrInvalidArgs
+	ctx, paths, err := snapshotArgs(params)
+	if err != nil {
+		resp.Err = err
 		return
 	}
 
-	paths, ok := params[0].([]string)
-	if !ok {
-		resp.Err = fmt.Errorf("expected []string parameter, got %T", params[0])
-		return
-	}
-
-	dataviews, err := instance.SnapshotDataviews(i, paths,
+	dataviews, err := instance.SnapshotDataviews(ctx, i, paths,
 		instance.SnapshotUsername(snapshotCmdUsername),
 		instance.SnapshotPassword(snapshotCmdPassword),
+		instance.SnapshotUsernameSet(snapshotCmdUsernameWasSet),
 		instance.SnapshotPasswordSet(snapshotCmdPasswordWasSet),
 		instance.SnapshotPrompt(true),
 		instance.SnapshotEndpoint(snapshotCmdConnect.String()),

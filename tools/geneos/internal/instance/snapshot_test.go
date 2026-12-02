@@ -77,6 +77,7 @@ func TestSnapshotDirectEndpointUsesReverseProxyPath(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	values, err := SnapshotDataviews(
+		t.Context(),
 		nil,
 		[]string{snapshotTestXPath, snapshotTestXPath},
 		SnapshotEndpoint(server.URL+"/geneos/rest"),
@@ -99,6 +100,7 @@ func TestSnapshotHostPortFallsBackFromTLSOnlyForPlainHTTP(t *testing.T) {
 	address := strings.TrimPrefix(server.URL, "http://")
 
 	if _, err := SnapshotDataviews(
+		t.Context(),
 		nil,
 		[]string{snapshotTestXPath},
 		SnapshotEndpoint(address),
@@ -115,6 +117,7 @@ func TestSnapshotHostPortFallsBackFromTLSOnlyForPlainHTTP(t *testing.T) {
 	t.Cleanup(tlsServer.Close)
 
 	_, err := SnapshotDataviews(
+		t.Context(),
 		nil,
 		[]string{snapshotTestXPath},
 		SnapshotEndpoint(strings.TrimPrefix(tlsServer.URL, "https://")),
@@ -137,6 +140,7 @@ func TestSnapshotHostPortDoesNotFallbackOnConnectionFailure(t *testing.T) {
 	_ = listener.Close()
 
 	_, err = SnapshotDataviews(
+		t.Context(),
 		nil,
 		[]string{snapshotTestXPath},
 		SnapshotEndpoint(address),

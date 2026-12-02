@@ -46,9 +46,9 @@ import (
 // Command is the wrapper for a Geneos REST Command
 type Command struct {
 	Name   string       `json:"command,omitempty"`
-	Target *xpath.XPath `json:"target"`
+	Target *xpath.XPath `json:"target,omitempty"`
 	Args   *CommandArgs `json:"args,omitempty"`
-	Scope  Scope        `json:"scope"`
+	Scope  *Scope       `json:"scope,omitempty"`
 	Limit  int          `json:"limit,omitempty"`
 }
 
@@ -91,20 +91,36 @@ type CommandResponse struct {
 
 // A Connection defines the REST command connection details to a Geneos
 // Gateway.
+//
+// A Connection is safe for concurrent use by multiple goroutines. If
+// the connection is redialled while other calls are in progress then
+// those calls may use whichever endpoint was most recently selected.
 type Connection struct {
-	baseURL  *url.URL
-	authType int
+	// mu protects baseURL, the currently selected endpoint
+	mu      sync.RWMutex
+	baseURL *url.URL
+
+	// redialMu serialises calls to Redial and protects rrurls
+	redialMu sync.Mutex
+	rrurls   []*url.URL
+
+	// authentication, protected by mu
+	authType authType
 	username string
 	password config.Secret
-	// TODO: Revisit unused field sso; restore it only when needed.
-	// 	sso                SSOAuth
-	insecureSkipVerify bool
-	timeout            time.Duration
-	rrurls             []*url.URL
-	ping               *func(*Connection) error
+	token    Token
 
-	// the HTTP client, and so its connection pool, is created on first
-	// use and shared by all calls on the connection
+	// transport options, only used if the connection creates its own
+	// HTTP client
+	insecureSkipVerify bool
+	tlsConfig          *tls.Config
+	timeout            time.Duration
+
+	ping func(context.Context, *Connection) error
+
+	// the HTTP client, and so its connection pool, is either supplied
+	// with the HTTPClient option or is created on first use, and is
+	// shared by all calls on the connection
 	clientOnce sync.Once
 	client     *http.Client
 }
@@ -112,25 +128,50 @@ type Connection struct {
 // httpClient returns the shared HTTP client for the connection
 func (c *Connection) httpClient() *http.Client {
 	c.clientOnce.Do(func() {
+		if c.client != nil {
+			return
+		}
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		tlsConfig := c.tlsConfig.Clone()
+		if tlsConfig == nil {
+			tlsConfig = &tls.Config{}
+		}
+		if c.insecureSkipVerify {
+			tlsConfig.InsecureSkipVerify = true
+		}
+		transport.TLSClientConfig = tlsConfig
 		c.client = &http.Client{
-			Transport: &http.Transport{
-				Proxy:           http.ProxyFromEnvironment,
-				TLSClientConfig: &tls.Config{InsecureSkipVerify: c.insecureSkipVerify},
-				IdleConnTimeout: 90 * time.Second,
-			},
-			Timeout: c.timeout,
+			Transport: transport,
+			Timeout:   c.timeout,
 		}
 	})
 	return c.client
 }
 
-// GeneosRESTError is the error returned from the REST API
-type GeneosRESTError struct {
-	Error string `json:"error"`
+// Close releases any idle network connections held by the Connection.
+// The Connection can still be used after Close, in which case new
+// network connections are made as required.
+func (c *Connection) Close() {
+	c.httpClient().CloseIdleConnections()
+}
+
+func (c *Connection) getBaseURL() *url.URL {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.baseURL
+}
+
+func (c *Connection) setBaseURL(u *url.URL) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.baseURL = u
 }
 
 // the default endpoint for normal commands
 const endpoint = "/rest/runCommand"
+
+// the largest response body that will be read from a Gateway
+const maxResponseSize = 256 << 20
 
 // DialGateway connects to a Geneos gateway on the given URL and check
 // the connection. The connection is checked by trying a lightweight
@@ -140,13 +181,15 @@ const endpoint = "/rest/runCommand"
 // Options can be given to set authentication, ignore unverifiable
 // certificates and to override the default "ping" to check the gateway
 // connection
-func DialGateway(u *url.URL, options ...Option) (c *Connection, err error) {
+func DialGateway(ctx context.Context, u *url.URL, options ...Option) (c *Connection, err error) {
 	c = &Connection{
 		rrurls: []*url.URL{u},
 	}
 	evalOptions(c, options...)
-	err = c.Redial()
-	return
+	if err = c.Redial(ctx); err != nil {
+		return nil, err
+	}
+	return c, nil
 }
 
 // DialGateways connects to a Geneos gateway given a slice of URLs. This
@@ -155,114 +198,178 @@ func DialGateway(u *url.URL, options ...Option) (c *Connection, err error) {
 // then an error is returned.
 //
 // Options are the same as for DialGateway()
-func DialGateways(urls []*url.URL, options ...Option) (c *Connection, err error) {
+func DialGateways(ctx context.Context, urls []*url.URL, options ...Option) (c *Connection, err error) {
 	c = &Connection{
 		// copy as Redial shuffles the order
 		rrurls: slices.Clone(urls),
 	}
 	evalOptions(c, options...)
-	err = c.Redial()
-	return
+	if err = c.Redial(ctx); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// defaultPing checks the connection, including the credentials, using
+// a lightweight command that is available on all Gateways with the
+// REST service enabled.
+func (c *Connection) defaultPing(ctx context.Context) error {
+	cr, err := c.Do(ctx, "/rest/gatewayinfo/timezone", &Command{})
+	if err != nil {
+		return fmt.Errorf("ping failed: %w", err)
+	}
+	if cr.Status == "error" {
+		return fmt.Errorf("%s: %v", cr.Status, cr.Stderr)
+	}
+	return nil
 }
 
 // Redial the connection, finding the next working endpoint using either the default
 // ping function or the one provided when the connection was originally dialled.
 //
 // An aggregated error is returned if all endpoints fail the connection test.
-func (c *Connection) Redial() (err error) {
-	// test existing connection, use default func if not overridden
-	ping := func(*Connection) error {
-		cr, err := c.Do("/rest/gatewayinfo/timezone", &Command{})
-		if err != nil {
-			err = fmt.Errorf("ping failed: %s", err)
-			return err
-		}
-		if cr.Status == "error" {
-			return fmt.Errorf("%s: %v", cr.Status, cr.Stderr)
-		}
-		return nil
-	}
+func (c *Connection) Redial(ctx context.Context) (err error) {
+	c.redialMu.Lock()
+	defer c.redialMu.Unlock()
 
+	// test existing connection, use default func if not overridden
+	ping := func(ctx context.Context, c *Connection) error { return c.defaultPing(ctx) }
 	if c.ping != nil {
-		ping = *c.ping
+		ping = c.ping
 	}
-	if c.baseURL != nil && ping(c) == nil {
+	if c.getBaseURL() != nil && ping(ctx, c) == nil {
 		return nil
 	}
 
 	// shuffle list of connections
 	rand.Shuffle(len(c.rrurls), func(i, j int) {
 		c.rrurls[i], c.rrurls[j] = c.rrurls[j], c.rrurls[i]
-
 	})
 
 	// loop through, pick the first valid endpoint
 	// save all the errors in case no gateway is valid
 	var errs []error
 	for _, u := range c.rrurls {
-		c.baseURL = u
-		if err = ping(c); err == nil {
+		c.setBaseURL(u)
+		if err = ping(ctx, c); err == nil {
 			return nil
 		}
 		errs = append(errs, fmt.Errorf("gateway %q: %w", u, err))
+		if ctx.Err() != nil {
+			break
+		}
 	}
 	return errors.Join(errs...)
 }
 
-// Do executes command on the REST endpoint, return the http response
-func (c *Connection) Do(endpoint string, command *Command) (response CommandResponse, err error) {
+// endpointURL returns the URL for the REST endpoint on the currently
+// selected gateway. If the gateway URL has a path, e.g. when behind a
+// reverse proxy, then it is used as the prefix in place of "/rest".
+func (c *Connection) endpointURL(endpoint string) (*url.URL, error) {
 	r, err := url.Parse(endpoint)
 	if err != nil {
-		return
+		return nil, err
 	}
-	u := c.baseURL.ResolveReference(r)
-	if basePath := strings.TrimSuffix(c.baseURL.Path, "/"); basePath != "" {
-		endpointPath := strings.TrimPrefix(r.Path, "/rest")
+	base := c.getBaseURL()
+	if base == nil {
+		return nil, errors.New("no gateway selected")
+	}
+	if basePath := strings.TrimSuffix(base.Path, "/"); basePath != "" {
 		r = &url.URL{
-			Path:     basePath + endpointPath,
+			Path:     basePath + strings.TrimPrefix(r.Path, "/rest"),
 			RawQuery: r.RawQuery,
-			Fragment: r.Fragment,
 		}
-		u = c.baseURL.ResolveReference(r)
+	}
+	return base.ResolveReference(r), nil
+}
+
+// request sends an HTTP request to the REST endpoint and returns the
+// response, with the body read (up to maxResponseSize) and closed. The
+// Accept header is set to accept.
+func (c *Connection) request(ctx context.Context, method, endpoint string, body any, accept string) (resp *http.Response, b []byte, err error) {
+	u, err := c.endpointURL(endpoint)
+	if err != nil {
+		return
 	}
 
-	q, err := json.Marshal(command)
+	req, err := c.newRequest(ctx, method, u, body, accept)
 	if err != nil {
 		return
-	}
-	query := bytes.NewBuffer(q)
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, u.String(), query)
-	if err != nil {
-		return
-	}
-	switch c.authType {
-	case Basic:
-		req.SetBasicAuth(c.username, string(c.password))
-	case SSO:
-		// XXX
-	default:
-		// No auth
 	}
 
-	resp, err := c.httpClient().Do(req)
+	resp, err = c.httpClient().Do(req)
 	if err != nil {
 		return
 	}
-	b, err := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	defer resp.Body.Close()
+
+	b, err = io.ReadAll(io.LimitReader(resp.Body, maxResponseSize+1))
+	if err != nil {
+		return
+	}
+	if len(b) > maxResponseSize {
+		err = fmt.Errorf("response from %s exceeds %d bytes", u.Redacted(), maxResponseSize)
+	}
+	return
+}
+
+// newRequest creates a request with authentication, and a JSON body if
+// body is not nil
+func (c *Connection) newRequest(ctx context.Context, method string, u *url.URL, body any, accept string) (req *http.Request, err error) {
+	var r io.Reader
+	if body != nil {
+		var q []byte
+		if q, err = json.Marshal(body); err != nil {
+			return
+		}
+		r = bytes.NewReader(q)
+	}
+	if req, err = http.NewRequestWithContext(ctx, method, u.String(), r); err != nil {
+		return
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	req.Header.Set("Accept", accept)
+	err = c.authenticate(req)
+	return
+}
+
+// call sends a request and decodes a successful JSON response into out,
+// if out is not nil. An error response is returned as an [*Error].
+func (c *Connection) call(ctx context.Context, method, endpoint string, body, out any) error {
+	resp, b, err := c.request(ctx, method, endpoint, body, "application/json")
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode > 299 {
+		_, err = c.errorResponse(resp, b)
+		return err
+	}
+	if out == nil {
+		return nil
+	}
+	if err := json.Unmarshal(b, out); err != nil {
+		return fmt.Errorf("cannot unmarshal response: %w", err)
+	}
+	return nil
+}
+
+// Do executes command on the REST endpoint and returns the processed
+// response.
+//
+// If the Gateway returns an HTTP error status, or the command reports
+// an error, then the returned error is an [*Error], which can be
+// examined using [errors.As], and the response Status and Stderr are
+// also set.
+func (c *Connection) Do(ctx context.Context, endpoint string, command *Command) (response CommandResponse, err error) {
+	resp, b, err := c.request(ctx, http.MethodPost, endpoint, command, "application/json")
 	if err != nil {
 		return
 	}
 
 	if resp.StatusCode > 299 {
-		var geneosError GeneosRESTError
-		if err = json.Unmarshal(b, &geneosError); err != nil {
-			geneosError.Error = fmt.Sprintf("unknown error (%s)", string(b))
-		}
-		response.Status = "error"
-		response.Stderr = geneosError.Error
-		err = errors.New(resp.Status)
-		return
+		return c.errorResponse(resp, b)
 	}
 
 	var raw CommandResponseRaw
@@ -272,20 +379,80 @@ func (c *Connection) Do(endpoint string, command *Command) (response CommandResp
 	}
 	raw.Target = command.Target
 
-	response, err = cookResponse(raw)
-	if err != nil {
-		return
-	}
+	response = cookResponse(raw)
 	if response.Status == "error" {
-		err = fmt.Errorf("%s: %v", response.Status, response.Stderr)
-		return
+		err = &Error{StatusCode: resp.StatusCode, Status: response.Status, Message: response.errorText()}
 	}
 	return
 }
 
+// errorResponse builds the error, and the partial response, for an HTTP
+// error status. The Gateway returns errors in one of two forms: a
+// simple {"error": "message"} document, e.g. for the "xpaths" endpoints
+// and failed authentication, or a normal response document with a
+// status of "error" and the message in the stderr stream, e.g. for a
+// command that is unknown, not permitted or not applicable to the
+// target.
+func (c *Connection) errorResponse(resp *http.Response, body []byte) (response CommandResponse, err error) {
+	restErr := &Error{StatusCode: resp.StatusCode, Status: resp.Status}
+
+	var doc struct {
+		CommandResponseRaw
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(body, &doc) == nil {
+		switch {
+		case doc.Error != "":
+			restErr.Message = doc.Error
+		case len(doc.StreamData) > 0:
+			response = cookResponse(doc.CommandResponseRaw)
+			restErr.Message = response.errorText()
+		}
+	}
+	if restErr.Message == "" {
+		restErr.Message = fmt.Sprintf("unknown error (%s)", truncate(string(body), 200))
+	}
+
+	response.Status = "error"
+	if response.Stderr == "" {
+		response.Stderr = restErr.Message
+	}
+	return response, restErr
+}
+
+// errorText returns the text to use as the message of an error for a
+// response with an error status. This is normally the stderr stream but
+// some commands, e.g. for an invalid Netprobe password, report the
+// problem in stdout or execLog.
+func (cr CommandResponse) errorText() string {
+	for _, s := range []string{cr.Stderr, cr.Stdout, cr.ExecLog} {
+		if s = strings.TrimSpace(s); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+// truncate returns s shortened to at most n bytes, with an ellipsis
+// added if anything was removed
+func truncate(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "..."
+}
+
 // Convert a raw response into a structured one where the interleaved
-// stream messages are concatenated into strings for each stream
-func cookResponse(raw CommandResponseRaw) (cr CommandResponse, err error) {
+// stream messages are concatenated into strings for each stream.
+//
+// Each message is a complete piece of output, which can span many lines
+// and may or may not end with a newline, so the text is kept exactly as
+// received. If there is more than one message for a stream then a
+// newline is added between messages that do not already end with one,
+// so that separate messages are never joined together. Streams that are
+// not known are ignored.
+func cookResponse(raw CommandResponseRaw) (cr CommandResponse) {
 	cr = CommandResponse{
 		Status:   raw.Status,
 		Dataview: raw.Dataview,
@@ -299,45 +466,60 @@ func cookResponse(raw CommandResponseRaw) (cr CommandResponse, err error) {
 		for _, m := range raw.MimeType {
 			maps.Copy(cr.MimeType, m)
 		}
+		cr.StdoutMimeType = cr.MimeType["stdout"]
 	}
 
 	var stdout, stderr, execLog strings.Builder
 	for _, s := range raw.StreamData {
 		for k, v := range s {
+			var w *strings.Builder
 			switch k {
 			case "stdout":
-				stdout.WriteString(strings.TrimSpace(v) + "\n")
+				w = &stdout
 			case "stderr":
-				stderr.WriteString(strings.TrimSpace(v) + "\n")
+				w = &stderr
 			case "execLog":
-				execLog.WriteString(strings.TrimSpace(v) + "\n")
+				w = &execLog
 			default:
-				return cr, fmt.Errorf("unknown response stream %q", k)
+				continue
 			}
+			if w.Len() > 0 && !strings.HasSuffix(w.String(), "\n") {
+				w.WriteString("\n")
+			}
+			w.WriteString(v)
 		}
 	}
 	cr.Stdout, cr.Stderr, cr.ExecLog = stdout.String(), stderr.String(), execLog.String()
-	return
+	return cr
 }
 
 // RunCommand runs command against exactly one target, returning the
-// response
-func (c *Connection) RunCommand(command string, target *xpath.XPath, args ...Args) (response CommandResponse, err error) {
-	arguments := &CommandArgs{}
-	evalArgOptions(arguments, args...)
-	targets, err := c.CommandTargets(command, target)
+// response. If the target does not match exactly one data item that
+// supports the command then an error wrapping [ErrNotUnique] is
+// returned.
+func (c *Connection) RunCommand(ctx context.Context, command string, target *xpath.XPath, args ...Args) (response CommandResponse, err error) {
+	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return
 	}
 	if len(targets) != 1 {
-		err = fmt.Errorf("target does not match exactly one data item")
+		err = fmt.Errorf("%w: %s", ErrNotUnique, target)
 		return
 	}
-	return c.Do(endpoint, &Command{
-		Name:   command,
-		Target: target,
-		Args:   arguments,
-	})
+	ra, err := c.resolveArguments(ctx, command, targets[0], args)
+	if err != nil {
+		return
+	}
+	for {
+		response, err = c.Do(ctx, endpoint, &Command{
+			Name:   command,
+			Target: target,
+			Args:   ra.args,
+		})
+		if err == nil || !ra.retry(err) {
+			return
+		}
+	}
 }
 
 // RunCommandAll runs command against all matching data items,
@@ -345,34 +527,151 @@ func (c *Connection) RunCommand(command string, target *xpath.XPath, args ...Arg
 // returned by the underlying command. A response is returned for every
 // target run, including those that failed, and the errors for all the
 // failed targets are returned joined together, each identifying its
-// target.
-func (c *Connection) RunCommandAll(command string, target *xpath.XPath, args ...Args) (responses []CommandResponse, err error) {
-	arguments := &CommandArgs{}
-	evalArgOptions(arguments, args...)
-	targets, err := c.CommandTargets(command, target)
+// target. If there are no matching targets then an error wrapping
+// [ErrNoMatch] is returned.
+func (c *Connection) RunCommandAll(ctx context.Context, command string, target *xpath.XPath, args ...Args) (responses []CommandResponse, err error) {
+	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return
 	}
 	if len(targets) == 0 {
-		err = fmt.Errorf("no matches")
+		err = fmt.Errorf("%w: %s", ErrNoMatch, target)
+		return
+	}
+	// the arguments of a command are the same for all targets
+	ra, err := c.resolveArguments(ctx, command, targets[0], args)
+	if err != nil {
 		return
 	}
 	responses = []CommandResponse{}
 
 	var errs []error
 	for _, t := range targets {
-		cr, doErr := c.Do(endpoint, &Command{
-			Name:   command,
-			Target: t,
-			Args:   arguments,
-		})
+		var cr CommandResponse
+		var doErr error
+		for {
+			cr, doErr = c.Do(ctx, endpoint, &Command{
+				Name:   command,
+				Target: t,
+				Args:   ra.args,
+			})
+			if doErr == nil || !ra.retry(doErr) {
+				break
+			}
+		}
 		responses = append(responses, cr)
 		if doErr != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", t, doErr))
+			// no point carrying on if the caller has given up
+			if ctx.Err() != nil {
+				break
+			}
 		}
 	}
 	err = errors.Join(errs...)
 	return
+}
+
+// resolvedArgs is the arguments for a command, and the position of the
+// command password in them if there is one
+type resolvedArgs struct {
+	args     *CommandArgs
+	password string
+
+	// index is the position of the password argument. If guessed is
+	// true then it is the position after the last argument listed in
+	// the command definition, which is wrong if the command also has
+	// static arguments, as those are not listed. The Gateway rejects
+	// the command, before running it, if the password is given in the
+	// position of a static argument, so the next position is tried.
+	index   int
+	guessed bool
+	tries   int
+}
+
+// the Gateway's error for an attempt to set a static argument
+var staticArgRE = regexp.MustCompile(`Cannot override argument (\d+) as it is a STATIC argument`)
+
+// the most positions tried for a guessed command password argument
+const maxPasswordTries = 10
+
+// retry moves the guessed command password to the next argument position
+// if err is the Gateway rejecting the current one as a static argument.
+// It returns true if the command should be run again.
+func (r *resolvedArgs) retry(err error) bool {
+	if r == nil || !r.guessed || r.tries >= maxPasswordTries {
+		return false
+	}
+	var restErr *Error
+	if !errors.As(err, &restErr) {
+		return false
+	}
+	m := staticArgRE.FindStringSubmatch(restErr.Message)
+	if m == nil || m[1] != strconv.Itoa(r.index) {
+		return false
+	}
+	next := strconv.Itoa(r.index + 1)
+	if _, set := (*r.args)[next]; set {
+		return false
+	}
+	delete(*r.args, strconv.Itoa(r.index))
+	r.index++
+	(*r.args)[next] = r.password
+	r.tries++
+	return true
+}
+
+// resolveArguments evaluates the argument options for a command. If a
+// command password was given then it is added as the argument after the
+// ones defined by the command, which is found from the definition of
+// the command on target.
+func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, args []Args) (*resolvedArgs, error) {
+	arguments := &CommandArgs{}
+	evalArgOptions(arguments, args...)
+	ra := &resolvedArgs{args: arguments}
+
+	password, ok := (*arguments)[commandPasswordKey]
+	if !ok {
+		return ra, nil
+	}
+	delete(*arguments, commandPasswordKey)
+
+	index, guessed, err := c.passwordIndex(ctx, command, target)
+	if err != nil {
+		return nil, err
+	}
+	key := strconv.Itoa(index)
+	if _, set := (*arguments)[key]; set {
+		return nil, fmt.Errorf("argument %d of %s is already set, cannot use it for the command password", index, command)
+	}
+	(*arguments)[key] = password
+	ra.password, ra.index, ra.guessed = password, index, guessed
+	return ra, nil
+}
+
+// passwordIndex returns the position of the command password argument
+// for the command on target: that of the argument of type "password"
+// if the Gateway lists one, otherwise, with guessed set to true, the
+// position after the last argument listed.
+func (c *Connection) passwordIndex(ctx context.Context, command string, target *xpath.XPath) (index int, guessed bool, err error) {
+	defs, err := c.AvailableCommands(ctx, target, "^"+regexp.QuoteMeta(command)+"$")
+	if err != nil {
+		return 0, false, fmt.Errorf("cannot get the definition of %s: %w", command, err)
+	}
+	for _, def := range defs {
+		if def.Name != command {
+			continue
+		}
+		last := 0
+		for _, a := range def.Arguments {
+			if a.Type == "password" {
+				return a.Index, false, nil
+			}
+			last = max(last, a.Index)
+		}
+		return last + 1, true, nil
+	}
+	return 0, false, fmt.Errorf("%w: %s is not available on %s", ErrNoMatch, command, target)
 }
 
 var limitRE = regexp.MustCompile(`matches at least (\d+) items`)
@@ -382,64 +681,53 @@ var limitRE = regexp.MustCompile(`matches at least (\d+) items`)
 // default limit of 100 and if that fails with an error hinting at the
 // approximate number of matches, then retry with twice this value. If
 // limit is less than 0 then the default limit of 100 is used.
-func (c *Connection) Match(target *xpath.XPath, limit int) (matches []*xpath.XPath, err error) {
-	const endpoint = "/rest/xpaths/match"
+func (c *Connection) Match(ctx context.Context, target *xpath.XPath, limit int) (matches []*xpath.XPath, err error) {
 	if limit < 0 {
 		limit = 100
 	}
-	command := &Command{
-		Target: target,
-		Limit:  limit,
-	}
-	cr, err := c.Do(endpoint, command)
-	if err != nil {
-		if limit == 0 {
-			// try again with twice the limit in the error returned
-			lims := limitRE.FindStringSubmatch(cr.Stderr)
-			if len(lims) > 0 {
-				newlimit, _ := strconv.Atoi(lims[1])
-				command.Limit = newlimit * 2
-				cr, err = c.Do(endpoint, command)
-				if err != nil {
-					err = fmt.Errorf("%w: %s", err, cr.Stderr)
-					return
-				}
-			}
-		} else {
-			err = fmt.Errorf("%w: %s", err, cr.Stderr)
-			return
-		}
-	}
-
-	for _, p := range cr.XPaths {
-		x, err := xpath.Parse(p)
-		if err != nil {
-			continue
-		}
-		matches = append(matches, x)
-	}
-
-	return
+	return c.xpaths(ctx, "/rest/xpaths/match", &Command{Target: target, Limit: limit})
 }
 
 // CommandTargets returns a slice of all XPaths that support the command
-// for the given target.
-func (c *Connection) CommandTargets(command string, target *xpath.XPath) (matches []*xpath.XPath, err error) {
-	const endpoint = "/rest/xpaths/commandTargets"
-	cr, err := c.Do(endpoint, &Command{
-		Target: target,
-		Name:   command,
-	})
-	if err != nil {
-		err = fmt.Errorf("%w: %s", err, cr.Stderr)
-		return
+// for the given target. As with [Connection.Match], if the target
+// matches more than the Gateway default of 100 items then the request is
+// retried with a larger limit.
+func (c *Connection) CommandTargets(ctx context.Context, command string, target *xpath.XPath) (matches []*xpath.XPath, err error) {
+	return c.xpaths(ctx, "/rest/xpaths/commandTargets", &Command{Target: target, Name: command})
+}
+
+// xpaths runs a request on one of the endpoints that return a list of
+// XPaths. If the command limit is zero and the request is rejected
+// because there are more matches than the Gateway default limit, then
+// it is retried once with twice the number of matches reported.
+func (c *Connection) xpaths(ctx context.Context, endpoint string, command *Command) ([]*xpath.XPath, error) {
+	cr, err := c.Do(ctx, endpoint, command)
+	if err != nil && command.Limit == 0 {
+		var restErr *Error
+		if errors.As(err, &restErr) {
+			if lims := limitRE.FindStringSubmatch(restErr.Message); lims != nil {
+				newlimit, _ := strconv.Atoi(lims[1])
+				retry := *command
+				retry.Limit = newlimit * 2
+				cr, err = c.Do(ctx, endpoint, &retry)
+			}
+		}
 	}
-	for _, p := range cr.XPaths {
+	if err != nil {
+		return nil, err
+	}
+	return parseXPaths(cr.XPaths), nil
+}
+
+// parseXPaths converts the XPath strings returned by the Gateway into
+// XPath structures. Any that cannot be parsed are skipped.
+func parseXPaths(paths []string) (xpaths []*xpath.XPath) {
+	for _, p := range paths {
 		x, err := xpath.Parse(p)
 		if err != nil {
 			continue
 		}
-		matches = append(matches, x)
+		xpaths = append(xpaths, x)
 	}
 	return
 }
