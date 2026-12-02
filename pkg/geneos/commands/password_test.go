@@ -20,6 +20,12 @@ func passwordGateway(t *testing.T) (*Connection, func() []map[string]string) {
 	var mu sync.Mutex
 	var runs []map[string]string
 	defs := map[string]string{
+		// user commands run on the Gateway or a Netprobe with an optional
+		// path argument after a static program: the Gateway lists the
+		// password after the path when the password option is enabled
+		"lsPath": `{"name":"lsPath","type":"User","arguments":[{"index":2,"type":"single-line string","description":"path"},{"index":3,"type":"password","description":"Enter Netprobe Password"}]}`,
+		// and when it is not the password is not listed
+		"lsNoPassword": `{"name":"lsNoPassword","type":"User","arguments":[{"index":2,"type":"single-line string","description":"path"}]}`,
 		// a user command with the password option enabled, so the
 		// Gateway lists the password argument
 		"ls": `{"name":"ls","type":"User","arguments":[{"index":2,"type":"password","description":"Enter Netprobe Password"}]}`,
@@ -75,6 +81,8 @@ func TestCommandPasswordIndex(t *testing.T) {
 		want    map[string]string
 	}{
 		{"ls", map[string]string{"2": "secret"}},
+		{"lsPath", map[string]string{"2": "/tmp", "3": "secret"}},
+		{"lsNoPassword", map[string]string{"2": "/tmp", "3": "secret"}},
 		{"/PROBE:viewLog", map[string]string{"2": "5", "7": "secret"}},
 		{"/PLUGIN:PROCESSES:startWithPassword", map[string]string{"1": "x", "2": "secret"}},
 		{"/PLUGIN:PROCESSES:stopWithPassword", map[string]string{"1": "x", "2": "secret", "3": "true"}},
@@ -85,6 +93,8 @@ func TestCommandPasswordIndex(t *testing.T) {
 			switch tc.command {
 			case "/PROBE:viewLog":
 				args = append(args, Arg(2, "5"))
+			case "lsPath", "lsNoPassword":
+				args = append(args, Arg(2, "/tmp"))
 			case "/PLUGIN:PROCESSES:startWithPassword":
 				args = append(args, Arg(1, "x"))
 			case "/PLUGIN:PROCESSES:stopWithPassword":

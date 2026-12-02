@@ -164,6 +164,14 @@ const commandPasswordKey = "command-password"
 // until the Gateway accepts it. Use [Arg] instead if the position is
 // known.
 //
+// A user command that runs on a Netprobe with its password option
+// disabled did not accept a password in any position when tested, and
+// is reported as having an invalid password.
+//
+// If the command has optional arguments before the password that are
+// not given then the Gateway passes them to the command as empty
+// strings, so give them all, or none of them and the password.
+//
 // A command that does not use the password ignores the extra argument,
 // so it can be given for any command. The Gateway reports a missing or
 // incorrect password as an error from the command.
