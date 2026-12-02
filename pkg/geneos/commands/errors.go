@@ -17,7 +17,13 @@ limitations under the License.
 
 package commands
 
-import "errors"
+import (
+	"errors"
+	"strconv"
+	"strings"
+
+	"github.com/itrs-group/cordial/pkg/rest"
+)
 
 // Sentinel errors returned (possibly wrapped) by the package. Use
 // [errors.Is] to test for them.
@@ -61,4 +67,19 @@ func (e *Error) Error() string {
 		return e.Status
 	}
 	return e.Status + ": " + e.Message
+}
+
+// Unwrap returns the equivalent [*rest.HTTPError] for an error with an
+// HTTP error status, without the response body, so that code that
+// handles errors from the [rest] package also works with this one.
+// There is none for a command error reported in a successful response.
+func (e *Error) Unwrap() error {
+	if e.StatusCode >= 200 && e.StatusCode <= 299 {
+		return nil
+	}
+	he := &rest.HTTPError{StatusCode: e.StatusCode}
+	if strings.HasPrefix(e.Status, strconv.Itoa(e.StatusCode)) {
+		he.Status = e.Status
+	}
+	return he
 }
