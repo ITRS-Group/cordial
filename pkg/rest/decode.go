@@ -64,11 +64,22 @@ func decodeJSON(body io.Reader, ct string, response any) error {
 	if err := checkPointer(response); err != nil {
 		return err
 	}
-	err := json.NewDecoder(body).Decode(response)
+	dec := json.NewDecoder(body)
+	err := dec.Decode(response)
 	if err == io.EOF {
 		return fmt.Errorf("rest: empty %s response body: %w", ct, io.EOF)
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	// anything but whitespace after the document is an error
+	if _, err = dec.Token(); err != io.EOF {
+		if err == nil {
+			err = errors.New("unexpected data after JSON document")
+		}
+		return fmt.Errorf("rest: %w", err)
+	}
+	return nil
 }
 
 func decodeXML(body io.Reader, ct string, response any) error {
