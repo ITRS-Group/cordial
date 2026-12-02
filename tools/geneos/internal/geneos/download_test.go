@@ -10,10 +10,12 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/itrs-group/cordial/pkg/config"
+	"github.com/itrs-group/cordial/pkg/rest"
 )
 
 func TestSafeFilename(t *testing.T) {
@@ -264,5 +266,43 @@ func TestDownloadTimeoutSetting(t *testing.T) {
 	config.Set(cf, cf.Join("download", "timeout"), "90s")
 	if got := downloadTimeout(cf); got != 90*time.Second {
 		t.Errorf("download timeout set to 90s = %s", got)
+	}
+}
+
+// a header given by the user, such as a token, must not follow a
+// redirect to another origin, and neither may a request body
+func TestDownloadClientRedirects(t *testing.T) {
+	var gotHeader atomic.Value
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotHeader.Store(r.Header.Get("X-Token"))
+	}))
+	defer other.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		code := http.StatusFound
+		if r.Method == http.MethodPost {
+			code = http.StatusTemporaryRedirect
+		}
+		http.Redirect(w, r, other.URL, code)
+	}))
+	defer srv.Close()
+
+	client := newDownloadClient(time.Minute, "X-Token")
+	req, _ := http.NewRequest("GET", srv.URL, nil)
+	req.Header.Set("X-Token", "secret")
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if v, _ := gotHeader.Load().(string); v != "" {
+		t.Errorf("X-Token was sent to another origin: %q", v)
+	}
+
+	resp, err = client.Post(srv.URL, "application/json", strings.NewReader(`{"password":"x"}`))
+	if resp != nil {
+		resp.Body.Close()
+	}
+	if !errors.Is(err, rest.ErrBodyRedirect) {
+		t.Errorf("POST redirect err = %v, want ErrBodyRedirect", err)
 	}
 }
