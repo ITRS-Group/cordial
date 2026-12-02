@@ -18,22 +18,17 @@ limitations under the License.
 package commands
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"iter"
 	"net/http"
-	"strings"
 
 	"github.com/itrs-group/cordial/pkg/geneos/xpath"
+	"github.com/itrs-group/cordial/pkg/rest"
 )
-
-// the longest single line, i.e. message, accepted from a stream
-const maxStreamLine = 16 << 20
 
 // Event is a piece of command output received from a Gateway while the
 // command runs
@@ -89,19 +84,11 @@ func (c *Connection) Stream(ctx context.Context, command string, target *xpath.X
 			return
 		}
 
-		// a client timeout includes reading the body, so use a copy of
-		// the client, sharing its transport, without one
-		client := *c.httpClient()
-		client.Timeout = 0
-
 		var resp *http.Response
 		for {
-			req, err := c.newRequest(ctx, http.MethodPost, u, &Command{Name: command, Target: target, Args: ra.body()}, "text/event-stream")
-			if err != nil {
-				yield(Event{}, err)
-				return
-			}
-			if resp, err = client.Do(req); err != nil {
+			// the client timeout, which includes reading the body, is
+			// not applied to a stream
+			if resp, err = c.open(ctx, http.MethodPost, u, &Command{Name: command, Target: target, Args: ra.body()}, "text/event-stream"); err != nil {
 				yield(Event{}, err)
 				return
 			}
@@ -220,45 +207,20 @@ func (m streamMessage) output() (events []Event) {
 // readMessages reads messages from a server-sent events stream and
 // calls fn for each, until fn returns false or the stream ends. Only
 // "data:" lines are used; anything else, such as the Gateway's initial
-// "#Geneos Command Stream" line, blank separator lines and SSE comments
-// and fields, is ignored. A nil error is returned if the stream ends
-// cleanly.
+// "#Geneos Command Stream" line, is ignored by [rest.ReadEvents]. A nil
+// error is returned if the stream ends cleanly.
 func readMessages(r io.Reader, fn func(streamMessage) bool) error {
-	br := bufio.NewReader(r)
-	for {
-		line, err := readLine(br)
-		if len(line) > 0 {
-			if data, ok := strings.CutPrefix(line, "data:"); ok {
-				var m streamMessage
-				if jerr := json.Unmarshal([]byte(strings.TrimPrefix(data, " ")), &m); jerr != nil {
-					return fmt.Errorf("invalid stream message: %w", jerr)
-				}
-				if !fn(m) {
-					return nil
-				}
-			}
+	var jerr error
+	err := rest.ReadEvents(r, func(data []byte) bool {
+		var m streamMessage
+		if jerr = json.Unmarshal(data, &m); jerr != nil {
+			jerr = fmt.Errorf("invalid stream message: %w", jerr)
+			return false
 		}
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				return nil
-			}
-			return err
-		}
+		return fn(m)
+	})
+	if jerr != nil {
+		return jerr
 	}
-}
-
-// readLine reads a line, without the line ending, of at most
-// maxStreamLine bytes
-func readLine(br *bufio.Reader) (string, error) {
-	var line []byte
-	for {
-		part, isPrefix, err := br.ReadLine()
-		line = append(line, part...)
-		if len(line) > maxStreamLine {
-			return "", fmt.Errorf("stream message exceeds %d bytes", maxStreamLine)
-		}
-		if err != nil || !isPrefix {
-			return string(line), err
-		}
-	}
+	return err
 }
