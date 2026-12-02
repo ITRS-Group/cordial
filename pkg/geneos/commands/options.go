@@ -130,24 +130,32 @@ func Arg(index int, value string) Args {
 	}
 }
 
-// the key used to carry the Netprobe password in the arguments until
+// the key used to carry the command password in the arguments until
 // the position of the argument is known; it is never sent to a Gateway
-const netprobePasswordKey = "netprobe-password"
+const commandPasswordKey = "command-password"
 
-// NetprobePassword supplies the Netprobe password for a command that
-// runs on a Netprobe, i.e. a user command with a run location of
-// Netprobe, or a system command that is run on the Netprobe, when the
-// Netprobe is password protected.
+// CommandPassword supplies the password for a command that requires
+// one, without needing to know where the command runs or the position of
+// the argument. This is for:
 //
-// The Gateway accepts the password as an additional argument, after all
-// of the arguments that the command defines, but does not document it.
-// The position of the argument is taken from the command definition
+//   - a user command with its password option enabled, which asks for
+//     the Gateway command password if it runs on the Gateway, or the
+//     Netprobe password if it runs on a Netprobe
+//
+//   - a system command that runs on a Netprobe, when the Netprobe is
+//     password protected
+//
+//   - a system command that has a "WithPassword" version, such as
+//     /PLUGIN:PROCESSES:startWithPassword
+//
+// The Gateway accepts the password as an argument after all of the
+// arguments that the command defines, but this is not documented. The
+// position of the argument is taken from the command definition
 // returned by the Gateway: if the Gateway lists an argument of type
 // "password", as it does for a user command with its password option
-// enabled and for the system commands that have a "WithPassword"
-// version, such as /PLUGIN:PROCESSES:startWithPassword, then that
-// position is used and nothing is added, otherwise the position after
-// the last argument listed. Those commands can also be given the
+// enabled and for the commands that have a "WithPassword" version, then
+// that position is used and nothing is added, otherwise the position
+// after the last argument listed. Those commands can also be given the
 // password using [Arg] like any other argument.
 //
 // Static arguments are not listed in the definition, so in the second
@@ -156,15 +164,15 @@ const netprobePasswordKey = "netprobe-password"
 // until the Gateway accepts it. Use [Arg] instead if the position is
 // known.
 //
-// A command that runs on the Gateway ignores the extra argument, so the
-// password can be given for any command without knowing where it runs.
+// A command that does not use the password ignores the extra argument,
+// so it can be given for any command. The Gateway reports a missing or
+// incorrect password as an error from the command.
 //
 // It can be used with [Connection.RunCommand], [Connection.RunCommandAll]
-// and [Connection.Stream]. The Gateway reports a missing or incorrect
-// password as an error from the command. The password is copied, so the
-// caller may clear their copy after the call.
-func NetprobePassword(password config.Secret) Args {
+// and [Connection.Stream]. The password is copied, so the caller may
+// clear their copy after the call.
+func CommandPassword(password config.Secret) Args {
 	return func(a *CommandArgs) {
-		(*a)[netprobePasswordKey] = string(password)
+		(*a)[commandPasswordKey] = string(password)
 	}
 }

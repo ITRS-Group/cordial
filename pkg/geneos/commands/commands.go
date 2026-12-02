@@ -573,7 +573,7 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 }
 
 // resolvedArgs is the arguments for a command, and the position of the
-// Netprobe password in them if there is one
+// command password in them if there is one
 type resolvedArgs struct {
 	args     *CommandArgs
 	password string
@@ -592,10 +592,10 @@ type resolvedArgs struct {
 // the Gateway's error for an attempt to set a static argument
 var staticArgRE = regexp.MustCompile(`Cannot override argument (\d+) as it is a STATIC argument`)
 
-// the most positions tried for a guessed Netprobe password argument
+// the most positions tried for a guessed command password argument
 const maxPasswordTries = 10
 
-// retry moves the guessed Netprobe password to the next argument position
+// retry moves the guessed command password to the next argument position
 // if err is the Gateway rejecting the current one as a static argument.
 // It returns true if the command should be run again.
 func (r *resolvedArgs) retry(err error) bool {
@@ -622,7 +622,7 @@ func (r *resolvedArgs) retry(err error) bool {
 }
 
 // resolveArguments evaluates the argument options for a command. If a
-// Netprobe password was given then it is added as the argument after the
+// command password was given then it is added as the argument after the
 // ones defined by the command, which is found from the definition of
 // the command on target.
 func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, args []Args) (*resolvedArgs, error) {
@@ -630,11 +630,11 @@ func (c *Connection) resolveArguments(ctx context.Context, command string, targe
 	evalArgOptions(arguments, args...)
 	ra := &resolvedArgs{args: arguments}
 
-	password, ok := (*arguments)[netprobePasswordKey]
+	password, ok := (*arguments)[commandPasswordKey]
 	if !ok {
 		return ra, nil
 	}
-	delete(*arguments, netprobePasswordKey)
+	delete(*arguments, commandPasswordKey)
 
 	index, guessed, err := c.passwordIndex(ctx, command, target)
 	if err != nil {
@@ -642,14 +642,14 @@ func (c *Connection) resolveArguments(ctx context.Context, command string, targe
 	}
 	key := strconv.Itoa(index)
 	if _, set := (*arguments)[key]; set {
-		return nil, fmt.Errorf("argument %d of %s is already set, cannot use it for the Netprobe password", index, command)
+		return nil, fmt.Errorf("argument %d of %s is already set, cannot use it for the command password", index, command)
 	}
 	(*arguments)[key] = password
 	ra.password, ra.index, ra.guessed = password, index, guessed
 	return ra, nil
 }
 
-// passwordIndex returns the position of the Netprobe password argument
+// passwordIndex returns the position of the command password argument
 // for the command on target: that of the argument of type "password"
 // if the Gateway lists one, otherwise, with guessed set to true, the
 // position after the last argument listed.

@@ -233,8 +233,8 @@ func (c *Connection) RunCommandMulti(ctx context.Context, command string, target
 	}
 	arguments := &CommandArgs{}
 	evalArgOptions(arguments, args...)
-	if _, ok := (*arguments)[netprobePasswordKey]; ok {
-		return nil, errors.New("NetprobePassword is not supported for commands run on multiple targets")
+	if _, ok := (*arguments)[commandPasswordKey]; ok {
+		return nil, errors.New("CommandPassword is not supported for commands run on multiple targets")
 	}
 
 	req := struct {

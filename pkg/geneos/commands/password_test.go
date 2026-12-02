@@ -69,7 +69,7 @@ func passwordGateway(t *testing.T) (*Connection, func() []map[string]string) {
 
 var passwordTarget = xpath.New(&xpath.Entity{Name: "e"})
 
-func TestNetprobePasswordIndex(t *testing.T) {
+func TestCommandPasswordIndex(t *testing.T) {
 	for _, tc := range []struct {
 		command string
 		want    map[string]string
@@ -81,7 +81,7 @@ func TestNetprobePasswordIndex(t *testing.T) {
 	} {
 		t.Run(tc.command, func(t *testing.T) {
 			c, runs := passwordGateway(t)
-			args := []Args{NetprobePassword([]byte("secret"))}
+			args := []Args{CommandPassword([]byte("secret"))}
 			switch tc.command {
 			case "/PROBE:viewLog":
 				args = append(args, Arg(2, "5"))
@@ -121,7 +121,7 @@ func TestNetprobePasswordIndex(t *testing.T) {
 						t.Errorf("run %d args = %v, want %v", i, args, tc.want)
 					}
 				}
-				if _, leaked := args[netprobePasswordKey]; leaked {
+				if _, leaked := args[commandPasswordKey]; leaked {
 					t.Errorf("run %d sent the internal password key", i)
 				}
 			}
@@ -129,7 +129,7 @@ func TestNetprobePasswordIndex(t *testing.T) {
 	}
 }
 
-func TestNetprobePasswordNotSetByDefault(t *testing.T) {
+func TestCommandPasswordNotSetByDefault(t *testing.T) {
 	c, runs := passwordGateway(t)
 	if _, err := c.RunCommand(t.Context(), "ls", passwordTarget); err != nil {
 		t.Fatal(err)
@@ -139,25 +139,25 @@ func TestNetprobePasswordNotSetByDefault(t *testing.T) {
 	}
 }
 
-func TestNetprobePasswordErrors(t *testing.T) {
+func TestCommandPasswordErrors(t *testing.T) {
 	c, runs := passwordGateway(t)
 
 	// the argument is already in use
-	_, err := c.RunCommand(t.Context(), "ls", passwordTarget, Arg(2, "x"), NetprobePassword([]byte("secret")))
+	_, err := c.RunCommand(t.Context(), "ls", passwordTarget, Arg(2, "x"), CommandPassword([]byte("secret")))
 	if err == nil || !strings.Contains(err.Error(), "already set") {
 		t.Errorf("err = %v", err)
 	}
 
 	// the command is not available on the target
-	_, err = c.RunCommand(t.Context(), "nosuch", passwordTarget, NetprobePassword([]byte("secret")))
+	_, err = c.RunCommand(t.Context(), "nosuch", passwordTarget, CommandPassword([]byte("secret")))
 	if !errors.Is(err, ErrNoMatch) {
 		t.Errorf("err = %v, want ErrNoMatch", err)
 	}
 
 	// not for multiple targets
-	_, err = c.RunCommandMulti(t.Context(), "/SNOOZE:manual", []*xpath.XPath{passwordTarget}, 0, NetprobePassword([]byte("secret")))
+	_, err = c.RunCommandMulti(t.Context(), "/SNOOZE:manual", []*xpath.XPath{passwordTarget}, 0, CommandPassword([]byte("secret")))
 	if err == nil {
-		t.Error("RunCommandMulti accepted a Netprobe password")
+		t.Error("RunCommandMulti accepted a command password")
 	}
 
 	if len(runs()) != 0 {
@@ -263,8 +263,8 @@ func staticGateway(t *testing.T, nstatic int, listPassword bool) (*Connection, f
 
 // for a command that is not known in advance and has static arguments,
 // the password is moved past them as the Gateway rejects each
-func TestNetprobePasswordSkipsStaticArguments(t *testing.T) {
-	pw := NetprobePassword([]byte("secret"))
+func TestCommandPasswordSkipsStaticArguments(t *testing.T) {
+	pw := CommandPassword([]byte("secret"))
 	last := func(runs []map[string]string) map[string]string { return runs[len(runs)-1] }
 
 	t.Run("RunCommand", func(t *testing.T) {
@@ -332,4 +332,45 @@ func TestNetprobePasswordSkipsStaticArguments(t *testing.T) {
 			t.Errorf("runs = %v", got)
 		}
 	})
+}
+
+// a user command that runs on the Gateway, with its password option
+// enabled, lists the password in the same way, and reports an incorrect
+// password in stderr with an HTTP error status
+func TestGatewayCommandPassword(t *testing.T) {
+	var got map[string]string
+	c := endpointServer(t, map[string]http.HandlerFunc{
+		"/rest/commands/available": func(w http.ResponseWriter, r *http.Request) {
+			io.WriteString(w, `{"commands":[{"name":"ls2","type":"User","arguments":[{"index":2,"type":"password","description":"Enter Gateway Command Password"}]}]}`)
+		},
+		"/rest/runCommand": func(w http.ResponseWriter, r *http.Request) {
+			var req struct {
+				Args map[string]string `json:"args"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			got = req.Args
+			if req.Args["2"] != "geneos" {
+				w.WriteHeader(http.StatusInternalServerError)
+				io.WriteString(w, `{"streamdata":[{"stderr":"Failed to execute command 'ls2'.\n"},{"stderr":"Incorrect Gateway command password provided."}],"status":"error"}`)
+				return
+			}
+			io.WriteString(w, `{"status":"finished","streamdata":[{"stdout":"ok\n"}]}`)
+		},
+		"/rest/xpaths/commandTargets": func(w http.ResponseWriter, r *http.Request) {
+			io.WriteString(w, `{"xpaths":["/geneos/gateway/directory"]}`)
+		},
+	})
+	dir, _ := xpath.Parse("/geneos/gateway/directory")
+
+	_, err := c.RunCommand(t.Context(), "ls2", dir, CommandPassword([]byte("wrong")))
+	var restErr *Error
+	want := "Failed to execute command 'ls2'.\nIncorrect Gateway command password provided."
+	if !errors.As(err, &restErr) || restErr.Message != want || restErr.StatusCode != http.StatusInternalServerError {
+		t.Errorf("err = %v, want message %q", err, want)
+	}
+
+	cr, err := c.RunCommand(t.Context(), "ls2", dir, CommandPassword([]byte("geneos")))
+	if err != nil || cr.Stdout != "ok\n" || got["2"] != "geneos" || len(got) != 1 {
+		t.Errorf("cr = %+v, err = %v, args = %v", cr, err, got)
+	}
 }
