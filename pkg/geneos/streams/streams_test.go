@@ -233,3 +233,25 @@ func TestOpenValidates(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestStreamWriteContext(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer srv.Close()
+	defer close(release)
+	u, _ := url.Parse(srv.URL)
+	s, err := Open(u, "e", "smp", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	if n, err := s.WriteContext(ctx, []byte("m")); !errors.Is(err, context.DeadlineExceeded) || n != 0 {
+		t.Errorf("n = %d, err = %v", n, err)
+	}
+}

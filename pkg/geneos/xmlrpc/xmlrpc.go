@@ -22,6 +22,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"net/http"
 )
 
 type methodCall struct {
@@ -138,8 +139,12 @@ func (c Client) post(method string, args ...any) (result methodResponse, err err
 		return
 	}
 
-	body := bytes.NewReader(output)
-	resp, err := c.Post(c.String(), "text/xml", body)
+	req, err := http.NewRequestWithContext(c.context(), http.MethodPost, c.String(), bytes.NewReader(output))
+	if err != nil {
+		return
+	}
+	req.Header.Set("Content-Type", "text/xml")
+	resp, err := c.Do(req)
 	if err != nil {
 		return
 	}

@@ -73,20 +73,26 @@ func (s Stream) Close() error {
 }
 
 // Write sends data as a message to the stream. Whitespace is trimmed
-// from the message, but n is the length of data. The XML-RPC API has no
-// context, so use the timeout option of the [xmlrpc] client to limit
-// the time taken.
+// from the message, but n is the length of data. Use the timeout option
+// of the [xmlrpc] client, or [Stream.WriteContext], to limit the time
+// taken.
 func (s Stream) Write(data []byte) (n int, err error) {
-	return s.WriteString(string(data))
+	return s.WriteContext(context.Background(), data)
 }
 
 // WriteString sends data as a message to the stream. Whitespace is
 // trimmed from the message, but n is the length of data.
 func (s Stream) WriteString(data string) (n int, err error) {
+	return s.WriteContext(context.Background(), []byte(data))
+}
+
+// WriteContext is like [Stream.Write] but ctx also limits the time
+// taken, and ends the request if it is cancelled.
+func (s Stream) WriteContext(ctx context.Context, data []byte) (n int, err error) {
 	if s.name == "" {
 		return 0, errors.New("streams: stream name not set")
 	}
-	if err = s.WriteMessage(s.name, strings.TrimSpace(data)); err != nil {
+	if err = s.Sampler.WithContext(ctx).WriteMessage(s.name, strings.TrimSpace(string(data))); err != nil {
 		return 0, err
 	}
 	return len(data), nil

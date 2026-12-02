@@ -13,7 +13,7 @@ defer s.Close()
 fmt.Fprintln(s, "a message")
 ```
 
-`Open` uses the sampler name as the stream name if none is given. Each `Write` or `WriteString` sends one message with leading and trailing whitespace removed, and `Write` returns the length of the data given. The embedded `xmlrpc.Sampler` has the methods to sign on and off a stream and to send heartbeats.
+`Open` uses the sampler name as the stream name if none is given. Each `Write` or `WriteString` sends one message with leading and trailing whitespace removed, and `Write` returns the length of the data given. `WriteContext` takes a context that ends the request if it is cancelled. The embedded `xmlrpc.Sampler` has the methods to sign on and off a stream and to send heartbeats.
 
 ## REST
 

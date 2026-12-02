@@ -18,6 +18,7 @@ limitations under the License.
 package xmlrpc
 
 import (
+	"context"
 	"crypto/tls"
 	"net/http"
 	"net/url"
@@ -26,9 +27,33 @@ import (
 
 // The Client struct carries the http Client and the url down to
 // successive layers
+//
+// A Client makes its requests with context.Background() unless it was
+// derived with [Client.WithContext].
 type Client struct {
 	http.Client
 	url *url.URL
+	ctx context.Context
+}
+
+// WithContext returns a copy of the Client whose requests, and those of
+// any [Sampler] or [Dataview] later created from it, use ctx, so that
+// cancelling ctx or its deadline ends a request in progress. The
+// original Client is unchanged and the copy shares its connections.
+func (c Client) WithContext(ctx context.Context) Client {
+	if ctx == nil {
+		panic("xmlrpc: nil context")
+	}
+	c.ctx = ctx
+	return c
+}
+
+// context returns the context for requests
+func (c Client) context() context.Context {
+	if c.ctx == nil {
+		return context.Background()
+	}
+	return c.ctx
 }
 
 // idleConnTimeout is how long an unused connection is kept open by the
