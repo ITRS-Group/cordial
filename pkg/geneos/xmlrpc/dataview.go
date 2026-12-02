@@ -18,6 +18,7 @@ limitations under the License.
 package xmlrpc
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -37,6 +38,13 @@ var (
 	err_dataview_exists = errors.New("dataview doesn't exist")
 )
 
+// WithContext returns a copy of the Dataview that makes its requests
+// with ctx. See [Client.WithContext].
+func (d Dataview) WithContext(ctx context.Context) *Dataview {
+	d.Sampler = d.Sampler.WithContext(ctx)
+	return &d
+}
+
 // String returns a formatted view name
 func (d Dataview) String() string {
 	return fmt.Sprintf("%s-%s", d.groupName, d.viewName)
@@ -51,6 +59,21 @@ func (d Dataview) Exists() bool {
 	return res
 }
 
+// check returns an error if the dataview does not exist, as
+// err_dataview_exists, or if the check itself failed, e.g. because the
+// context was cancelled, so that the failure is not reported as the
+// dataview being missing
+func (d Dataview) check() error {
+	ok, err := d.viewExists(d.entityName, d.samplerName, d.String())
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return err_dataview_exists
+	}
+	return nil
+}
+
 // Close - currently a no-op. To remove a dataview use [Remove]
 func (d *Dataview) Close() (err error) {
 	return
@@ -58,7 +81,11 @@ func (d *Dataview) Close() (err error) {
 
 // Remove a dataview
 func (d *Dataview) Remove() (err error) {
-	if !d.Exists() {
+	if err = d.check(); err != nil {
+		if errors.Is(err, err_dataview_exists) {
+			// nothing to remove
+			err = nil
+		}
 		return
 	}
 	err = d.removeView(d.entityName, d.samplerName, d.viewName, d.groupName)
@@ -70,8 +97,7 @@ func (d *Dataview) Remove() (err error) {
 //
 // No validation is done on args
 func (d Dataview) UpdateCell(rowname string, column string, value any) (err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	cellname := rowname + "." + column
@@ -86,9 +112,8 @@ func (d Dataview) UpdateCell(rowname string, column string, value any) (err erro
 // The arguments are a mandatory slice of column names followed by any number
 // of rows in the form of a variadic list of slices of strings
 func (d Dataview) UpdateTable(columns []string, values ...[]string) (err error) {
-	if !d.Exists() {
-		err = fmt.Errorf("UpdateTable(%q): dataview doesn't exist", d)
-		return
+	if err = d.check(); err != nil {
+		return fmt.Errorf("UpdateTable(%q): %w", d, err)
 	}
 	var table [][]string = append([][]string{columns}, values...)
 	return d.updateEntireTable(d.entityName, d.samplerName, d.String(), table)
@@ -105,8 +130,7 @@ func (d Dataview) RowExists(rowname string) bool {
 
 // AddRow TODO: Document its behavior, inputs, and effects.
 func (d Dataview) AddRow(rowname string) (err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	return d.addTableRow(d.entityName, d.samplerName, d.String(), rowname)
@@ -114,8 +138,7 @@ func (d Dataview) AddRow(rowname string) (err error) {
 
 // UpdateRow TODO: Document its behavior, inputs, and effects.
 func (d Dataview) UpdateRow(rowname string, args ...any) (err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	var s []string
@@ -127,8 +150,7 @@ func (d Dataview) UpdateRow(rowname string, args ...any) (err error) {
 
 // RowNames TODO: Document its behavior, inputs, and effects.
 func (d Dataview) RowNames() (rownames []string, err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	return d.getRowNames(d.entityName, d.samplerName, d.String())
@@ -142,8 +164,7 @@ func (d Dataview) RowNamesOlderThan(datetime time.Time) (rownames []string, err 
 
 // CountRows TODO: Document its behavior, inputs, and effects.
 func (d Dataview) CountRows() (int, error) {
-	if !d.Exists() {
-		err := err_dataview_exists
+	if err := d.check(); err != nil {
 		return 0, err
 	}
 	return d.getRowCount(d.entityName, d.samplerName, d.String())
@@ -151,8 +172,7 @@ func (d Dataview) CountRows() (int, error) {
 
 // RemoveRow TODO: Document its behavior, inputs, and effects.
 func (d Dataview) RemoveRow(rowname string) (err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	return d.removeTableRow(d.entityName, d.samplerName, d.String(), rowname)
@@ -169,8 +189,7 @@ func (d Dataview) ColumnExists(column string) bool {
 
 // AddColumn TODO: Document its behavior, inputs, and effects.
 func (d Dataview) AddColumn(column string) (err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	return d.addTableColumn(d.entityName, d.samplerName, d.String(), column)
@@ -180,8 +199,7 @@ func (d Dataview) AddColumn(column string) (err error) {
 
 // ColumnNames TODO: Document its behavior, inputs, and effects.
 func (d Dataview) ColumnNames() (columnnames []string, err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	return d.getColumnNames(d.entityName, d.samplerName, d.String())
@@ -189,8 +207,7 @@ func (d Dataview) ColumnNames() (columnnames []string, err error) {
 
 // CountColumns TODO: Document its behavior, inputs, and effects.
 func (d Dataview) CountColumns() (int, error) {
-	if !d.Exists() {
-		err := err_dataview_exists
+	if err := d.check(); err != nil {
 		return 0, err
 	}
 	return d.getColumnCount(d.entityName, d.samplerName, d.String())
@@ -201,8 +218,7 @@ func (d Dataview) CountColumns() (int, error) {
 
 // Headline TODO: Document its behavior, inputs, and effects.
 func (d Dataview) Headline(headline string, args ...string) (err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	res, err := d.headlineExists(d.entityName, d.samplerName, d.String(), headline)
@@ -233,8 +249,7 @@ func (d Dataview) HeadlineExists(headline string) bool {
 
 // CountHeadlines TODO: Document its behavior, inputs, and effects.
 func (d Dataview) CountHeadlines() (int, error) {
-	if !d.Exists() {
-		err := err_dataview_exists
+	if err := d.check(); err != nil {
 		return 0, err
 	}
 	return d.getHeadlineCount(d.entityName, d.samplerName, d.String())
@@ -242,8 +257,7 @@ func (d Dataview) CountHeadlines() (int, error) {
 
 // HeadlineNames TODO: Document its behavior, inputs, and effects.
 func (d Dataview) HeadlineNames() (headlinenames []string, err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	return d.getHeadlineNames(d.entityName, d.samplerName, d.String())
@@ -251,8 +265,7 @@ func (d Dataview) HeadlineNames() (headlinenames []string, err error) {
 
 // RemoveHeadline TODO: Document its behavior, inputs, and effects.
 func (d Dataview) RemoveHeadline(headline string) (err error) {
-	if !d.Exists() {
-		err = err_dataview_exists
+	if err = d.check(); err != nil {
 		return
 	}
 	res, err := d.headlineExists(d.entityName, d.samplerName, d.String(), headline)

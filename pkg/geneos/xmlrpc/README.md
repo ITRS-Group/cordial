@@ -76,3 +76,14 @@ The files in this package have the following functions:
 
   One change from the underlying API is that error messages are merged
   back into to golang type err as an int + string.
+
+## Contexts
+
+Each request is limited to `DefaultTimeout` (30 seconds) unless changed with the `Timeout` option, where zero means no limit. Requests are made with `context.Background()` unless the `Client`, `Sampler` or `Dataview` was derived with `WithContext(ctx)`, which returns a copy that shares the connections. Cancelling `ctx`, or its deadline, ends a request in progress, and a `Sampler` or `Dataview` created from a client with a context keeps it:
+
+```go
+dv := sampler.WithContext(ctx).Dataview("group", "view")
+err := dv.UpdateTable(columns, rows...)
+```
+
+If the context ends while checking that the dataview exists, then the error returned is the context error, not that the dataview does not exist. The methods that only return a `bool`, such as `Exists` and `RowExists`, cannot report an error and return `false`.

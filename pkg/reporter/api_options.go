@@ -31,6 +31,7 @@ type apiReportOptions struct {
 	dvCreateDelay time.Duration
 	reset         bool
 	maxrows       int
+	timeout       time.Duration
 }
 
 func evalAPIOptions(options ...APIReporterOption) (fro *apiReportOptions) {
@@ -39,11 +40,26 @@ func evalAPIOptions(options ...APIReporterOption) (fro *apiReportOptions) {
 		port:       7036,
 		secure:     false,
 		skipVerify: false,
+		timeout:    DefaultAPITimeout,
 	}
 	for _, opt := range options {
 		opt(fro)
 	}
 	return
+}
+
+// DefaultAPITimeout is the limit on each operation of an API reporter,
+// such as publishing a table, unless changed with [APITimeout]
+const DefaultAPITimeout = 30 * time.Second
+
+// APITimeout sets the limit on the time taken by each operation on the
+// Netprobe, such as the whole of publishing a table, which can be many
+// requests. A value of zero or less means no limit. The default is
+// [DefaultAPITimeout]. Any [DataviewCreateDelay] is added to the limit.
+func APITimeout(timeout time.Duration) APIReporterOption {
+	return func(aro *apiReportOptions) {
+		aro.timeout = timeout
+	}
 }
 
 // APIReporterOption TODO: Describe its purpose and intended use.

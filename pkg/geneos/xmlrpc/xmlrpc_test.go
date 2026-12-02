@@ -162,6 +162,12 @@ func TestClientOptions(t *testing.T) {
 	if c.Client.Transport.(interface{ Clone() *http.Transport }).Clone().TLSClientConfig.InsecureSkipVerify {
 		t.Error("TLS verification must be on by default")
 	}
+	if c.Timeout != DefaultTimeout {
+		t.Errorf("default timeout = %s, want %s", c.Timeout, DefaultTimeout)
+	}
+	if NewClient(u, Timeout(0)).Timeout != 0 {
+		t.Error("Timeout(0) must remove the limit")
+	}
 	c = NewClient(u, InsecureSkipVerify(), Timeout(5))
 	if c.Timeout != 5 || !c.Client.Transport.(*http.Transport).TLSClientConfig.InsecureSkipVerify {
 		t.Errorf("options not applied: %+v", c.Client)

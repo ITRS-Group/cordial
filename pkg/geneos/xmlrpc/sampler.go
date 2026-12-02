@@ -18,6 +18,7 @@ limitations under the License.
 package xmlrpc
 
 import (
+	"context"
 	"fmt"
 	"time"
 )
@@ -29,6 +30,14 @@ type Sampler struct {
 	samplerName string
 }
 
+// WithContext returns a copy of the Sampler, and so of any [Dataview]
+// created from it, that makes its requests with ctx. See
+// [Client.WithContext].
+func (s Sampler) WithContext(ctx context.Context) Sampler {
+	s.Client = s.Client.WithContext(ctx)
+	return s
+}
+
 // Exists TODO: Document its behavior, inputs, and effects.
 func (s *Sampler) Exists() bool {
 	res, err := s.samplerExists(s.entityName, s.samplerName)
@@ -36,6 +45,19 @@ func (s *Sampler) Exists() bool {
 		return false
 	}
 	return res
+}
+
+// check returns an error if the sampler does not exist, or if the check
+// itself failed, e.g. because the context was cancelled
+func (s Sampler) check() error {
+	ok, err := s.samplerExists(s.entityName, s.samplerName)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("sampler %q does not exist", s)
+	}
+	return nil
 }
 
 // String returns the Sampler name as a string
@@ -46,8 +68,7 @@ func (s Sampler) String() string {
 // Parameter - Get a parameter from the Geneos sampler config as a string
 // It would not be difficult to add numeric and other type getters
 func (s Sampler) Parameter(name string) (string, error) {
-	if !s.Exists() {
-		err := fmt.Errorf("sampler %q doesn't exist", s)
+	if err := s.check(); err != nil {
 		return "", err
 	}
 	return s.getParameter(s.entityName, s.samplerName, name)
@@ -89,8 +110,7 @@ The underlying API appears to accept incomplete data so you can just send a row
 of column names followed by each row only contains the first N columns each.
 */
 func (s Sampler) NewDataview(groupName string, viewName string, args ...[]string) (d *Dataview, err error) {
-	if !s.Exists() {
-		err = fmt.Errorf("sampler %q does not exist", s)
+	if err = s.check(); err != nil {
 		return
 	}
 
