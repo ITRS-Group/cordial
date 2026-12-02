@@ -24,7 +24,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 )
 
 // Option configures a Client created by NewClient.
@@ -42,9 +41,7 @@ type restOptions struct {
 
 func evalOptions(options ...Option) (opts *restOptions) {
 	opts = &restOptions{
-		client: &http.Client{
-			Timeout: 30 * time.Second,
-		},
+		client:      &http.Client{},
 		maxResponse: DefaultMaxResponseSize,
 	}
 	opts.baseURL, _ = url.Parse("https://localhost")
@@ -90,7 +87,8 @@ func BaseURL(baseurl *url.URL) Option {
 }
 
 // HTTPClient sets the http.Client to use for requests. The default is
-// an http.Client with a 30 second timeout. A nil client is ignored.
+// an http.Client with no timeout, so use a context with a deadline to
+// limit the time a request takes. A nil client is ignored.
 func HTTPClient(client *http.Client) Option {
 	return func(io *restOptions) {
 		if client != nil {

@@ -70,7 +70,7 @@ func TestLoginStoresTokenAndUploadUsesIt(t *testing.T) {
 		t.Fatal("Upload() without Login should fail")
 	}
 
-	client, err := Login("user", config.Secret("pass"), rest.BaseURLString(server.URL))
+	client, err := Login(context.Background(), "user", config.Secret("pass"), rest.BaseURLString(server.URL))
 	if err != nil {
 		t.Fatalf("Login() error = %v", err)
 	}
