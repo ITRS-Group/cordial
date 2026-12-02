@@ -506,15 +506,20 @@ func (c *Connection) RunCommand(ctx context.Context, command string, target *xpa
 		err = fmt.Errorf("%w: %s", ErrNotUnique, target)
 		return
 	}
-	arguments, err := c.resolveArguments(ctx, command, targets[0], args)
+	ra, err := c.resolveArguments(ctx, command, targets[0], args)
 	if err != nil {
 		return
 	}
-	return c.Do(ctx, endpoint, &Command{
-		Name:   command,
-		Target: target,
-		Args:   arguments,
-	})
+	for {
+		response, err = c.Do(ctx, endpoint, &Command{
+			Name:   command,
+			Target: target,
+			Args:   ra.args,
+		})
+		if err == nil || !ra.retry(err) {
+			return
+		}
+	}
 }
 
 // RunCommandAll runs command against all matching data items,
@@ -534,7 +539,7 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 		return
 	}
 	// the arguments of a command are the same for all targets
-	arguments, err := c.resolveArguments(ctx, command, targets[0], args)
+	ra, err := c.resolveArguments(ctx, command, targets[0], args)
 	if err != nil {
 		return
 	}
@@ -542,11 +547,18 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 
 	var errs []error
 	for _, t := range targets {
-		cr, doErr := c.Do(ctx, endpoint, &Command{
-			Name:   command,
-			Target: t,
-			Args:   arguments,
-		})
+		var cr CommandResponse
+		var doErr error
+		for {
+			cr, doErr = c.Do(ctx, endpoint, &Command{
+				Name:   command,
+				Target: t,
+				Args:   ra.args,
+			})
+			if doErr == nil || !ra.retry(doErr) {
+				break
+			}
+		}
 		responses = append(responses, cr)
 		if doErr != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", t, doErr))
@@ -560,21 +572,71 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 	return
 }
 
+// resolvedArgs is the arguments for a command, and the position of the
+// Netprobe password in them if there is one
+type resolvedArgs struct {
+	args     *CommandArgs
+	password string
+
+	// index is the position of the password argument. If guessed is
+	// true then it is the position after the last argument listed in
+	// the command definition, which is wrong if the command also has
+	// static arguments, as those are not listed. The Gateway rejects
+	// the command, before running it, if the password is given in the
+	// position of a static argument, so the next position is tried.
+	index   int
+	guessed bool
+	tries   int
+}
+
+// the Gateway's error for an attempt to set a static argument
+var staticArgRE = regexp.MustCompile(`Cannot override argument (\d+) as it is a STATIC argument`)
+
+// the most positions tried for a guessed Netprobe password argument
+const maxPasswordTries = 10
+
+// retry moves the guessed Netprobe password to the next argument position
+// if err is the Gateway rejecting the current one as a static argument.
+// It returns true if the command should be run again.
+func (r *resolvedArgs) retry(err error) bool {
+	if r == nil || !r.guessed || r.tries >= maxPasswordTries {
+		return false
+	}
+	var restErr *Error
+	if !errors.As(err, &restErr) {
+		return false
+	}
+	m := staticArgRE.FindStringSubmatch(restErr.Message)
+	if m == nil || m[1] != strconv.Itoa(r.index) {
+		return false
+	}
+	next := strconv.Itoa(r.index + 1)
+	if _, set := (*r.args)[next]; set {
+		return false
+	}
+	delete(*r.args, strconv.Itoa(r.index))
+	r.index++
+	(*r.args)[next] = r.password
+	r.tries++
+	return true
+}
+
 // resolveArguments evaluates the argument options for a command. If a
 // Netprobe password was given then it is added as the argument after the
 // ones defined by the command, which is found from the definition of
 // the command on target.
-func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, args []Args) (*CommandArgs, error) {
+func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, args []Args) (*resolvedArgs, error) {
 	arguments := &CommandArgs{}
 	evalArgOptions(arguments, args...)
+	ra := &resolvedArgs{args: arguments}
 
 	password, ok := (*arguments)[netprobePasswordKey]
 	if !ok {
-		return arguments, nil
+		return ra, nil
 	}
 	delete(*arguments, netprobePasswordKey)
 
-	index, err := c.passwordIndex(ctx, command, target)
+	index, guessed, err := c.passwordIndex(ctx, command, target)
 	if err != nil {
 		return nil, err
 	}
@@ -583,17 +645,18 @@ func (c *Connection) resolveArguments(ctx context.Context, command string, targe
 		return nil, fmt.Errorf("argument %d of %s is already set, cannot use it for the Netprobe password", index, command)
 	}
 	(*arguments)[key] = password
-	return arguments, nil
+	ra.password, ra.index, ra.guessed = password, index, guessed
+	return ra, nil
 }
 
 // passwordIndex returns the position of the Netprobe password argument
 // for the command on target: that of the argument of type "password"
-// if the Gateway lists one, otherwise the position after the last
-// argument listed.
-func (c *Connection) passwordIndex(ctx context.Context, command string, target *xpath.XPath) (int, error) {
+// if the Gateway lists one, otherwise, with guessed set to true, the
+// position after the last argument listed.
+func (c *Connection) passwordIndex(ctx context.Context, command string, target *xpath.XPath) (index int, guessed bool, err error) {
 	defs, err := c.AvailableCommands(ctx, target, "^"+regexp.QuoteMeta(command)+"$")
 	if err != nil {
-		return 0, fmt.Errorf("cannot get the definition of %s: %w", command, err)
+		return 0, false, fmt.Errorf("cannot get the definition of %s: %w", command, err)
 	}
 	for _, def := range defs {
 		if def.Name != command {
@@ -602,13 +665,13 @@ func (c *Connection) passwordIndex(ctx context.Context, command string, target *
 		last := 0
 		for _, a := range def.Arguments {
 			if a.Type == "password" {
-				return a.Index, nil
+				return a.Index, false, nil
 			}
 			last = max(last, a.Index)
 		}
-		return last + 1, nil
+		return last + 1, true, nil
 	}
-	return 0, fmt.Errorf("%w: %s is not available on %s", ErrNoMatch, command, target)
+	return 0, false, fmt.Errorf("%w: %s is not available on %s", ErrNoMatch, command, target)
 }
 
 var limitRE = regexp.MustCompile(`matches at least (\d+) items`)

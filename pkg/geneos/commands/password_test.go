@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -208,4 +209,127 @@ func TestWithPasswordCommandsAsIs(t *testing.T) {
 	if got := runs(); len(got) != 1 || len(got[0]) != 2 || got[0]["1"] != "x" || got[0]["2"] != "secret" {
 		t.Errorf("args = %v", got)
 	}
+}
+
+// staticGateway serves a custom command that has static arguments at
+// positions 1 to nstatic, which are not listed in its definition, and
+// that rejects any attempt to set them
+func staticGateway(t *testing.T, nstatic int, listPassword bool) (*Connection, func() []map[string]string) {
+	t.Helper()
+	var mu sync.Mutex
+	var runs []map[string]string
+	def := `{"name":"custom","type":"User","arguments":[]}`
+	if listPassword {
+		def = `{"name":"custom","type":"User","arguments":[{"index":2,"type":"password"}]}`
+	}
+	c := endpointServer(t, map[string]http.HandlerFunc{
+		"/rest/commands/available": func(w http.ResponseWriter, r *http.Request) {
+			io.WriteString(w, `{"commands":[`+def+`]}`)
+		},
+		"/rest/xpaths/commandTargets": func(w http.ResponseWriter, r *http.Request) {
+			io.WriteString(w, `{"xpaths":["`+strings.ReplaceAll(passwordTarget.String(), `"`, `\"`)+`"]}`)
+		},
+		"/rest/runCommand": func(w http.ResponseWriter, r *http.Request) {
+			var req struct {
+				Args map[string]string `json:"args"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			mu.Lock()
+			runs = append(runs, req.Args)
+			mu.Unlock()
+			for i := 1; i <= nstatic; i++ {
+				if _, set := req.Args[strconv.Itoa(i)]; set {
+					msg := "Cannot override argument " + strconv.Itoa(i) + " as it is a STATIC argument"
+					w.WriteHeader(http.StatusBadRequest)
+					if r.Header.Get("Accept") == "text/event-stream" {
+						io.WriteString(w, "data: {\"stderr\":\""+msg+"\"}\n\ndata: {\"status\":\"error\"}\n\n")
+						w.(http.Flusher).Flush()
+						holdOpen(r)
+						return
+					}
+					io.WriteString(w, `{"mimetype":[{"stderr":"text/plain"}],"streamdata":[{"stderr":"`+msg+`"}],"status":"error"}`)
+					return
+				}
+			}
+			if r.Header.Get("Accept") == "text/event-stream" {
+				io.WriteString(w, "data: {\"stdout\":\"ok\"}\n\ndata: {\"status\":\"finished\"}\n\n")
+				return
+			}
+			io.WriteString(w, `{"status":"finished","streamdata":[{"stdout":"ok\n"}]}`)
+		},
+	})
+	return c, func() []map[string]string { mu.Lock(); defer mu.Unlock(); return runs }
+}
+
+// for a command that is not known in advance and has static arguments,
+// the password is moved past them as the Gateway rejects each
+func TestNetprobePasswordSkipsStaticArguments(t *testing.T) {
+	pw := NetprobePassword([]byte("secret"))
+	last := func(runs []map[string]string) map[string]string { return runs[len(runs)-1] }
+
+	t.Run("RunCommand", func(t *testing.T) {
+		c, runs := staticGateway(t, 2, false)
+		cr, err := c.RunCommand(t.Context(), "custom", passwordTarget, pw)
+		if err != nil || cr.Stdout != "ok\n" {
+			t.Fatalf("cr = %+v, err = %v", cr, err)
+		}
+		got := runs()
+		if len(got) != 3 || len(last(got)) != 1 || last(got)["3"] != "secret" {
+			t.Errorf("runs = %v, want the password tried at 1, 2 and then 3", got)
+		}
+	})
+
+	t.Run("RunCommandAll", func(t *testing.T) {
+		c, runs := staticGateway(t, 1, false)
+		if _, err := c.RunCommandAll(t.Context(), "custom", passwordTarget, pw); err != nil {
+			t.Fatal(err)
+		}
+		if got := runs(); len(got) != 2 || last(got)["2"] != "secret" {
+			t.Errorf("runs = %v", got)
+		}
+	})
+
+	t.Run("Stream", func(t *testing.T) {
+		c, runs := staticGateway(t, 2, false)
+		var out string
+		for ev, err := range c.Stream(t.Context(), "custom", passwordTarget, pw) {
+			if err != nil {
+				t.Fatal(err)
+			}
+			out += ev.Text
+		}
+		if got := runs(); out != "ok" || len(got) != 3 || last(got)["3"] != "secret" {
+			t.Errorf("out = %q, runs = %v", out, got)
+		}
+	})
+
+	t.Run("listed password is not moved", func(t *testing.T) {
+		// the Gateway says where it is, so a rejection is a real error
+		c, runs := staticGateway(t, 2, true)
+		_, err := c.RunCommand(t.Context(), "custom", passwordTarget, pw)
+		var restErr *Error
+		if !errors.As(err, &restErr) || len(runs()) != 1 {
+			t.Errorf("err = %v, runs = %v", err, runs())
+		}
+	})
+
+	t.Run("gives up", func(t *testing.T) {
+		c, runs := staticGateway(t, 100, false)
+		if _, err := c.RunCommand(t.Context(), "custom", passwordTarget, pw); err == nil {
+			t.Error("expected an error")
+		}
+		if n := len(runs()); n != maxPasswordTries+1 {
+			t.Errorf("%d attempts, want %d", n, maxPasswordTries+1)
+		}
+	})
+
+	t.Run("does not use an argument the caller set", func(t *testing.T) {
+		c, runs := staticGateway(t, 1, false)
+		if _, err := c.RunCommand(t.Context(), "custom", passwordTarget, Arg(2, "mine"), pw); err == nil {
+			t.Error("expected an error")
+		}
+		if got := runs(); len(got) != 1 || got[0]["2"] != "mine" {
+			t.Errorf("runs = %v", got)
+		}
+	})
 }

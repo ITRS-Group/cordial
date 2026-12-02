@@ -148,9 +148,16 @@ const netprobePasswordKey = "netprobe-password"
 // version, such as /PLUGIN:PROCESSES:startWithPassword, then that
 // position is used and nothing is added, otherwise the position after
 // the last argument listed. Those commands can also be given the
-// password using [Arg] like any other argument. As static arguments are
-// not listed, use [Arg] with the position of the argument if the
-// second case is wrong for a command.
+// password using [Arg] like any other argument.
+//
+// Static arguments are not listed in the definition, so in the second
+// case the position can be inside them. The Gateway rejects that
+// without running the command, and the next position is then tried
+// until the Gateway accepts it. Use [Arg] instead if the position is
+// known.
+//
+// A command that runs on the Gateway ignores the extra argument, so the
+// password can be given for any command without knowing where it runs.
 //
 // It can be used with [Connection.RunCommand], [Connection.RunCommandAll]
 // and [Connection.Stream]. The Gateway reports a missing or incorrect

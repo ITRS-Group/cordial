@@ -77,7 +77,7 @@ type Event struct {
 //	}
 func (c *Connection) Stream(ctx context.Context, command string, target *xpath.XPath, args ...Args) iter.Seq2[Event, error] {
 	return func(yield func(Event, error) bool) {
-		arguments, err := c.resolveArguments(ctx, command, target, args)
+		ra, err := c.resolveArguments(ctx, command, target, args)
 		if err != nil {
 			yield(Event{}, err)
 			return
@@ -87,27 +87,34 @@ func (c *Connection) Stream(ctx context.Context, command string, target *xpath.X
 			yield(Event{}, err)
 			return
 		}
-		req, err := c.newRequest(ctx, http.MethodPost, u, &Command{Name: command, Target: target, Args: arguments}, "text/event-stream")
-		if err != nil {
-			yield(Event{}, err)
-			return
-		}
 
 		// the client timeout includes reading the body, so use a copy
 		// of the client, sharing its transport, without one
 		client := *c.httpClient()
 		client.Timeout = 0
-		resp, err := client.Do(req)
-		if err != nil {
-			yield(Event{}, err)
-			return
+
+		var resp *http.Response
+		for {
+			req, err := c.newRequest(ctx, http.MethodPost, u, &Command{Name: command, Target: target, Args: ra.args}, "text/event-stream")
+			if err != nil {
+				yield(Event{}, err)
+				return
+			}
+			if resp, err = client.Do(req); err != nil {
+				yield(Event{}, err)
+				return
+			}
+			if resp.StatusCode <= 299 {
+				break
+			}
+			err = c.streamError(resp)
+			resp.Body.Close()
+			if !ra.retry(err) {
+				yield(Event{}, err)
+				return
+			}
 		}
 		defer resp.Body.Close()
-
-		if resp.StatusCode > 299 {
-			yield(Event{}, c.streamError(resp))
-			return
-		}
 
 		var mimetypes MimeTypes
 		var out CommandResponse
