@@ -50,9 +50,9 @@ it is supplied disabled.-->
 								<data>CREATE TABLE holiday_calendars_africa (calendar TEXT PRIMARY KEY, kind TEXT, confidence TEXT, gathered TEXT,
     refresh TEXT, last_date TEXT, note TEXT, recurring TEXT, dated TEXT);
 INSERT INTO holiday_calendars_africa (calendar, kind, confidence, gathered, refresh, last_date, note, recurring, dated) VALUES
-    (&apos;Holidays - CI BRVM - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2026-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-08-07,2026-12-25&apos;),
-    (&apos;Holidays - NG NGX - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2026-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-03-20,2026-03-23,2026-04-03,2026-04-06,2026-05-01,2026-05-27,2026-05-28,2026-06-12,2026-10-01,2026-12-25,2026-12-28&apos;),
-    (&apos;Holidays - ZA - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;partial&apos;, &apos;2027-03-29&apos;, &apos;JSE client portal returned 403, so JSE notices could not be checked for one-off declarations.&apos;, &apos;01-01,03-21,04-27,05-01,06-16,08-09,09-24,12-16,12-25,12-26&apos;, &apos;2026-04-03,2026-04-06,2026-08-10,2026-11-04,2027-03-22,2027-03-26,2027-03-29&apos;);</data>
+    (&apos;Holidays - CI BRVM - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2026-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-08-07,2026-12-25&apos;),
+    (&apos;Holidays - NG NGX - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2026-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-03-20,2026-03-23,2026-04-03,2026-04-06,2026-05-01,2026-05-27,2026-05-28,2026-06-12,2026-10-01,2026-12-25,2026-12-28&apos;),
+    (&apos;Holidays - ZA - Public&apos;, &apos;Public&apos;, &apos;Low&apos;, &apos;2026-12-02&apos;, &apos;partial&apos;, &apos;2027-03-29&apos;, &apos;JSE client portal returned 403 on 2026-12-02; JSE notices could not be checked for one-off declarations. Disabled and Low until they can.&apos;, &apos;01-01,03-21,04-27,05-01,06-16,08-09,09-24,12-16,12-25,12-26&apos;, &apos;2026-04-03,2026-04-06,2026-08-10,2026-11-04,2027-03-22,2027-03-26,2027-03-29&apos;);</data>
 							</sql>
 						</setupSql>
 						<views>
@@ -359,7 +359,7 @@ source could not be rescanned.-->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-af.md. -->
 				<activeTime name="Holidays - CI BRVM - Exchange">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official text-based PDF trading calendar;
 footnotes and scope require interpretation.
@@ -393,7 +393,7 @@ Timezone: Africa/Abidjan. Full-day trading closures only. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-af.md. -->
 				<activeTime name="Holidays - NG NGX - Exchange">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official human-readable exchange table;
 announcement-dependent dates require review.
@@ -431,11 +431,20 @@ Timezone: Africa/Lagos. Full-day trading closures only. -->
                 <!-- South Africa calendars, sorted with public holidays before collective leave and exchanges.
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-af.md. -->
-				<activeTime name="Holidays - ZA - Public">
-                    <!-- Gathered: 2026-12-01
+				<activeTime name="Holidays - ZA - Public" disabled="true">
+                    <!-- Gathered: 2026-12-02
 
-Confidence: Medium - official human-readable government page and statute;
-observed-day rules and one-off declarations require review.
+Confidence: Low - the dates come from an official human-readable government
+page and statute (Medium), but the JSE client portal returned 403 on
+2026-12-02, so the JSE notices could not be checked for one-off declarations
+and the calendar cannot be shown to be current. The JSE notices were last read
+on 2026-12-01. Observed-day rules and one-off declarations require review.
+
+Disabled by default because this calendar contains Low-confidence source data.
+To use it, copy this active time to your own writable Gateway setup or site
+include. Verify that it is suitable for your use, edit dates manually if needed,
+and enable only the reviewed local copy; keep this distributed calendar disabled.
+Use a distinct name for the local copy.
 
 Sources:
 - https://www.gov.za/about-sa/public-holidays (South African Government public holidays, 2026 and 2027)

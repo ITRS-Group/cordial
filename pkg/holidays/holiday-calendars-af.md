@@ -4,7 +4,7 @@
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Africa sources were gathered **2026-12-01**. The other regional snapshots were gathered on 2026-11-20, and the package snapshot version remains `v2026.11.20` because not every source was rescanned. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Africa sources were gathered **2026-12-02**. The package snapshot is `v2026.12.02`. South African public holidays are Low and disabled this time because the JSE notices could not be read. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
 Gateway include: `holidays.layer0.af.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - Africa - Country** groups hold the named calendars.
 
@@ -28,7 +28,7 @@ Centre: Abidjan, Côte d'Ivoire. The BRVM serves the West African Economic and M
 
 Recorded source format: Official text-based PDF trading calendar. Source confidence: Medium; moon-dependent dates are marked as subject to change.
 
-Timezone: `Africa/Abidjan`. Source: [BRVM 2026 trading calendar](https://www.brvm.org/sites/default/files/20251219_-_calendar_2026_fran_-_ang.pdf), fetched **2026-12-01**. The PDF file metadata is dated 2025-12-19. The BRVM [jours fériés page](https://www.brvm.org/fr/jours-feries) was also checked.
+Timezone: `Africa/Abidjan`. Source: [BRVM 2026 trading calendar](https://www.brvm.org/sites/default/files/20251219_-_calendar_2026_fran_-_ang.pdf), fetched **2026-12-02**. The PDF file metadata is dated 2025-12-19. The BRVM [jours fériés page](https://www.brvm.org/fr/jours-feries) was also checked.
 
 Only 2026 is published; no later year is available yet. The notice lists "anticipated" public holidays. Four Islamic dates marked `(*)` as subject to change are not encoded, because they were not confirmed from an announcement: 17-03-2026, 20-03-2026 (Ramadan), 27-05-2026 (Tabaski) and 26-08-2026 (Maouloud). The BRVM web page also lists 26-12-2026, which the PDF does not, so it is not encoded. The web page and the PDF disagree here; the PDF is the dated trading calendar.
 
@@ -52,7 +52,7 @@ Centre: Lagos, Nigeria.
 
 Recorded source format: Official human-readable exchange table. Source confidence: Medium; announcement-dependent dates.
 
-Timezone: `Africa/Lagos`. Source: [NGX trading holidays](https://ngxgroup.com/exchange/trade/becoming-an-investor/trading-holidays/), fetched **2026-12-01**.
+Timezone: `Africa/Lagos`. Source: [NGX trading holidays](https://ngxgroup.com/exchange/trade/becoming-an-investor/trading-holidays/), fetched **2026-12-02**.
 
 The page lists 2026 only and says there is no trading on those days. It also says all holidays depend on public announcements from the Federal Government of Nigeria, with changes effective on confirmation. NGX lists Boxing Day as Monday 28 December, which the Federal Government may still change. 2027 is not published; the Ministry of Interior typically announces it late in December, and replacement days for weekend holidays only a few days ahead. This is an exchange calendar, not a Nigerian public or bank holiday calendar.
 
@@ -79,9 +79,15 @@ The page lists 2026 only and says there is no trading on those days. It also say
 
 Centre: Johannesburg, South Africa.
 
-Recorded source format: Official human-readable government page and statute. Source confidence: Medium; observed-day rules and one-off declarations need review.
+Recorded source format: Official human-readable government page and statute. Source confidence: Low; the government page, the Act and the SARB notice were rescanned on 2026-12-02, but the JSE client portal returned 403, so one-off JSE declarations could not be checked (they were last read on 2026-12-01). Observed-day rules and one-off declarations need review.
 
-Timezone: `Africa/Johannesburg`. Sources, fetched **2026-12-01**:
+**Disabled by default:** To use this calendar, copy the active time into your
+own writable Gateway setup or site include under a distinct name. Check that it
+is suitable for your use, edit the dates manually if required, and enable only
+the reviewed local copy, not the distributed calendar. It can return to Medium
+once a refresh can read the JSE notices.
+
+Timezone: `Africa/Johannesburg`. Sources, fetched **2026-12-02**:
 
 - [South African Government public holidays](https://www.gov.za/about-sa/public-holidays), which lists 2026 and 2027.
 

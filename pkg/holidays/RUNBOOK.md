@@ -135,7 +135,7 @@ unchanged. Validate the returned year, jurisdiction, fields and nonempty data.
 | UK, England and Wales | [GOV.UK JSON](https://www.gov.uk/bank-holidays.json) | Select `england-and-wales`, not the union of regional calendars; retain substitute-day notes. |
 | Japan, public holidays | [Cabinet Office CSV](https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv) | Check character encoding before decoding; use a CSV parser; preserve statutory and substitute-day labels. |
 | Taiwan, government work calendar | [DGPA data catalogue](https://data.gov.tw/en/datasets/14718) | Follow the current year's actual CSV resource; distinguish named holidays, ordinary weekends and adjusted working days. |
-| Taiwan, TWSE | [Holiday JSON example](https://www.twse.com.tw/rwd/en/holidaySchedule/holidaySchedule?queryYear=2027&response=json) | Change `queryYear` deliberately and verify the response year. No trading can be a closure even when clearing/settlement remains open. |
+| Taiwan, TWSE | [Holiday JSON example](https://www.twse.com.tw/rwd/en/holidaySchedule/holidaySchedule?date=20270101&response=json) | Select the year with `date=YYYY0101`; the `queryYear` parameter is ignored and returns the 2027 schedule whatever year is requested (checked 2026-12-02). Verify the response `title`. No trading can be a closure even when clearing/settlement remains open. |
 | India, NSE cash market | [Trading-holiday JSON](https://www.nseindia.com/api/holiday-master?type=trading) | Use only `CM`; inspect asterisks and corroborate special-session notes on the official holiday page. |
 
 ### NSE: try the endpoint directly
@@ -412,18 +412,39 @@ overall and regional snapshot descriptions without implying that all sources
 were refreshed together when they were not.
 
 The source tree's `pkg/holidays/VERSION` is `vYYYY.MM.DD`, with zero-padded
-month/day. Advance it only after a full refresh in which every source behind
-every distributed calendar was successfully rescanned; its date is then the
-latest actual fetch date of that refresh. A new version must never imply that
-stale data was refreshed.
+month/day. Its date is the latest actual fetch date of the refresh, in UTC, not
+the local date. A calendar is *fully rescanned* when every source that supplies
+its dates was successfully fetched and checked in this refresh. A source that
+only supplies a cross-check or a pointer (for example a blocked exchange page
+that the calendar does not use for dates) does not count against it, but the
+calendar's comment and regional page must say so.
 
-Do not advance it for a partial refresh, an added or updated single
-calendar, a documentation-only edit, a build, or failed requests. Keep the
-existing version and record each affected calendar's own `Gathered` date and
-source-fetch date in its XML comment and regional page, as the Africa
-calendars (gathered 2026-12-01 under snapshot `v2026.11.20`) do. If any source
-could not be rescanned, retain the existing version. When in doubt, take the
-more conservative course and leave the version unchanged.
+Advance the version when at least 90% of the distributed calendars (counted
+from the XML, including disabled ones) were fully rescanned. Each calendar that
+was not fully rescanned is then treated as a failed update:
+
+- Rate it Low, add `disabled="true"` to its named `<activeTime>`, and write the
+  Low-confidence caveat in its XML comment and regional page, exactly as for any
+  other Low calendar. This applies even if the dates it holds were Medium or
+  High when they were last verified, because they can no longer be said to be
+  current. Keep its dates and its older `Gathered` date, and say which sources
+  were not rescanned and when each was last read.
+
+- Record it in `refresh-status.csv` as `partial` (a source could not be read)
+  or `stale` (the calendar was not rescanned), then run `go generate`.
+
+- Re-enable it and restore its confidence only after a later refresh rescans
+  every source behind it.
+
+The version must never imply that stale data is current; the disabled, Low
+calendars are what carries that statement. If fewer than 90% were fully
+rescanned, or the failures are new and widespread (for example a whole region
+unreachable, not the usual blocked sources), do not advance the version. Do not
+advance it for an added or updated single calendar, a documentation-only edit,
+or a build. Report the proportion and list every calendar downgraded.
+
+When a later refresh finds a calendar that was already Low and disabled still
+cannot be rescanned, it stays so and counts as a failed update again.
 Do not change the standard includes or Cordial versions.
 
 A calendar with no recurring dates whose dates are all before its `Gathered`

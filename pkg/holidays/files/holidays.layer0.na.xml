@@ -50,15 +50,15 @@ it is supplied disabled.-->
 								<data>CREATE TABLE holiday_calendars_north_america (calendar TEXT PRIMARY KEY, kind TEXT, confidence TEXT, gathered TEXT,
     refresh TEXT, last_date TEXT, note TEXT, recurring TEXT, dated TEXT);
 INSERT INTO holiday_calendars_north_america (calendar, kind, confidence, gathered, refresh, last_date, note, recurring, dated) VALUES
-    (&apos;Holidays - CA Ontario - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-10-11&apos;, &apos;&apos;, &apos;01-01,07-01,12-25,12-26&apos;, &apos;2026-02-16,2026-04-03,2026-05-18,2026-09-07,2026-10-12,2027-02-15,2027-03-26,2027-05-24,2027-09-06,2027-10-11&apos;),
-    (&apos;Holidays - CA TSX - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-16,2026-04-03,2026-05-18,2026-07-01,2026-08-03,2026-09-07,2026-10-12,2026-12-25,2026-12-28,2027-01-01,2027-02-15,2027-03-26,2027-05-24,2027-07-01,2027-08-02,2027-09-06,2027-10-11,2027-12-27,2027-12-28&apos;),
-    (&apos;Holidays - MX - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2026-11-16&apos;, &apos;&apos;, &apos;01-01,05-01,09-16,12-25&apos;, &apos;2026-02-02,2026-03-16,2026-11-16&apos;),
-    (&apos;Holidays - MX BMV - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2026-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-02,2026-03-16,2026-04-02,2026-04-03,2026-05-01,2026-09-16,2026-11-02,2026-11-16,2026-12-12,2026-12-25&apos;),
-    (&apos;Holidays - US Central - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
-    (&apos;Holidays - US Eastern - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
-    (&apos;Holidays - US Pacific - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
-    (&apos;Holidays - US Cboe Options - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2027-12-24&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-04-03,2026-12-25,2027-01-01,2027-03-26,2027-12-24&apos;),
-    (&apos;Holidays - US NYSE - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2028-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-04-03,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-03-26,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-11-25,2027-12-24,2028-01-17,2028-02-21,2028-04-14,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-11-23,2028-12-25&apos;);</data>
+    (&apos;Holidays - CA Ontario - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-10-11&apos;, &apos;&apos;, &apos;01-01,07-01,12-25,12-26&apos;, &apos;2026-02-16,2026-04-03,2026-05-18,2026-09-07,2026-10-12,2027-02-15,2027-03-26,2027-05-24,2027-09-06,2027-10-11&apos;),
+    (&apos;Holidays - CA TSX - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-28&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-16,2026-04-03,2026-05-18,2026-07-01,2026-08-03,2026-09-07,2026-10-12,2026-12-25,2026-12-28,2027-01-01,2027-02-15,2027-03-26,2027-05-24,2027-07-01,2027-08-02,2027-09-06,2027-10-11,2027-12-27,2027-12-28&apos;),
+    (&apos;Holidays - MX - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2026-11-16&apos;, &apos;&apos;, &apos;01-01,05-01,09-16,12-25&apos;, &apos;2026-02-02,2026-03-16,2026-11-16&apos;),
+    (&apos;Holidays - MX BMV - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-02,2026-03-16,2026-04-02,2026-04-03,2026-05-01,2026-09-16,2026-11-02,2026-11-16,2026-12-12,2026-12-25,2027-01-01,2027-02-01,2027-03-15,2027-03-25,2027-03-26,2027-05-01,2027-09-16,2027-11-02,2027-11-15,2027-12-12,2027-12-25&apos;),
+    (&apos;Holidays - US Central - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
+    (&apos;Holidays - US Eastern - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
+    (&apos;Holidays - US Pacific - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2030-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-10-11,2027-11-11,2027-11-25,2027-12-24,2027-12-31,2028-01-17,2028-02-21,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-10-09,2028-11-10,2028-11-23,2028-12-25,2029-01-01,2029-01-15,2029-02-19,2029-05-28,2029-06-19,2029-07-04,2029-09-03,2029-10-08,2029-11-12,2029-11-22,2029-12-25,2030-01-01,2030-01-21,2030-02-18,2030-05-27,2030-06-19,2030-07-04,2030-09-02,2030-10-14,2030-11-11,2030-11-28,2030-12-25&apos;),
+    (&apos;Holidays - US Cboe Options - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-24&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-04-03,2026-12-25,2027-01-01,2027-03-26,2027-12-24&apos;),
+    (&apos;Holidays - US NYSE - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2028-12-25&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-19,2026-02-16,2026-04-03,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-11-26,2026-12-25,2027-01-01,2027-01-18,2027-02-15,2027-03-26,2027-05-31,2027-06-18,2027-07-05,2027-09-06,2027-11-25,2027-12-24,2028-01-17,2028-02-21,2028-04-14,2028-05-29,2028-06-19,2028-07-04,2028-09-04,2028-11-23,2028-12-25&apos;);</data>
 							</sql>
 						</setupSql>
 						<views>
@@ -365,7 +365,7 @@ source could not be rescanned.-->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-na.md. -->
 				<activeTime name="Holidays - CA Ontario - Public">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official HTML statutory guidance; applying date rules
 and distinguishing substitute days requires interpretation.
@@ -393,7 +393,7 @@ days are not included. -->
 					<timezone><America>Toronto</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - CA TSX - Exchange">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official HTML exchange calendar; trading holidays
 must be distinguished from settlement-only dates.
@@ -431,7 +431,7 @@ Timezone: America/Toronto. US settlement-only holidays are not encoded. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-na.md. -->
 				<activeTime name="Holidays - MX - Public">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official HTML statutory guidance, intended for human
 readers rather than a structured calendar feed.
@@ -452,10 +452,12 @@ presidential transition days are not inferred. -->
 					<timezone><America>Mexico_City</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - MX BMV - Exchange">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official HTML exchange holiday calendar;
-human-readable dates must be interpreted.
+human-readable dates must be interpreted. The BMV page showed only its 2027
+table on 2026-12-02, so 2027 was added and the 2026 dates are kept from the
+earlier capture. 2027 lists 1 May, 12 December and 25 December on weekends.
 
 Sources:
 - https://www.bmv.com.mx/es/Grupo_BMV/Calendario_de_dias_festivos (BMV market holidays)
@@ -473,6 +475,17 @@ Timezone: America/Mexico_City. -->
 					<scheduledPeriod><date>16/11/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>12/12/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/01/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/02/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>15/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>26/03/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>01/05/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>16/09/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>02/11/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>15/11/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>12/12/2027</date><override>true</override></scheduledPeriod>
+					<scheduledPeriod><date>25/12/2027</date><override>true</override></scheduledPeriod>
 					<timezone><America>Mexico_City</America></timezone>
 				</activeTime>
 			</activeTimeGroup>
@@ -481,7 +494,7 @@ Timezone: America/Mexico_City. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-na.md. -->
 				<activeTime name="Holidays - US Central - Public">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official HTML federal holiday tables and observance
 rules; human-readable dates must be interpreted.
@@ -550,7 +563,7 @@ applied at Central time. -->
 					<timezone><America>Chicago</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - US Eastern - Public">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official HTML federal holiday tables and observance
 rules; human-readable dates must be interpreted.
@@ -623,7 +636,7 @@ Timezone: America/New_York. -->
 					<timezone><America>New_York</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - US Pacific - Public">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official HTML federal holiday tables and observance
 rules; human-readable dates must be interpreted.
@@ -697,7 +710,7 @@ December 31, 2027 is the federal observance of New Year's Day 2028. -->
 					<timezone><America>Los_Angeles</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - US Cboe Options - Exchange">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official human-readable trading-hours schedules;
 product scope and shortened sessions require interpretation.
@@ -711,7 +724,7 @@ Timezone: America/New_York (the venue publishes in Eastern Time). Only dates
 with neither regular nor global trading hours. For a schedule that monitors
 regular hours only, the other holidays on the Cboe page also matter. Do not
 use this calendar for CME or CBOT futures: consult the CME Group
-product-specific schedules (not re-fetched on 2026-12-01: cmegroup.com
+product-specific schedules (not re-fetched on 2026-12-02: cmegroup.com
 returned 403 to automated requests; it is a pointer, not a date source). -->
 					<scheduledPeriod><date>03/04/2026</date><override>true</override></scheduledPeriod>
 					<scheduledPeriod><date>25/12/2026</date><override>true</override></scheduledPeriod>
@@ -721,7 +734,7 @@ returned 403 to automated requests; it is a pointer, not a date source). -->
 					<timezone><America>New_York</America></timezone>
 				</activeTime>
 				<activeTime name="Holidays - US NYSE - Exchange">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official HTML exchange calendar; full-day holidays
 must be distinguished from early closes.

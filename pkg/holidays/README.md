@@ -6,17 +6,21 @@
 >
 > Review the [holiday calendar refresh runbook](RUNBOOK.md) for how dates are obtained, interpreted, converted and rated, including the process's limitations. The runbook describes the collection workflow but does not provide human validation.
 
-Snapshot **v2026.11.20**. A full refresh on **2026-12-01** rescanned every
-calendar except Malaysia, whose live official source was unreachable, and
-which stays gathered on 2026-11-20. Some sources behind rescanned calendars
-could not be read (the IDX calendar, the JSE notices and, for Korea and the
-Philippines, the official primary sources); each regional page records them. The snapshot version is advanced
-only when every source has been rescanned, so it is unchanged. Public holiday and exchange calendars
+Snapshot **v2026.12.02**. A full refresh on **2026-12-02** (UTC) fully
+rescanned 51 of the 55 calendars (93%). Four could not be fully rescanned and
+are Low confidence and disabled: Malaysia (live official source unreachable; it
+stays gathered on 2026-11-20), the Philippines and South Korea (official primary
+sources unreadable) and South Africa (the JSE notices returned 403, so one-off
+declarations could not be checked). The snapshot version is advanced when at
+least 90% of calendars are fully rescanned, with the rest downgraded this way;
+see the [runbook](RUNBOOK.md). Each regional page records what could not be
+read. The only date change from the 2026-12-01 refresh is the Mexican Stock
+Exchange (BMV) 2027 closures. Public holiday and exchange calendars
 are listed separately. Dates are local to the timezone shown. Tables use
 `DD-MM` for day-first dates (including the US as requested), `MM-DD` where
 month-first is customary in East Asia, and `YYYY-MM-DD` for Canada. The date
 column identifies the format. Coverage is the current year plus up to five years ahead
-(no dates after 2031-11-20 in the 2026-11-20 regional snapshots). A missing year is not a
+(no dates after 2031-12-02 in the 2026-12-02 snapshot). A missing year is not a
 statement that there are no holidays.
 
 The lists cover full-day holidays only. Where published, observed or
@@ -33,7 +37,7 @@ is not encoded as annually recurring.
 ## Source confidence
 
 These are qualitative **source-format and extraction-confidence** notes,
-assessed on **2026-11-20**, not probabilities that a holiday is correct.
+assessed on **2026-12-02**, not probabilities that a holiday is correct.
 An official machine-readable calendar is explicitly intended for automated
 use and generally reduces transcription and layout ambiguity. It can still
 be stale, incomplete, published for a different jurisdiction or market, or
@@ -128,7 +132,7 @@ so users can inspect the collection process as well as the resulting dates.
 
 Holidays are distributed separately as `geneos-holiday-includes-vYYYY.MM.DD.tar.gz`.
 Their version is the date the source data was fetched, not the Cordial release
-or archive build date. This snapshot is `v2026.11.20`, recorded in
+or archive build date. This snapshot is `v2026.12.02`, recorded in
 the source tree's `pkg/holidays/VERSION`. Month and day are always two digits. Updating documentation
 or rebuilding the archive does not change the snapshot version.
 They are distributed separately from the standard ITRS includes.
@@ -159,8 +163,8 @@ wrapper, and run the supplied shell installer with the absolute path to the
 destination include directory:
 
 ```shell
-tar -xzf /path/to/geneos-holiday-includes-v2026.11.20.tar.gz
-cd geneos-includes-v2026.11.20
+tar -xzf /path/to/geneos-holiday-includes-v2026.12.02.tar.gz
+cd geneos-includes-v2026.12.02
 sh scripts/install-includes.sh /path/to/deployment/gateway/includes
 ```
 

@@ -50,7 +50,7 @@ it is supplied disabled.-->
 								<data>CREATE TABLE holiday_calendars_south_america (calendar TEXT PRIMARY KEY, kind TEXT, confidence TEXT, gathered TEXT,
     refresh TEXT, last_date TEXT, note TEXT, recurring TEXT, dated TEXT);
 INSERT INTO holiday_calendars_south_america (calendar, kind, confidence, gathered, refresh, last_date, note, recurring, dated) VALUES
-    (&apos;Holidays - BR B3 Listed Equities - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-01&apos;, &apos;ok&apos;, &apos;2026-12-31&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-16,2026-02-17,2026-04-03,2026-04-21,2026-05-01,2026-06-04,2026-09-07,2026-10-12,2026-11-02,2026-11-20,2026-12-24,2026-12-25,2026-12-31&apos;);</data>
+    (&apos;Holidays - BR B3 Listed Equities - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2026-12-31&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-16,2026-02-17,2026-04-03,2026-04-21,2026-05-01,2026-06-04,2026-09-07,2026-10-12,2026-11-02,2026-11-20,2026-12-24,2026-12-25,2026-12-31&apos;);</data>
 							</sql>
 						</setupSql>
 						<views>
@@ -357,7 +357,7 @@ source could not be rescanned.-->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-sa.md. -->
 				<activeTime name="Holidays - BR B3 Listed Equities - Exchange">
-                    <!-- Gathered: 2026-12-01
+                    <!-- Gathered: 2026-12-02
 
 Confidence: Medium - official human-readable exchange calendar;
 market-specific footnotes and full-day closures require interpretation.

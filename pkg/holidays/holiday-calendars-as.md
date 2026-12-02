@@ -4,7 +4,7 @@
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot v2026.11.20; every Asia source was rescanned on **2026-12-01** except Malaysia, whose live official source was unreachable, so Malaysia remains gathered on 2026-11-20. Indonesia's 2027 decree PDF is image-only and was read visually, which let both Indonesian calendars be promoted to Medium; the IDX calendar is blocked and is not used. The package snapshot version is unchanged because not every source behind every calendar could be rescanned. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot v2026.12.02; every Asia source was rescanned on **2026-12-02** except Malaysia, whose live official source was unreachable, so Malaysia remains gathered on 2026-11-20 (Low and disabled). Indonesia's 2027 decree PDF is image-only and was read visually, which let both Indonesian calendars be promoted to Medium; the IDX calendar is blocked and is not used. Calendars that could not be fully rescanned are Low and disabled, which is why the snapshot version could still advance. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
 Gateway include: `holidays.layer0.as.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - Asia - Country** groups hold the named calendars.
 
@@ -36,7 +36,7 @@ India is documented separately under IN. China currently has only an SSE exchang
 
 Centre: Shanghai, mainland China.
 
-Gathered **2026-12-01**; all sources rescanned, no date changes.
+Gathered **2026-12-02**; all sources rescanned, no date changes.
 
 Recorded source format: Official human-readable closure notices. Source confidence: Low; every date held is in the past and the 2027 schedule is not yet published.
 
@@ -97,7 +97,7 @@ and Stock Connect sessions follow different rules.
 
 Centre: Hong Kong.
 
-Gathered **2026-12-01**; all sources rescanned, no date changes.
+Gathered **2026-12-02**; all sources rescanned, no date changes.
 
 Recorded source format: Official annual HTML tables. Source confidence: Medium; substitute-day notes.
 
@@ -170,7 +170,7 @@ these dates. Neither calendar is a substitute for the IDX schedule.
 
 Centre: Jakarta, Indonesia.
 
-Gathered **2026-12-01**; the 2026 announcement and the 2027 decree were read.
+Gathered **2026-12-02**; the 2026 announcement and the 2027 decree were read.
 
 Recorded source format: Official 2026 HTML announcement and the official 2027 joint decree (image-only PDF, read visually and corroborated). Source confidence: Medium; Idul Fitri and Idul Adha dates can change by ministerial decision; not an IDX calendar.
 
@@ -220,7 +220,7 @@ National public holidays only; excludes collective leave and trading closures.
 
 Centre: Jakarta, Indonesia.
 
-Gathered **2026-12-01**; the 2026 announcement and the 2027 decree were read.
+Gathered **2026-12-02**; the 2026 announcement and the 2027 decree were read.
 
 Recorded source format: Official 2026 HTML announcement and the official 2027 joint decree (image-only PDF, read visually and corroborated). Source confidence: Medium; Idul Fitri and Idul Adha leave days can change by ministerial decision; collective leave is distinct.
 
@@ -255,7 +255,7 @@ organisation. No annually recurring dates.
 
 Centre: Tokyo, Japan.
 
-Gathered **2026-12-01**; all sources rescanned, no date changes.
+Gathered **2026-12-02**; all sources rescanned, no date changes.
 
 Recorded source format: Official Cabinet Office CSV. Source confidence: High; encoding and published horizon.
 
@@ -300,7 +300,7 @@ Timezone: `Asia/Tokyo`. Source: [Japan Cabinet Office official holiday CSV](http
 
 Centre: Tokyo, Japan.
 
-Gathered **2026-12-01**; all sources rescanned, no date changes.
+Gathered **2026-12-02**; all sources rescanned, no date changes.
 
 Recorded source format: Official HTML calendar. Source confidence: Medium; cash-market scope.
 
@@ -325,7 +325,7 @@ holiday and overnight sessions are out of scope.
 
 Centre: Macao.
 
-Gathered **2026-12-01**; all sources rescanned, no date changes.
+Gathered **2026-12-02**; all sources rescanned, no date changes.
 
 Recorded source format: Official annual HTML tables. Source confidence: Medium; compensatory rest-day interpretation.
 
@@ -394,7 +394,7 @@ provided; do not substitute HKEX without checking the market monitored.
 
 Centre: Kuala Lumpur, Malaysia.
 
-Gathered **2026-11-20** (unchanged). On 2026-12-01 the live Cabinet Division
+Gathered **2026-11-20** (unchanged). On 2026-12-01 and again on 2026-12-02 the live Cabinet Division
 host timed out; the secondary table was rechecked and an archived copy of the
 official PDF was read (see below), so the snapshot date was not advanced.
 
@@ -408,7 +408,7 @@ copy, not the distributed calendar.
 Timezone: `Asia/Kuala_Lumpur`. Covers federal and Federal Territory public
 holidays applicable in Kuala Lumpur, not Selangor or other Malaysian states.
 The [Cabinet Division's 2026 schedule](https://www.kabinet.gov.my/storage/2025/08/HKA-2026.pdf)
-could not be fetched live on 2026-12-01 (connection timeout). The
+could not be fetched live on 2026-12-01 or 2026-12-02 (connection timeout). The
 Wayback Machine's snapshot of 2026-01-16 is a text-based PDF that lists every
 federal 2026 date below, except 20 March (not listed) and with 21 and 22 March
 for Hari Raya Puasa; Hari Raya Puasa, Hari Raya Qurban and Deepavali are marked
@@ -463,7 +463,7 @@ included: a full-year cash-market closure list could not be verified.
 
 Centre: Manila, Philippines.
 
-Gathered **2026-12-01**; all four proclamations rescanned, no date changes. The
+Gathered **2026-12-02**; all four proclamations rescanned, no date changes. The
 Official Gazette returned a Cloudflare 403, so the calendar stays Low. A
 16-18 November 2026 proclamation covers the National Capital Region only and is
 excluded.
@@ -539,7 +539,7 @@ not included: a full-year cash-market closure list could not be verified.
 
 Centre: Singapore.
 
-Gathered **2026-12-01**; MOM page (last updated 19 June 2026) rescanned, no date changes. It lists 2025 to 2027.
+Gathered **2026-12-02**; MOM page (last updated 19 June 2026) rescanned, no date changes. It lists 2025 to 2027.
 
 Recorded source format: Official HTML calendar. Source confidence: Medium; Sunday observances and date amendments.
 
@@ -584,7 +584,7 @@ Includes the published Monday observances for a Sunday rest day.
 
 Centre: Seoul, South Korea.
 
-Gathered **2026-12-01**; regulation and secondary calendar rescanned. The
+Gathered **2026-12-02**; regulation and secondary calendar rescanned. The
 regulation (Presidential Decree 36290, in force 11 May 2026) lists Labour Day
 (1 May) as an annual holiday, so it is now annual. 2027 entries are new: they
 apply the Article 3 substitute rules to lunar dates from the timeanddate.com
@@ -655,7 +655,7 @@ has been verified.
 
 Centre: Taipei, Taiwan.
 
-Gathered **2026-12-01**; the 115 (2026) and 116 (2027) DGPA CSV files were rescanned and match, no date changes. The 117 (2028) file is not yet published.
+Gathered **2026-12-02**; the 115 (2026) and 116 (2027) DGPA CSV files were rescanned and match, no date changes. The 117 (2028) file is not yet published.
 
 Recorded source format: Official DGPA CSV resources linked from the data catalogue. Source confidence: High; distinguish named holidays, weekends and adjusted workdays.
 
@@ -717,11 +717,11 @@ Includes named holidays and adjustments, not ordinary unnamed weekends.
 
 Centre: Taipei, Taiwan.
 
-Gathered **2026-12-01**; the 2027 schedule was rescanned, no date changes. queryYear=2026 returned the 2027 schedule and queryYear=2028 returned no data.
+Gathered **2026-12-02**; the 2027 schedule was rescanned, no date changes. The `queryYear` parameter is now ignored (queryYear=2026 and 2028 both returned the 2027 schedule); `date=YYYY0101` selects the year (2026 returned 2026, 2028 returned no data).
 
 Recorded source format: Official JSON holiday schedule. Source confidence: High; interpret trading versus clearing/settlement notes.
 
-Timezone: `Asia/Taipei`. Source: [Taiwan Stock Exchange holiday schedule](https://www.twse.com.tw/rwd/en/holidaySchedule/holidaySchedule?queryYear=2027&response=json).
+Timezone: `Asia/Taipei`. Source: [Taiwan Stock Exchange holiday schedule](https://www.twse.com.tw/rwd/en/holidaySchedule/holidaySchedule?date=20270101&response=json).
 February 2 and 3 are closed for trading even though clearing and
 settlement remain open.
 

@@ -1,5 +1,5 @@
 calendar,refresh,note
-Holidays - MY Kuala Lumpur - Public,stale,Live official source unreachable on 2026-12-01; not rescanned.
+Holidays - MY Kuala Lumpur - Public,stale,Live official source unreachable on 2026-12-01 and 2026-12-02; not rescanned.
 Holidays - PH - Public,partial,Official Gazette and PSE could not be read; dates from LawPhil proclamations.
 Holidays - KR - Public,partial,2027 lunar dates are secondary; KASI and MOIS not readable.
-Holidays - ZA - Public,partial,"JSE client portal returned 403, so JSE notices could not be checked for one-off declarations."
+Holidays - ZA - Public,partial,"JSE client portal returned 403 on 2026-12-02; JSE notices could not be checked for one-off declarations. Disabled and Low until they can."
