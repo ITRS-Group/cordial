@@ -422,9 +422,12 @@ func closeRequestBody(req *http.Request) {
 	}
 }
 
-// send is the common part of do and Send. body is the encoded request
-// body, if known, and hasBody is true if there is one.
-func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any) (resp *http.Response, err error) {
+// roundTrip logs and sends req, applying SetupRequest, and returns the
+// response with its body still open. A redirect that changed the method
+// is returned as a [*RedirectError], with the response. If noTimeout is
+// true then the timeout of the http client is not applied, as it covers
+// reading the body.
+func (c *Client) roundTrip(req *http.Request, body []byte, hasBody, noTimeout bool) (resp *http.Response, err error) {
 	method := req.Method
 	if c.logger != nil {
 		// request bodies and query values may contain credentials, so
@@ -440,11 +443,14 @@ func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any
 		c.SetupRequest(req, c, body)
 	}
 
-	resp, err = c.clientFor(req).Do(req)
+	hc := c.clientFor(req)
+	if noTimeout {
+		hc.Timeout = 0
+	}
+	resp, err = hc.Do(req)
 	if err != nil {
 		return
 	}
-	defer resp.Body.Close()
 
 	if c.logger != nil {
 		c.logger.Debug(strings.ToLower(method)+" response", "url", logURL(req.URL), "status", resp.Status)
@@ -464,8 +470,70 @@ func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any
 		if resp.Request.Response != nil {
 			re.StatusCode = resp.Request.Response.StatusCode
 		}
+		resp.Body.Close()
 		return resp, re
 	}
+	return
+}
+
+// Open sends a request and returns the response with its body open, for
+// responses that are read as they arrive, such as server-sent event
+// streams, or that are too large or of a type that cannot be decoded
+// by the other methods. request is encoded as for [Client.Do] for the
+// method and accept, if not empty, is sent as the Accept header.
+//
+// Unlike the other methods, any HTTP status is returned as a response
+// and not as an [*HTTPError], so the caller must check resp.StatusCode,
+// and must close resp.Body, which is not read for it. The timeout of
+// the http client is not applied, as it covers reading the body: use
+// ctx to limit the time taken, and cancel it to stop reading. A
+// redirect that changes the method is still returned as a
+// [*RedirectError], with a nil response body.
+func (c *Client) Open(ctx context.Context, method string, endpoint any, request any, accept string) (resp *http.Response, err error) {
+	if c.err != nil {
+		return nil, c.err
+	}
+	if c.BaseURL == nil {
+		return nil, errNoBaseURL
+	}
+	dest, err := c.resolve(endpoint)
+	if err != nil {
+		return nil, err
+	}
+	var r io.Reader
+	var body []byte
+	hasBody := method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch
+	if hasBody {
+		if r, body, err = encodeBody(request); err != nil {
+			return nil, err
+		}
+	} else if err = addQuery(dest, request); err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, method, dest.String(), r)
+	if err != nil {
+		return nil, err
+	}
+	if c.authHeader != "" {
+		req.Header.Set(c.authHeader, c.authValue)
+	}
+	if hasBody {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if accept != "" {
+		req.Header.Set("Accept", accept)
+	}
+	return c.roundTrip(req, body, hasBody, true)
+}
+
+// send is the common part of do and Send. body is the encoded request
+// body, if known, and hasBody is true if there is one.
+func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any) (resp *http.Response, err error) {
+	resp, err = c.roundTrip(req, body, hasBody, false)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))

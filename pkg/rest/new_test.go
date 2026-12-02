@@ -86,3 +86,33 @@ func TestClose(t *testing.T) {
 		t.Error("auth value not cleared")
 	}
 }
+
+func TestOpenAndReadEvents(t *testing.T) {
+	var accept string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		accept = r.Header.Get("Accept")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		io.WriteString(w, "#Stream\n\ndata: {\"n\":1}\n\ndata:{\"n\":2}\n\n")
+		w.(http.Flusher).Flush()
+		<-r.Context().Done() // held open like the Gateway
+	}))
+	defer srv.Close()
+	c := NewClient(BaseURLString(srv.URL), HTTPClient(&http.Client{Timeout: 1}))
+	resp, err := c.Open(context.Background(), "POST", "x", map[string]int{}, "text/event-stream")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 400 || accept != "text/event-stream" {
+		t.Errorf("status %d accept %q", resp.StatusCode, accept)
+	}
+	var got []string
+	err = ReadEvents(resp.Body, func(d []byte) bool {
+		got = append(got, string(d))
+		return len(got) < 2
+	})
+	if err != nil || strings.Join(got, "|") != `{"n":1}|{"n":2}` {
+		t.Errorf("err %v got %q", err, got)
+	}
+}
