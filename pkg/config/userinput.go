@@ -84,7 +84,7 @@ func ReadPEM(from, prompt string) (data []byte, err error) {
 		if resp.StatusCode > 299 {
 			return nil, fmt.Errorf("error fetching %s: %s", from, resp.Status)
 		}
-		return io.ReadAll(resp.Body)
+		return readLimited(resp.Body, from)
 	case from == "-":
 		isterm := term.IsTerminal(int(os.Stdin.Fd()))
 		if isterm {

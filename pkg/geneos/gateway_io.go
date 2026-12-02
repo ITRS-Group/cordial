@@ -48,8 +48,13 @@ func WithGatewayInsecureSkipVerify() GatewayReadOption {
 	}
 }
 
-// WithGatewayTimeout sets the total HTTP request timeout. Zero leaves the
-// request without a timeout; negative values are rejected.
+// defaultGatewayTimeout is the total time allowed to fetch a gateway
+// setup file from a URL unless changed with [WithGatewayTimeout]
+var defaultGatewayTimeout = 60 * time.Second
+
+// WithGatewayTimeout sets the total HTTP request timeout, which
+// defaults to 60 seconds. Zero leaves the request without a timeout;
+// negative values are rejected.
 func WithGatewayTimeout(timeout time.Duration) GatewayReadOption {
 	return func(options *gatewayReadOptions) {
 		options.timeout = timeout
@@ -112,7 +117,7 @@ func ReadGatewayContext(ctx context.Context, source string, options ...GatewayRe
 	if source == "" {
 		return nil, errors.New("gateway source is empty")
 	}
-	readOptions := &gatewayReadOptions{host: host.Localhost}
+	readOptions := &gatewayReadOptions{host: host.Localhost, timeout: defaultGatewayTimeout}
 	for _, option := range options {
 		if option != nil {
 			option(readOptions)

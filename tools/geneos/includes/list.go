@@ -2,6 +2,7 @@ package includes
 
 import (
 	"cmp"
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	_ "embed"
@@ -696,13 +697,24 @@ func includeRemoteStatus(err error) string {
 	return "FAILED"
 }
 
+// remoteIncludeTimeout is the longest to wait for the metadata of each
+// remote include, so that one server that does not answer does not
+// stop a listing
+var remoteIncludeTimeout = 15 * time.Second
+
 func fetchRemoteIncludeMetadata(location string) (time.Time, *int64, string, string, string) {
 	if includesListCmdNoRemote {
 		return time.Time{}, nil, includeStatusNotChecked, includeStatusNotChecked, includeStatusNotChecked
 	}
 
 	started := time.Now()
-	resp, err := http.Head(location)
+	ctx, cancel := context.WithTimeout(context.Background(), remoteIncludeTimeout)
+	defer cancel()
+	var resp *http.Response
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, location, nil)
+	if err == nil {
+		resp, err = http.DefaultClient.Do(req)
+	}
 	latency := strconv.FormatInt(time.Since(started).Round(time.Millisecond).Milliseconds(), 10) + "ms"
 	certValid := includeCertValid(location, resp, err)
 	if err != nil {

@@ -126,9 +126,10 @@ limitations under the License.
 //	  The contents of the URL are fetched and used similarly as for
 //	  local files above. The URL is passed to [http.Get] and supports
 //	  proxies, embedded Basic Authentication and other features from
-//	  that function. As for files, the content is inserted exactly as
-//	  it is and is never expanded further. The request times out after
-//	  30 seconds.
+//	  that function. A redirect from https to http is refused, and the
+//	  content is limited to 16 MiB. As for files, the content is
+//	  inserted exactly as it is and is never expanded further. The
+//	  request times out after 30 seconds.
 //
 //	The prefix below can be enabled with the config.Expressions() option.
 //
