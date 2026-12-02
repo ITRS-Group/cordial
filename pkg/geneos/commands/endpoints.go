@@ -227,22 +227,21 @@ func (c *Connection) Validate(ctx context.Context) (result *ValidationResult, er
 // together, each identifying its target. If the request as a whole is
 // rejected, e.g. for an unknown command, then an [*Error] is returned
 // and there are no responses.
-func (c *Connection) RunCommandMulti(ctx context.Context, command string, targets []*xpath.XPath, limit int, args ...Args) (responses []CommandResponse, err error) {
+func (c *Connection) RunCommandMulti(ctx context.Context, command string, targets []*xpath.XPath, limit int, args ...ArgOption) (responses []CommandResponse, err error) {
 	if len(targets) == 0 {
 		return nil, ErrNoMatch
 	}
-	arguments := &CommandArgs{}
-	evalArgOptions(arguments, args...)
-	if _, ok := (*arguments)[commandPasswordKey]; ok {
+	arguments := evalArgOptions(args...)
+	if arguments.hasPassword {
 		return nil, errors.New("CommandPassword is not supported for commands run on multiple targets")
 	}
 
 	req := struct {
 		Command string         `json:"command"`
 		Targets []*xpath.XPath `json:"targets"`
-		Args    *CommandArgs   `json:"args,omitempty"`
+		Args    CommandArgs    `json:"args,omitempty"`
 		Limit   int            `json:"limit,omitempty"`
-	}{command, targets, arguments, limit}
+	}{command, targets, arguments.values, limit}
 	var resp struct {
 		Results []CommandResponseRaw `json:"results"`
 		Status  string               `json:"status"`

@@ -20,8 +20,8 @@ package commands
 import (
 	"context"
 	"crypto/tls"
-	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/itrs-group/cordial/pkg/config"
 )
@@ -98,30 +98,46 @@ func Ping(ping func(context.Context, *Connection) error) Option {
 	}
 }
 
-// Args is an option type used to add positional arguments to Geneos
-// commands called via the REST API
-type Args func(*CommandArgs)
+// ArgOption is an option that sets an argument for a Geneos command run
+// through the REST API. Use [Arg] and [CommandPassword] to create them.
+type ArgOption func(*arguments)
 
-func evalArgOptions(args *CommandArgs, options ...Args) {
+// arguments is the arguments for a command as set by [ArgOption]s
+type arguments struct {
+	// values are the arguments by position, as strings of the position
+	values CommandArgs
+
+	// the command password, which is not put in values until its
+	// position is known
+	password    string
+	hasPassword bool
+}
+
+func evalArgOptions(options ...ArgOption) *arguments {
+	a := &arguments{values: CommandArgs{}}
 	for _, opt := range options {
-		opt(args)
+		opt(a)
 	}
+	return a
 }
 
-// Arg is a positional argument passed to a Geneos REST command. Use
-// multiple Arg() options to [RunCommand] or [RunCommandAll] to set the
-// required values. e.g.
+// Arg sets a positional argument for a Geneos REST command. Use
+// multiple Arg() options with [Connection.RunCommand],
+// [Connection.RunCommandAll] or [Connection.Stream] to set the required
+// values, e.g.
 //
-// fn(..., Arg(1, "value"), Arg(5, "string"))
-func Arg(index int, value string) Args {
-	return func(a *CommandArgs) {
-		(*a)[fmt.Sprint(index)] = value
+//	c.RunCommand(ctx, name, target, Arg(1, "value"), Arg(5, "string"))
+//
+// The positions and types of the arguments for a command are in the
+// definitions returned by [Connection.Commands] and
+// [Connection.AvailableCommands]. An argument that is not set is passed
+// to the command as an empty string by the Gateway. Arguments that the
+// Gateway defines as static cannot be set.
+func Arg(index int, value string) ArgOption {
+	return func(a *arguments) {
+		a.values[strconv.Itoa(index)] = value
 	}
 }
-
-// the key used to carry the command password in the arguments until
-// the position of the argument is known; it is never sent to a Gateway
-const commandPasswordKey = "command-password"
 
 // CommandPassword supplies the password for a command that requires
 // one, without needing to know where the command runs or the position of
@@ -170,8 +186,8 @@ const commandPasswordKey = "command-password"
 // It can be used with [Connection.RunCommand], [Connection.RunCommandAll]
 // and [Connection.Stream]. The password is copied, so the caller may
 // clear their copy after the call.
-func CommandPassword(password config.Secret) Args {
-	return func(a *CommandArgs) {
-		(*a)[commandPasswordKey] = string(password)
+func CommandPassword(password config.Secret) ArgOption {
+	return func(a *arguments) {
+		a.password, a.hasPassword = string(password), true
 	}
 }

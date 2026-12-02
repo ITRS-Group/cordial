@@ -89,7 +89,7 @@ func TestCommandPasswordIndex(t *testing.T) {
 	} {
 		t.Run(tc.command, func(t *testing.T) {
 			c, runs := passwordGateway(t)
-			args := []Args{CommandPassword([]byte("secret"))}
+			args := []ArgOption{CommandPassword([]byte("secret"))}
 			switch tc.command {
 			case "/PROBE:viewLog":
 				args = append(args, Arg(2, "5"))
@@ -130,9 +130,6 @@ func TestCommandPasswordIndex(t *testing.T) {
 					if args[k] != v {
 						t.Errorf("run %d args = %v, want %v", i, args, tc.want)
 					}
-				}
-				if _, leaked := args[commandPasswordKey]; leaked {
-					t.Errorf("run %d sent the internal password key", i)
 				}
 			}
 		})

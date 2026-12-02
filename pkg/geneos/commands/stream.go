@@ -75,7 +75,7 @@ type Event struct {
 //		}
 //		fmt.Print(ev.Text)
 //	}
-func (c *Connection) Stream(ctx context.Context, command string, target *xpath.XPath, args ...Args) iter.Seq2[Event, error] {
+func (c *Connection) Stream(ctx context.Context, command string, target *xpath.XPath, args ...ArgOption) iter.Seq2[Event, error] {
 	return func(yield func(Event, error) bool) {
 		ra, err := c.resolveArguments(ctx, command, target, args)
 		if err != nil {

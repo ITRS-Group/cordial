@@ -46,7 +46,7 @@ import (
 type Command struct {
 	Name   string       `json:"command,omitempty"`
 	Target *xpath.XPath `json:"target,omitempty"`
-	Args   *CommandArgs `json:"args,omitempty"`
+	Args   CommandArgs  `json:"args,omitempty"`
 	Scope  *Scope       `json:"scope,omitempty"`
 	Limit  int          `json:"limit,omitempty"`
 }
@@ -494,7 +494,7 @@ func cookResponse(raw CommandResponseRaw) (cr CommandResponse) {
 // response. If the target does not match exactly one data item that
 // supports the command then an error wrapping [ErrNotUnique] is
 // returned.
-func (c *Connection) RunCommand(ctx context.Context, command string, target *xpath.XPath, args ...Args) (response CommandResponse, err error) {
+func (c *Connection) RunCommand(ctx context.Context, command string, target *xpath.XPath, args ...ArgOption) (response CommandResponse, err error) {
 	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return
@@ -526,7 +526,7 @@ func (c *Connection) RunCommand(ctx context.Context, command string, target *xpa
 // failed targets are returned joined together, each identifying its
 // target. If there are no matching targets then an error wrapping
 // [ErrNoMatch] is returned.
-func (c *Connection) RunCommandAll(ctx context.Context, command string, target *xpath.XPath, args ...Args) (responses []CommandResponse, err error) {
+func (c *Connection) RunCommandAll(ctx context.Context, command string, target *xpath.XPath, args ...ArgOption) (responses []CommandResponse, err error) {
 	targets, err := c.CommandTargets(ctx, command, target)
 	if err != nil {
 		return
@@ -572,7 +572,7 @@ func (c *Connection) RunCommandAll(ctx context.Context, command string, target *
 // resolvedArgs is the arguments for a command, and the position of the
 // command password in them if there is one
 type resolvedArgs struct {
-	args     *CommandArgs
+	args     CommandArgs
 	password string
 
 	// index is the position of the password argument. If guessed is
@@ -608,12 +608,12 @@ func (r *resolvedArgs) retry(err error) bool {
 		return false
 	}
 	next := strconv.Itoa(r.index + 1)
-	if _, set := (*r.args)[next]; set {
+	if _, set := r.args[next]; set {
 		return false
 	}
-	delete(*r.args, strconv.Itoa(r.index))
+	delete(r.args, strconv.Itoa(r.index))
 	r.index++
-	(*r.args)[next] = r.password
+	r.args[next] = r.password
 	r.tries++
 	return true
 }
@@ -622,27 +622,23 @@ func (r *resolvedArgs) retry(err error) bool {
 // command password was given then it is added as the argument after the
 // ones defined by the command, which is found from the definition of
 // the command on target.
-func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, args []Args) (*resolvedArgs, error) {
-	arguments := &CommandArgs{}
-	evalArgOptions(arguments, args...)
-	ra := &resolvedArgs{args: arguments}
-
-	password, ok := (*arguments)[commandPasswordKey]
-	if !ok {
+func (c *Connection) resolveArguments(ctx context.Context, command string, target *xpath.XPath, options []ArgOption) (*resolvedArgs, error) {
+	a := evalArgOptions(options...)
+	ra := &resolvedArgs{args: a.values}
+	if !a.hasPassword {
 		return ra, nil
 	}
-	delete(*arguments, commandPasswordKey)
 
 	index, guessed, err := c.passwordIndex(ctx, command, target)
 	if err != nil {
 		return nil, err
 	}
 	key := strconv.Itoa(index)
-	if _, set := (*arguments)[key]; set {
+	if _, set := ra.args[key]; set {
 		return nil, fmt.Errorf("argument %d of %s is already set, cannot use it for the command password", index, command)
 	}
-	(*arguments)[key] = password
-	ra.password, ra.index, ra.guessed = password, index, guessed
+	ra.args[key] = a.password
+	ra.password, ra.index, ra.guessed = a.password, index, guessed
 	return ra, nil
 }
 
