@@ -797,6 +797,9 @@ func (c *Config) replaceStringParam(value string, opts *expandOptions) string {
 // expansion forever.
 var fetchClient = &http.Client{Timeout: 30 * time.Second}
 
+// maxFetchSize is the most that is read from a URL for a value
+const maxFetchSize = 16 << 20
+
 // fetchURL retrieves the contents of the specified URL. The first
 // argument is a map of config items that may be used for variable
 // substitution in the URL, but is currently unused. The trim parameter
@@ -812,8 +815,12 @@ func fetchURL(_ map[string]any, url string, trim bool, _ ...any) (s string, err 
 		err = fmt.Errorf("error fetching URL %q: status code %d", url, resp.StatusCode)
 		return
 	}
-	b, err := io.ReadAll(resp.Body)
+	b, err := io.ReadAll(io.LimitReader(resp.Body, maxFetchSize+1))
 	if err != nil {
+		return
+	}
+	if len(b) > maxFetchSize {
+		err = fmt.Errorf("content of URL %q is larger than %d bytes", url, maxFetchSize)
 		return
 	}
 	if !trim {

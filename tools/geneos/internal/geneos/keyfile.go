@@ -18,11 +18,15 @@ limitations under the License.
 package geneos
 
 import (
+	"bytes"
+	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/itrs-group/cordial"
 	"github.com/itrs-group/cordial/pkg/config"
@@ -55,6 +59,43 @@ func (ct *Component) KeyFilePath(h *Host, keyfile config.KeyFile, keycrc string)
 	return ct.Shared(h, "keyfiles", keycrc+".aes"), nil
 }
 
+// keyFileFetchTimeout is the longest the whole fetch of a remote key
+// file can take, and maxKeyFileSize the most that is read, as a key
+// file is a few lines
+const (
+	keyFileFetchTimeout = 30 * time.Second
+	maxKeyFileSize      = 1 << 20
+)
+
+// fetchKeyFile returns the contents of a key file at an http or https
+// URL. The fetch is limited in time and size, and a response status
+// other than success is an error, rather than a page of text for the
+// parser to make sense of.
+func fetchKeyFile(source string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), keyFileFetchTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return nil, fmt.Errorf("cannot fetch key file from %q: %s", source, resp.Status)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxKeyFileSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(body) > maxKeyFileSize {
+		return nil, fmt.Errorf("key file at %q is larger than %d bytes", source, maxKeyFileSize)
+	}
+	return body, nil
+}
+
 // ReadKeyValues returns a *config.KeyValues in kv containing the key
 // values from the source. `source` can be a path to a file, a `-` for
 // STDIN (in which case an optional prompt is output) or a remote URL.
@@ -74,12 +115,11 @@ func ReadKeyValues(source string, prompt ...string) (kv *config.KeyValues, err e
 		}
 	case strings.HasPrefix(string(source), "https://"), strings.HasPrefix(string(source), "http://"):
 		// remote
-		resp, err := http.Get(string(source))
+		body, err := fetchKeyFile(source)
 		if err != nil {
 			return kv, err
 		}
-		defer resp.Body.Close()
-		kv, err = config.ReadKeyValues(resp.Body)
+		kv, err = config.ReadKeyValues(bytes.NewReader(body))
 		if err != nil {
 			return kv, err
 		}
@@ -122,12 +162,11 @@ func ImportSharedKey(h *Host, ct *Component, source string, prompt ...string) (p
 
 	case strings.HasPrefix(string(source), "https://"), strings.HasPrefix(string(source), "http://"):
 		// remote
-		resp, err := http.Get(string(source))
+		body, err := fetchKeyFile(source)
 		if err != nil {
 			return paths, crc, err
 		}
-		defer resp.Body.Close()
-		kv, err := config.ReadKeyValues(resp.Body)
+		kv, err := config.ReadKeyValues(bytes.NewReader(body))
 		if err != nil {
 			return paths, crc, err
 		}

@@ -116,3 +116,13 @@ func TestOpenAndReadEvents(t *testing.T) {
 		t.Errorf("err %v got %q", err, got)
 	}
 }
+
+func TestLimitReader(t *testing.T) {
+	b, err := io.ReadAll(LimitReader(strings.NewReader("12345"), 5))
+	if err != nil || string(b) != "12345" {
+		t.Errorf("exact: %q, %v", b, err)
+	}
+	if _, err = io.ReadAll(LimitReader(strings.NewReader("123456"), 5)); !errors.Is(err, ErrResponseTooLarge) {
+		t.Errorf("over: err = %v", err)
+	}
+}

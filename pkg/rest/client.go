@@ -694,3 +694,11 @@ func (l *limitedBody) Read(p []byte) (int, error) {
 	l.n -= int64(k)
 	return k, err
 }
+
+// LimitReader returns a reader that reads from r but returns
+// [ErrResponseTooLarge], not a silent end of data, if more than n bytes
+// can be read. It is for bodies read outside this package, such as
+// those from [Client.Open].
+func LimitReader(r io.Reader, n int64) io.Reader {
+	return &limitedBody{ReadCloser: io.NopCloser(r), n: n}
+}

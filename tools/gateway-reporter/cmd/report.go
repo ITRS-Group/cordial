@@ -37,6 +37,7 @@ import (
 
 	"github.com/itrs-group/cordial/pkg/config"
 	"github.com/itrs-group/cordial/pkg/geneos"
+	"github.com/itrs-group/cordial/pkg/rest"
 )
 
 var reportCmdOutDir, reportCmdPrefix, reportCmdInstallation string
@@ -97,6 +98,9 @@ var reportCmd = &cobra.Command{
 	},
 }
 
+// maxSetupSize is the most that is read from a remote setup file
+const maxSetupSize = 512 << 20
+
 // httpClient is used to fetch remote setup files
 var httpClient = &http.Client{Timeout: 5 * time.Minute}
 
@@ -128,7 +132,7 @@ func reportSetup(setup, prefix string) (gateway string, err error) {
 		if resp.StatusCode > 299 {
 			return "", fmt.Errorf("failed to fetch %s - %s", setup, resp.Status)
 		}
-		input = resp.Body
+		input = rest.LimitReader(resp.Body, maxSetupSize)
 	default:
 		setup = config.ResolveHome(setup)
 		if reportCmdMerge {
