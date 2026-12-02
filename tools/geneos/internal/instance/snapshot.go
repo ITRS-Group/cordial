@@ -114,6 +114,12 @@ func SnapshotDataviews(ctx context.Context, i geneos.Instance, paths []string, o
 	tlsConfig := snapshotTLSConfig()
 
 	var gw *commands.Connection
+	defer func() {
+		// release the connection and the credentials it holds
+		if gw != nil {
+			gw.Close()
+		}
+	}()
 	for _, path := range paths {
 		var x *xpath.XPath
 		x, err = xpath.Parse(path)

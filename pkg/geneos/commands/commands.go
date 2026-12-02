@@ -187,6 +187,8 @@ func DialGateway(ctx context.Context, u *url.URL, options ...Option) (c *Connect
 	}
 	evalOptions(c, options...)
 	if err = c.Redial(ctx); err != nil {
+		// nobody else has the connection, so release what it holds
+		c.Close()
 		return nil, err
 	}
 	return c, nil
@@ -205,6 +207,8 @@ func DialGateways(ctx context.Context, urls []*url.URL, options ...Option) (c *C
 	}
 	evalOptions(c, options...)
 	if err = c.Redial(ctx); err != nil {
+		// nobody else has the connection, so release what it holds
+		c.Close()
 		return nil, err
 	}
 	return c, nil
@@ -224,10 +228,17 @@ func (c *Connection) defaultPing(ctx context.Context) error {
 	return nil
 }
 
-// Redial the connection, finding the next working endpoint using either the default
-// ping function or the one provided when the connection was originally dialled.
+// Redial checks that the connection to the current endpoint still
+// works, using either the default ping function or the one provided when
+// the connection was originally dialled, and if it does not then it
+// finds the first working endpoint.
 //
-// An aggregated error is returned if all endpoints fail the connection test.
+// An aggregated error is returned if all endpoints fail the connection
+// test. The connection then has no endpoint selected, so calls fail
+// until a later Redial succeeds, but it keeps its credentials, and is
+// not closed, so that it can be redialled. The caller owns the
+// connection and should [Connection.Close] it when it is no longer
+// wanted.
 func (c *Connection) Redial(ctx context.Context) (err error) {
 	c.redialMu.Lock()
 	defer c.redialMu.Unlock()
@@ -259,6 +270,9 @@ func (c *Connection) Redial(ctx context.Context) (err error) {
 			break
 		}
 	}
+
+	// do not leave the last endpoint tried, which failed, selected
+	c.setBaseURL(nil)
 	return errors.Join(errs...)
 }
 

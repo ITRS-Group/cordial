@@ -546,3 +546,70 @@ func TestConnectionClearsCredentials(t *testing.T) {
 		t.Errorf("password = %q, authType = %v after Close", pw, c.authType)
 	}
 }
+
+// a failed dial must not leave the credentials it copied behind
+func TestFailedDialClearsCredentials(t *testing.T) {
+	var captured *Connection
+	capture := func(c *Connection) { captured = c }
+	u, _ := url.Parse("http://127.0.0.1:1/")
+
+	pw := []byte("secret")
+	_, err := DialGateway(t.Context(), u, SetBasicAuth("user", pw), capture)
+	if err == nil {
+		t.Fatal("expected the dial to fail")
+	}
+	if captured == nil || captured.password != nil || captured.authType != authNone {
+		t.Errorf("connection still has credentials: %+v", captured)
+	}
+	if string(pw) != "secret" {
+		t.Error("the caller's password was cleared")
+	}
+
+	captured = nil
+	_, err = DialGateways(t.Context(), []*url.URL{u}, SetBearerToken(Token{AccessToken: []byte("tok")}), capture)
+	if err == nil || captured == nil || captured.token.AccessToken != nil {
+		t.Errorf("err = %v, token = %q", err, captured.token.AccessToken)
+	}
+}
+
+// Redial on a connection that cannot reach a gateway leaves it with no
+// endpoint, but able to be redialled
+func TestRedialFailureKeepsConnectionUsable(t *testing.T) {
+	var down atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if down.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		io.WriteString(w, `{"status":"finished"}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+
+	c, err := DialGateway(t.Context(), u, SetBasicAuth("user", []byte("pw")))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	down.Store(true)
+	if err := c.Redial(t.Context()); err == nil {
+		t.Fatal("expected Redial to fail")
+	}
+	if c.getBaseURL() != nil {
+		t.Error("a failed endpoint is still selected")
+	}
+	if _, err := c.GatewayInfo(t.Context()); err == nil || !strings.Contains(err.Error(), "no gateway selected") {
+		t.Errorf("err = %v, want no gateway selected", err)
+	}
+	if string(c.password) != "pw" {
+		t.Error("credentials were cleared by a failed Redial")
+	}
+
+	down.Store(false)
+	if err := c.Redial(t.Context()); err != nil {
+		t.Fatalf("Redial after recovery: %v", err)
+	}
+	if _, err := c.Do(t.Context(), "/rest/gatewayinfo/timezone", &Command{}); err != nil {
+		t.Errorf("call after Redial: %v", err)
+	}
+}
