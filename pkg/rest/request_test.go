@@ -166,7 +166,7 @@ func TestEndpointsAndQueries(t *testing.T) {
 	if _, err := NewClient(BaseURLString(srv.URL)).Get(context.Background(), nilURL, nil, nil); !errors.Is(err, errors.ErrUnsupported) {
 		t.Errorf("nil *url.URL error = %v, want ErrUnsupported", err)
 	}
-	if _, err := NewClient().Do(context.Background(), "PATCH", "/x", nil, nil); !errors.Is(err, errors.ErrUnsupported) {
+	if _, err := NewClient().Do(context.Background(), "TRACE", "/x", nil, nil); !errors.Is(err, errors.ErrUnsupported) {
 		t.Errorf("unsupported method error = %v", err)
 	}
 }

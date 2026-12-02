@@ -54,6 +54,14 @@ import (
 )
 
 const (
+	// acceptHeader is sent with requests that decode a response, and
+	// can be replaced in the SetupRequest function
+	acceptHeader = "application/json, application/xml;q=0.9, text/*;q=0.8"
+
+	// DefaultMaxResponseSize is the most of a response body that is
+	// decoded, unless changed with [MaxResponseSize]
+	DefaultMaxResponseSize = 256 << 20
+
 	// maxErrorBody is the most of an error response body that is read
 	// and kept in an [HTTPError]
 	maxErrorBody = 64 << 10
@@ -119,6 +127,7 @@ type Client struct {
 	authHeader   string
 	authValue    string
 	logger       *slog.Logger
+	maxResponse  int64
 
 	// err is a configuration error to be returned by every request
 	err error
@@ -144,8 +153,17 @@ func NewClient(options ...Option) *Client {
 		HTTPClient:   hc,
 		SetupRequest: opts.setupRequest,
 		logger:       opts.logger,
+		maxResponse:  opts.maxResponse,
 		err:          opts.err(),
 	}
+}
+
+// Close clears any authentication header value set with
+// [Client.SetAuth] and closes idle connections. The client should not
+// be used afterwards.
+func (c *Client) Close() {
+	c.authValue = ""
+	c.httpClient().CloseIdleConnections()
 }
 
 // SetAuth sets an explicit authentication header to value for clients
@@ -246,18 +264,18 @@ func originPort(u *url.URL) string {
 	return ""
 }
 
-// Do executes the given method (GET, POST, PUT, DELETE) with the given
+// Do executes the given method (GET, POST, PUT, PATCH, DELETE) with the given
 // endpoint, request and response. Endpoint is either a string or a
 // *url.URL relative to the client base URL. Request is either a struct
 // that can be encoded as query parameters (for GET and DELETE) or JSON
-// (for POST and PUT) or a string or []byte that is sent as-is.
+// (for POST, PUT and PATCH) or a string or []byte that is sent as-is.
 // Response is a non-nil pointer to a value that can be decoded from
 // JSON, XML or text, depending on the content-type of the response. On
 // failure, the error will contain the status code and any body returned
 // by the server.
 func (c *Client) Do(ctx context.Context, method string, endpoint any, request any, response any) (resp *http.Response, err error) {
 	switch method {
-	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete:
+	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 		return c.do(ctx, method, endpoint, request, response)
 	default:
 		return nil, errors.ErrUnsupported
@@ -298,6 +316,15 @@ func (c *Client) Put(ctx context.Context, endpoint any, request any, response an
 	return c.do(ctx, http.MethodPut, endpoint, request, response)
 }
 
+// Patch issues a PATCH request. endpoint is either a string or a
+// *url.URL relative to the client c base URL. See [Client.Post].
+//
+// resp.Body will be closed on return, so the caller should not attempt
+// to read from it.
+func (c *Client) Patch(ctx context.Context, endpoint any, request any, response any) (resp *http.Response, err error) {
+	return c.do(ctx, http.MethodPatch, endpoint, request, response)
+}
+
 // Delete issues a DELETE request. request, if not nil, is encoded as
 // the query string, as for [Client.Get].
 //
@@ -323,6 +350,15 @@ func (c *Client) do(ctx context.Context, method string, endpoint, request, respo
 		return nil, errNoBaseURL
 	}
 
+	// check before anything is sent, as a response that cannot be
+	// decoded into would otherwise only be found after the server has
+	// acted on the request
+	if response != nil {
+		if err = checkPointer(response); err != nil {
+			return nil, err
+		}
+	}
+
 	dest, err := c.resolve(endpoint)
 	if err != nil {
 		return nil, err
@@ -330,7 +366,7 @@ func (c *Client) do(ctx context.Context, method string, endpoint, request, respo
 
 	var r io.Reader
 	var body []byte
-	hasBody := method == http.MethodPost || method == http.MethodPut
+	hasBody := method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch
 	if hasBody {
 		if r, body, err = encodeBody(request); err != nil {
 			return nil, err
@@ -349,6 +385,10 @@ func (c *Client) do(ctx context.Context, method string, endpoint, request, respo
 	if hasBody {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if response != nil {
+		// the formats decodeResponse understands, JSON preferred
+		req.Header.Set("Accept", acceptHeader)
+	}
 	return c.send(req, body, hasBody, response)
 }
 
@@ -364,6 +404,12 @@ func (c *Client) Send(req *http.Request, response any) (resp *http.Response, err
 		closeRequestBody(req)
 		return nil, c.err
 	}
+	if response != nil {
+		if err = checkPointer(response); err != nil {
+			closeRequestBody(req)
+			return nil, err
+		}
+	}
 	if c.authHeader != "" {
 		req.Header.Set(c.authHeader, c.authValue)
 	}
@@ -376,9 +422,12 @@ func closeRequestBody(req *http.Request) {
 	}
 }
 
-// send is the common part of do and Send. body is the encoded request
-// body, if known, and hasBody is true if there is one.
-func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any) (resp *http.Response, err error) {
+// roundTrip logs and sends req, applying SetupRequest, and returns the
+// response with its body still open. A redirect that changed the method
+// is returned as a [*RedirectError], with the response. If noTimeout is
+// true then the timeout of the http client is not applied, as it covers
+// reading the body.
+func (c *Client) roundTrip(req *http.Request, body []byte, hasBody, noTimeout bool) (resp *http.Response, err error) {
 	method := req.Method
 	if c.logger != nil {
 		// request bodies and query values may contain credentials, so
@@ -394,11 +443,14 @@ func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any
 		c.SetupRequest(req, c, body)
 	}
 
-	resp, err = c.clientFor(req).Do(req)
+	hc := c.clientFor(req)
+	if noTimeout {
+		hc.Timeout = 0
+	}
+	resp, err = hc.Do(req)
 	if err != nil {
 		return
 	}
-	defer resp.Body.Close()
 
 	if c.logger != nil {
 		c.logger.Debug(strings.ToLower(method)+" response", "url", logURL(req.URL), "status", resp.Status)
@@ -418,8 +470,70 @@ func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any
 		if resp.Request.Response != nil {
 			re.StatusCode = resp.Request.Response.StatusCode
 		}
+		resp.Body.Close()
 		return resp, re
 	}
+	return
+}
+
+// Open sends a request and returns the response with its body open, for
+// responses that are read as they arrive, such as server-sent event
+// streams, or that are too large or of a type that cannot be decoded
+// by the other methods. request is encoded as for [Client.Do] for the
+// method and accept, if not empty, is sent as the Accept header.
+//
+// Unlike the other methods, any HTTP status is returned as a response
+// and not as an [*HTTPError], so the caller must check resp.StatusCode,
+// and must close resp.Body, which is not read for it. The timeout of
+// the http client is not applied, as it covers reading the body: use
+// ctx to limit the time taken, and cancel it to stop reading. A
+// redirect that changes the method is still returned as a
+// [*RedirectError], with a nil response body.
+func (c *Client) Open(ctx context.Context, method string, endpoint any, request any, accept string) (resp *http.Response, err error) {
+	if c.err != nil {
+		return nil, c.err
+	}
+	if c.BaseURL == nil {
+		return nil, errNoBaseURL
+	}
+	dest, err := c.resolve(endpoint)
+	if err != nil {
+		return nil, err
+	}
+	var r io.Reader
+	var body []byte
+	hasBody := method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch
+	if hasBody {
+		if r, body, err = encodeBody(request); err != nil {
+			return nil, err
+		}
+	} else if err = addQuery(dest, request); err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, method, dest.String(), r)
+	if err != nil {
+		return nil, err
+	}
+	if c.authHeader != "" {
+		req.Header.Set(c.authHeader, c.authValue)
+	}
+	if hasBody {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if accept != "" {
+		req.Header.Set("Accept", accept)
+	}
+	return c.roundTrip(req, body, hasBody, true)
+}
+
+// send is the common part of do and Send. body is the encoded request
+// body, if known, and hasBody is true if there is one.
+func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any) (resp *http.Response, err error) {
+	resp, err = c.roundTrip(req, body, hasBody, false)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))
@@ -432,6 +546,7 @@ func (c *Client) send(req *http.Request, body []byte, hasBody bool, response any
 		return
 	}
 
+	resp.Body = &limitedBody{ReadCloser: resp.Body, n: c.maxResponse}
 	err = decodeResponse(resp, response)
 	return
 }
@@ -550,4 +665,32 @@ func encodeBody(request any) (r io.Reader, body []byte, err error) {
 		}
 	}
 	return bytes.NewReader(body), body, nil
+}
+
+// ErrResponseTooLarge is returned when a response body is larger than
+// the limit set with [MaxResponseSize]
+var ErrResponseTooLarge = errors.New("rest: response body too large")
+
+// limitedBody returns ErrResponseTooLarge, and not a silent truncation,
+// if more than n bytes can be read
+type limitedBody struct {
+	io.ReadCloser
+	n int64
+}
+
+func (l *limitedBody) Read(p []byte) (int, error) {
+	if l.n <= 0 {
+		// n is spent, so any more data is too much
+		var one [1]byte
+		if k, _ := l.ReadCloser.Read(one[:]); k > 0 {
+			return 0, ErrResponseTooLarge
+		}
+		return 0, io.EOF
+	}
+	if int64(len(p)) > l.n {
+		p = p[:l.n]
+	}
+	k, err := l.ReadCloser.Read(p)
+	l.n -= int64(k)
+	return k, err
 }

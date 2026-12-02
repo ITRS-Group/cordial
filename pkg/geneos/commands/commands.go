@@ -21,7 +21,6 @@ limitations under the License.
 package commands
 
 import (
-	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -40,6 +39,7 @@ import (
 
 	"github.com/itrs-group/cordial/pkg/config"
 	"github.com/itrs-group/cordial/pkg/geneos/xpath"
+	"github.com/itrs-group/cordial/pkg/rest"
 )
 
 // Command is the wrapper for a Geneos REST Command
@@ -297,6 +297,27 @@ func (c *Connection) endpointURL(endpoint string) (*url.URL, error) {
 	return base.ResolveReference(r), nil
 }
 
+// open sends an HTTP request to the REST endpoint using a
+// [rest.Client] that shares the connection's HTTP client and
+// authentication, and returns the response with the body unread, for
+// any status. A redirect that would change the method is returned as a
+// [*rest.RedirectError], as the command was then not run.
+func (c *Connection) open(ctx context.Context, method string, u *url.URL, body any, accept string) (*http.Response, error) {
+	// the request setup function cannot return an error, so check
+	// that the credentials can be used first
+	if err := c.authenticate(&http.Request{Header: make(http.Header)}); err != nil {
+		return nil, err
+	}
+	rc := rest.NewClient(
+		rest.BaseURL(u),
+		rest.HTTPClient(c.httpClient()),
+		rest.SetupRequestFunc(func(req *http.Request, _ *rest.Client, _ []byte) {
+			_ = c.authenticate(req)
+		}),
+	)
+	return rc.Open(ctx, method, u, body, accept)
+}
+
 // request sends an HTTP request to the REST endpoint and returns the
 // response, with the body read (up to maxResponseSize) and closed. The
 // Accept header is set to accept.
@@ -306,12 +327,7 @@ func (c *Connection) request(ctx context.Context, method, endpoint string, body 
 		return
 	}
 
-	req, err := c.newRequest(ctx, method, u, body, accept)
-	if err != nil {
-		return
-	}
-
-	resp, err = c.httpClient().Do(req)
+	resp, err = c.open(ctx, method, u, body, accept)
 	if err != nil {
 		return
 	}
@@ -324,28 +340,6 @@ func (c *Connection) request(ctx context.Context, method, endpoint string, body 
 	if len(b) > maxResponseSize {
 		err = fmt.Errorf("response from %s exceeds %d bytes", u.Redacted(), maxResponseSize)
 	}
-	return
-}
-
-// newRequest creates a request with authentication, and a JSON body if
-// body is not nil
-func (c *Connection) newRequest(ctx context.Context, method string, u *url.URL, body any, accept string) (req *http.Request, err error) {
-	var r io.Reader
-	if body != nil {
-		var q []byte
-		if q, err = json.Marshal(body); err != nil {
-			return
-		}
-		r = bytes.NewReader(q)
-	}
-	if req, err = http.NewRequestWithContext(ctx, method, u.String(), r); err != nil {
-		return
-	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	req.Header.Set("Accept", accept)
-	err = c.authenticate(req)
 	return
 }
 

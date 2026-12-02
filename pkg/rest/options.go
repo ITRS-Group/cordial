@@ -37,6 +37,7 @@ type restOptions struct {
 	noRedirect   bool
 	setupRequest func(req *http.Request, c *Client, body []byte)
 	logger       *slog.Logger
+	maxResponse  int64
 }
 
 func evalOptions(options ...Option) (opts *restOptions) {
@@ -44,6 +45,7 @@ func evalOptions(options ...Option) (opts *restOptions) {
 		client: &http.Client{
 			Timeout: 30 * time.Second,
 		},
+		maxResponse: DefaultMaxResponseSize,
 	}
 	opts.baseURL, _ = url.Parse("https://localhost")
 	for _, opt := range options {
@@ -133,5 +135,18 @@ func SetupRequestFunc(f func(req *http.Request, c *Client, body []byte)) Option 
 func Logger(logger *slog.Logger) Option {
 	return func(ro *restOptions) {
 		ro.logger = logger
+	}
+}
+
+// MaxResponseSize sets the most bytes of a response body that will be
+// read when decoding it, the default being [DefaultMaxResponseSize]. A
+// larger response returns [ErrResponseTooLarge]. A value of zero or
+// less sets the default.
+func MaxResponseSize(n int64) Option {
+	return func(ro *restOptions) {
+		if n <= 0 {
+			n = DefaultMaxResponseSize
+		}
+		ro.maxResponse = n
 	}
 }
