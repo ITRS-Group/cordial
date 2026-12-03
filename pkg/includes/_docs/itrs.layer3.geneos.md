@@ -418,6 +418,6 @@ Every component instance Managed Entity receives the common Types and variables.
 | `statsFilePath` | `<home>/stats.xml` (Gateways only) |
 | `caLogFilePath` | Instance home, log directory and `calogfile` joined (Netprobes only) |
 
-The Gateway Managed Entity name is the Gateway name with spaces replaced by underscores, followed by its role and `Gateway`. The role is read from the hot standby settings in the Gateway setup file: `primary` or `secondary` when the host matches the primary or secondary hostname, otherwise `standalone`. If the setup file cannot be read the role is empty.
+The Gateway Managed Entity name is the Gateway name with spaces replaced by underscores, followed by its role and `Gateway`. The role is read from the hot standby settings in the Gateway setup file: `Primary` or `Secondary` when the host matches the primary or secondary hostname, otherwise `Standalone`. If the setup file cannot be read the role is empty.
 
 The profiles do not assign the `Layer 3 - Geneos Gateway Info` Type.
