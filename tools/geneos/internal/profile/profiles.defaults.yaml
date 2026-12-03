@@ -27,11 +27,11 @@ profiles:
           500: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer0.foundation.xml
+            ../../includes/${site}-config/${site}-config.layer0.foundation.xml
           2: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer0.authentication.xml
+            ../../includes/${site}-config/${site}-config.layer0.authentication.xml
           10010: >
             ITRS Geneos Best Practice |
             Layer 1 - Server Health |
@@ -39,7 +39,7 @@ profiles:
           510: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer1.server-health.xml
+            ../../includes/${site}-config/${site}-config.layer1.server-health.xml
           10020: >
             ITRS Geneos Best Practice |
             Layer 2 - Application Baseline |
@@ -47,7 +47,7 @@ profiles:
           520: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer2.programs-and-logs.xml
+            ../../includes/${site}-config/${site}-config.layer2.programs-and-logs.xml
     licd:
       - name: perm
         params:
@@ -137,11 +137,11 @@ profiles:
         500: >
           ITRS Geneos Best Practice |
           ${site} Configuration |
-          ../../${site}/${site}-config.layer0.foundation.xml
+          ../../includes/${site}-config/${site}-config.layer0.foundation.xml
         2: >
           ITRS Geneos Best Practice |
           ${site} Configuration |
-          ../../${site}/${site}-config.layer0.authentication.xml
+          ../../includes/${site}-config/${site}-config.layer0.authentication.xml
         10010: >
           ITRS Geneos Best Practice |
           Layer 1 - Server Health |
@@ -149,7 +149,7 @@ profiles:
         510: >
           ITRS Geneos Best Practice |
           ${site} Configuration |
-          ../../${site}/${site}-config.layer1.server-health.xml
+          ../../includes/${site}-config/${site}-config.layer1.server-health.xml
         10020: >
           ITRS Geneos Best Practice |
           Layer 2 - Application Baseline |
@@ -157,7 +157,7 @@ profiles:
         520: >
           ITRS Geneos Best Practice |
           ${site} Configuration |
-          ../../${site}/${site}-config.layer2.programs-and-logs.xml
+          ../../includes/${site}-config/${site}-config.layer2.programs-and-logs.xml
         10021: >
           ITRS Geneos Best Practice |
           Layer 2 - Database Health |
@@ -165,7 +165,7 @@ profiles:
         521: >
           ITRS Geneos Best Practice |
           ${site} Configuration |
-          ../../${site}/${site}-config.layer2.database-health.xml
+          ../../includes/${site}-config/${site}-config.layer2.database-health.xml
         10030: >
           ITRS Geneos Best Practice |
           Layer 3 - Applications |
@@ -173,7 +173,7 @@ profiles:
         530: >
           ITRS Geneos Best Practice |
           ${site} Configuration |
-          ../../${site}/${site}-config.layer3.geneos.xml
+          ../../includes/${site}-config/${site}-config.layer3.geneos.xml
     netprobe:
       - name: ${option:minimal?"minimal:":""}localhost
         params:
@@ -391,11 +391,11 @@ profiles:
           500: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer0.foundation.xml
+            ../../includes/${site}-config/${site}-config.layer0.foundation.xml
           2: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer0.authentication.xml
+            ../../includes/${site}-config/${site}-config.layer0.authentication.xml
 
           # Layer 1 - Server Health includes for the Health Gateway
           10010: >
@@ -405,7 +405,7 @@ profiles:
           510: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer1.server-health.xml
+            ../../includes/${site}-config/${site}-config.layer1.server-health.xml
 
           # Layer 2 - Application Baseline includes for the Health Gateway
           10020: >
@@ -415,7 +415,7 @@ profiles:
           520: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer2.programs-and-logs.xml
+            ../../includes/${site}-config/${site}-config.layer2.programs-and-logs.xml
 
           # Layer 3 - Applications includes for the Health Gateway
           10030: >
@@ -425,7 +425,7 @@ profiles:
           530: >
             ITRS Geneos Best Practice |
             ${site} Configuration |
-            ../../${site}/${site}-config.layer3.geneos.xml
+            ../../includes/${site}-config/${site}-config.layer3.geneos.xml
 
     netprobes:
       - name: ${option:minimal?"minimal:":""}${hostname} Probe Health

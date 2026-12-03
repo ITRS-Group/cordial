@@ -37,12 +37,12 @@ func TestInitRestoreInitialisesBeforeRebuild(t *testing.T) {
 	}
 	backup := filepath.Join(t.TempDir(), "backup.tar.gz")
 	writeInitArchive(t, backup, map[string]string{
-		"gateway/gateways/restored/gateway.json":                     `{"name":"restored"}`,
-		"gateway/shared/restored.txt":                                "restored shared contents",
-		"gateway/config/config.layer0.foundation.xml":                "restored config contents",
-		"gateway/local/local-config.layer0.foundation.xml":           "restored site contents",
-		"gateway/includes/itrs.layer0.foundation.xml":                "restored primary include",
-		"gateway/includes/itrs-v0.0.1/itrs.layer1.server-health.xml": "restored linked include",
+		"gateway/gateways/restored/gateway.json":                           `{"name":"restored"}`,
+		"gateway/shared/restored.txt":                                      "restored shared contents",
+		"gateway/config/config.layer0.foundation.xml":                      "restored config contents",
+		"gateway/includes/local-config/local-config.layer0.foundation.xml": "restored site contents",
+		"gateway/includes/itrs.layer0.foundation.xml":                      "restored primary include",
+		"gateway/includes/itrs-v0.0.1/itrs.layer1.server-health.xml":       "restored linked include",
 	}, map[string]string{
 		"gateway/includes/itrs.layer1.server-health.xml": "itrs-v0.0.1/itrs.layer1.server-health.xml",
 	})
@@ -53,12 +53,12 @@ func TestInitRestoreInitialisesBeforeRebuild(t *testing.T) {
 	}
 	for path, want := range map[string]string{
 		templatePath: customTemplate,
-		filepath.Join(root, "gateway", "gateways", "restored", "instance.setup.xml"):  customTemplate,
-		filepath.Join(root, "gateway", "shared", "restored.txt"):                      "restored shared contents",
-		filepath.Join(root, "gateway", "config", "config.layer0.foundation.xml"):      "restored config contents",
-		filepath.Join(root, "gateway", "local", "local-config.layer0.foundation.xml"): "restored site contents",
-		filepath.Join(root, "gateway", "includes", "itrs.layer0.foundation.xml"):      "restored primary include",
-		filepath.Join(root, "gateway", "includes", "itrs.layer1.server-health.xml"):   "restored linked include",
+		filepath.Join(root, "gateway", "gateways", "restored", "instance.setup.xml"):                     customTemplate,
+		filepath.Join(root, "gateway", "shared", "restored.txt"):                                         "restored shared contents",
+		filepath.Join(root, "gateway", "config", "config.layer0.foundation.xml"):                         "restored config contents",
+		filepath.Join(root, "gateway", "includes", "local-config", "local-config.layer0.foundation.xml"): "restored site contents",
+		filepath.Join(root, "gateway", "includes", "itrs.layer0.foundation.xml"):                         "restored primary include",
+		filepath.Join(root, "gateway", "includes", "itrs.layer1.server-health.xml"):                      "restored linked include",
 	} {
 		got, err := os.ReadFile(path)
 		if err != nil || string(got) != want {

@@ -11,8 +11,8 @@ Files included, relative to your Geneos installation directory, for the example 
 | File | Purpose |
 | ---- | ------- |
 | `gateway/includes/itrs.layer0.foundation.xml` | ITRS foundation definitions - read-only, replaced on update |
-| `gateway/acme/acme-config.layer0.foundation.xml` | Your site foundation settings - empty by default, never overwritten |
-| `gateway/acme/acme-config.layer0.authentication.xml` | Example authentication settings - see [Layer 0 Authentication](config.layer0.authentication.md) |
+| `gateway/includes/acme-config/acme-config.layer0.foundation.xml` | Your site foundation settings - empty by default, never overwritten |
+| `gateway/includes/acme-config/acme-config.layer0.authentication.xml` | Example authentication settings - see [Layer 0 Authentication](config.layer0.authentication.md) |
 
 The `itrs` file is extracted into a version directory and linked from the `includes` directory, so Gateways always reference the same path:
 
@@ -20,10 +20,10 @@ The `itrs` file is extracted into a version directory and linked from the `inclu
 gateway/
 ├── includes/
 │   ├── itrs.layer0.foundation.xml -> itrs-vx.y.z/itrs.layer0.foundation.xml
-│   └── itrs-vx.y.z/itrs.layer0.foundation.xml
-└── acme/
-    ├── acme-config.layer0.authentication.xml
-    └── acme-config.layer0.foundation.xml
+│   ├── itrs-vx.y.z/itrs.layer0.foundation.xml
+│   └── acme-config/
+│       ├── acme-config.layer0.authentication.xml
+│       └── acme-config.layer0.foundation.xml
 ```
 
 >[!NOTE]
@@ -55,7 +55,7 @@ The `all`, `demo` and `health-gateway` profiles add the functional include to th
        <include>
            <priority>5000</priority>
            <required>true</required>
-           <location>../../acme/acme-config.layer0.foundation.xml</location>
+           <location>../../includes/acme-config/acme-config.layer0.foundation.xml</location>
        </include>
    </includeGroup>
    ```

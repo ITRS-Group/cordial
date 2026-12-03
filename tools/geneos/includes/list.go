@@ -1048,7 +1048,7 @@ func getSharedIncludes(h *geneos.Host, gwDir string) (includes []includeFile, er
 		return nil, err
 	}
 	dirs := slices.Clone(includeDirs)
-	dirs = append(dirs, geneos.SiteName())
+	dirs = append(dirs, path.Join("includes", geneos.SiteConfigDir()))
 	for _, dir := range dirs {
 		root := h.Join(gwDir, dir)
 		err = h.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

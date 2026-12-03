@@ -129,7 +129,6 @@ var Component = geneos.Component{
 
 	Directories: []string{
 		path.Join("packages", name),
-		path.Join(name, "config"),
 		path.Join(name, "gateways"),
 		path.Join(name, "includes"),
 		path.Join(name, "shared"),
@@ -144,9 +143,6 @@ var Component = geneos.Component{
 		path.Join(name, "config"),
 		path.Join(name, "includes"),
 		path.Join(name, "shared"),
-	},
-	AdditionalSharedDirectories: func() []string {
-		return []string{path.Join(name, geneos.SiteName())}
 	},
 
 	ApplyProfile: applyProfile,

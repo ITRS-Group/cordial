@@ -19,7 +19,7 @@ For the example site name `acme`, the files are installed as:
 | File | Purpose |
 | --- | --- |
 | `gateway/includes/itrs.layer2.database-health.xml` | Upgradeable database monitoring definitions |
-| `gateway/acme/acme-config.layer2.database-health.xml` | Site-specific environments and overrides - empty by default |
+| `gateway/includes/acme-config/acme-config.layer2.database-health.xml` | Site-specific environments and overrides - empty by default |
 
 The `demo` profile adds both files to the Demo Gateway, at priorities `10021` (functional) and `521` (site). No other profile uses this include.
 
@@ -79,7 +79,7 @@ Gateway Setup Editor or the include XML below.
     <include>
         <priority>500</priority>
         <required>true</required>
-        <location>../../acme/acme-config.layer2.database-health.xml</location>
+        <location>../../includes/acme-config/acme-config.layer2.database-health.xml</location>
     </include>
 </includeGroup>
 ```

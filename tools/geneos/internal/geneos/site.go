@@ -18,6 +18,19 @@ func SiteName() string {
 	return strings.ReplaceAll(site, " ", "_")
 }
 
+// SiteConfigDir returns the name of the site configuration directory,
+// which is installed under the Gateway includes directory, e.g.
+// "acme-config" for the site "acme".
+func SiteConfigDir() string {
+	return SiteName() + SiteConfigSuffix
+}
+
+// SiteConfigSuffix is appended to the site name to give the name of the
+// site configuration directory and the prefix of the files in it.
+// Directories with this suffix in the includes directory are never
+// include source version directories.
+const SiteConfigSuffix = "-config"
+
 // ValidateSite rejects unsafe path components and reserved Gateway directory names.
 func ValidateSite(site string) error {
 	if site == "" {

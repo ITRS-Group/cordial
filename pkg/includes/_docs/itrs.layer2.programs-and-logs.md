@@ -13,7 +13,7 @@ Files included, relative to your Geneos installation directory, for the example 
 | File | Purpose |
 | ---- | ------- |
 | `gateway/includes/itrs.layer2.programs-and-logs.xml` | ITRS monitoring definitions - read-only, replaced on update |
-| `gateway/acme/acme-config.layer2.programs-and-logs.xml` | Your site configuration - created from the `config.layer2.programs-and-logs.xml` template, never overwritten |
+| `gateway/includes/acme-config/acme-config.layer2.programs-and-logs.xml` | Your site configuration - created from the `config.layer2.programs-and-logs.xml` template, never overwritten |
 
 The `itrs` file is extracted into a version directory and linked from the `includes` directory, so Gateways always reference the same path:
 
@@ -21,8 +21,8 @@ The `itrs` file is extracted into a version directory and linked from the `inclu
 gateway/
 ├── includes/
 │   ├── itrs.layer2.programs-and-logs.xml -> itrs-vx.y.z/itrs.layer2.programs-and-logs.xml
-│   └── itrs-vx.y.z/itrs.layer2.programs-and-logs.xml
-└── acme/acme-config.layer2.programs-and-logs.xml
+│   ├── itrs-vx.y.z/itrs.layer2.programs-and-logs.xml
+│   └── acme-config/acme-config.layer2.programs-and-logs.xml
 ```
 
 >[!NOTE]
@@ -69,7 +69,7 @@ The former `itrs.level2.application-core.xml` include and its matching site conf
        <include>
            <priority>500</priority>
            <required>true</required>
-           <location>../../acme/acme-config.layer2.programs-and-logs.xml</location>
+           <location>../../includes/acme-config/acme-config.layer2.programs-and-logs.xml</location>
        </include>
    </includeGroup>
    ```

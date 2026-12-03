@@ -9,7 +9,7 @@ Files included, relative to your Geneos installation directory, for the example 
 | File | Purpose |
 | ---- | ------- |
 | `gateway/includes/itrs.layer1.server-health.xml` | ITRS monitoring definitions - read-only, replaced on update |
-| `gateway/acme/acme-config.layer1.server-health.xml` | Your site configuration - a Managed Entity Group and an empty override Environment, never overwritten |
+| `gateway/includes/acme-config/acme-config.layer1.server-health.xml` | Your site configuration - a Managed Entity Group and an empty override Environment, never overwritten |
 
 The `itrs` file is extracted into a version directory and linked from the `includes` directory, so Gateways always reference the same path:
 
@@ -17,8 +17,8 @@ The `itrs` file is extracted into a version directory and linked from the `inclu
 gateway/
 ├── includes/
 │   ├── itrs.layer1.server-health.xml -> itrs-vx.y.z/itrs.layer1.server-health.xml
-│   └── itrs-vx.y.z/itrs.layer1.server-health.xml
-└── acme/acme-config.layer1.server-health.xml
+│   ├── itrs-vx.y.z/itrs.layer1.server-health.xml
+│   └── acme-config/acme-config.layer1.server-health.xml
 ```
 
 >[!NOTE]
@@ -67,7 +67,7 @@ Rule XPaths must use the original dataview name, not a display name. On Windows 
        <include>
            <priority>500</priority>
            <required>true</required>
-           <location>../../acme/acme-config.layer1.server-health.xml</location>
+           <location>../../includes/acme-config/acme-config.layer1.server-health.xml</location>
        </include>
    </includeGroup>
    ```

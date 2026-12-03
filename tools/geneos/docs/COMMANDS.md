@@ -1283,7 +1283,7 @@ If there are no instances selected then the archive is named either simple `gene
 
 Instances matching across multiple hosts are not supported, and this returns an error. If the instance (or all matching instances) are on the same remote host then these are all saved and the default filename will include the host label (the `geneos host` name).
 
-To include the component shared directory/directories, use the `--shared` option. For Gateways this includes the configured site directory `gateway/<site>`, or `gateway/local` when no site is configured.
+To include the component shared directory/directories, use the `--shared` option. For Gateways this includes the site configuration directory, which is under `gateway/includes`.
 
 Shared-directory symlinks, including Gateway include links, are archived as links without following them. Targets must remain inside the Geneos installation; external targets cause an error. Absolute targets inside the installation are saved as relative targets so the archive can be restored under a different root. Internal dangling links are preserved.
 
@@ -2954,6 +2954,9 @@ Geneos Gateway includes package reusable monitoring definitions and editable con
 
 The `itrs.*.xml` files are functional includes. Treat them as read-only and upgrade them by installing a newer release. The `config.*.xml` files are local configuration templates; customize these or copy their settings into the Gateway setup. Installing files does not automatically add them to a Gateway's setup or enable monitoring.
 
+> [!NOTE]
+> There is intentionally no read-only, versioned `itrs.layer0.authentication.xml`. Authentication is specific to each site, so only the `config.layer0.authentication.xml` template is supplied. It is installed once as your site's `<site>-config.layer0.authentication.xml`, as a starting point for new installations, and is never overwritten. It turns user authentication on and includes an enabled catch-all administrator; the named example users are disabled. The Gateway setup template no longer contains authentication settings, so a bare Gateway starts with authentication off. The `all`, `demo` and `health-gateway` profiles add this file.
+
 ## Monitoring Layers
 
 The Geneos Best Practice layers describe the scope and depth of monitoring, from the monitoring platform itself through infrastructure and applications to services and business activity. Layer numbers are not file versions or include priorities.
@@ -3002,7 +3005,7 @@ flowchart LR
     classDef site fill:#e8f1fb,stroke:#5b8def,color:#111827
     classDef itrs fill:#f3f4f6,stroke:#9ca3af,color:#111827
 
-    subgraph siteg["Site files, editable (acme/)"]
+    subgraph siteg["Site files, editable (includes/acme-config/)"]
         C0("config.layer0.*")
         C1("config.layer1.*")
         C2("config.layer2.*")
@@ -3040,17 +3043,21 @@ gateway/
 ├── includes/
 │   ├── itrs.layer0.foundation.xml -> itrs-v2.0.0/itrs.layer0.foundation.xml
 │   ├── acme.trading.xml -> acme-v1.2.3/acme.trading.xml
+│   ├── holidays.layer0.eu.xml -> holidays-v2026.12.02/holidays.layer0.eu.xml
 │   ├── ...
 │   ├── itrs-v2.0.0/
 │   │   ├── itrs.layer0.foundation.xml
 │   │   └── ...
-│   └── acme-v1.2.3/
-│       ├── acme.trading.xml
+│   ├── holidays-v2026.12.02/
+│   │   ├── holidays.layer0.eu.xml
+│   │   └── ...
+│   ├── acme-v1.2.3/
+│   │   ├── acme.trading.xml
+│   │   └── ...
+│   └── acme-config/
+│       ├── acme-config.layer0.authentication.xml
+│       ├── acme-config.trading.xml
 │       └── ...
-└── acme/
-    ├── acme-config.layer0.authentication.xml
-    ├── acme-config.trading.xml
-    └── ...
 ```
 
 The links let Gateway setups use a stable path while the target version changes. Configuration templates are regular files named `<site>-config.*.xml`, copied only when absent and not overwritten by later installs. Keeping `-config` in the filename distinguishes a site override from a functional include even when source and site have the same name. The archive itself always uses the `config` names listed above. Templates from different sources share the site directory, so choose distinct template basenames unless they are deliberately shared.
@@ -3069,8 +3076,6 @@ The links let Gateway setups use a stable path while the target version changes.
 > - Use the same site name on all Geneos servers for consistent paths.
 >
 > - Changing the site name later does not rewrite existing Gateway setups. Review their paths and populate the new site directory before switching them.
-
-On installation, files from the older `gateway/includes/config` directory and the previous `<site>.*.xml` site naming are copied to `<site>-config.*.xml` before new templates are installed. Existing destination files are not replaced, and originals remain for previous Gateway setups. The script copies all legacy config files and does not inspect Gateway setup references.
 
 ## Installation
 
@@ -3104,7 +3109,7 @@ top-level files and links.
 
 ## How-To
 
-Installing include files only makes them available on disk. Use the Gateway Setup Editor (GSE) to add the include files to each Gateway setup and attach the provided types to the appropriate managed entities. Reference the stable top-level link for functional includes, for example `../../includes/itrs.layer1.server-health.xml`, and the site template, for example `../../acme/acme-config.layer1.server-health.xml`; adjust relative paths for the Gateway setup location and your site name. Prefer such relative paths over absolute paths so the Gateway deployment remains relocatable. Do not reference the version directory directly. Include priorities must be unique. For a functional include and its local config, give the config include a numerically lower priority so its settings take precedence. Review each template before enabling it.
+Installing include files only makes them available on disk. Use the Gateway Setup Editor (GSE) to add the include files to each Gateway setup and attach the provided types to the appropriate managed entities. Reference the stable top-level link for functional includes, for example `../../includes/itrs.layer1.server-health.xml`, and the site template, for example `../../includes/acme-config/acme-config.layer1.server-health.xml`; adjust relative paths for the Gateway setup location and your site name. Prefer such relative paths over absolute paths so the Gateway deployment remains relocatable. Do not reference the version directory directly. Include priorities must be unique. For a functional include and its local config, give the config include a numerically lower priority so its settings take precedence. Review each template before enabling it.
 
 ### Manage with shell tools
 
@@ -3230,11 +3235,9 @@ geneos includes delete [VERSION_PATTERN...] [flags]
 
 <sub>[Up: geneos includes](#geneos-includes) | [Top: geneos](#geneos)</sub>
 
-Repair broken local include references, and update references to the old `config` directory to site files, in gateway setup files on the selected host. With no names, all gateways are checked. Optional instance names and shell-style glob patterns select gateways just as for `includes list --gateway`; quote patterns to prevent shell expansion. Only matching gateways are changed, but valid include references from all gateways remain available as repair candidates.
+Repair broken local include references in gateway setup files on the selected host. With no names, all gateways are checked. Optional instance names and shell-style glob patterns select gateways just as for `includes list --gateway`; quote patterns to prevent shell expansion. Only matching gateways are changed, but valid include references from all gateways remain available as repair candidates.
 
 Only references with exactly one valid same-basename replacement are changed. HTTP and HTTPS locations, valid files, unmatched names, and ambiguous matches are left unchanged. Candidates are installed shared and versioned includes and valid include references from gateway setups. A top-level active link in `gateway/includes` is preferred over archived version directories. Without an active link, multiple distinct versions of a file make the match ambiguous. Symlinks and paths resolving to the same file count as one candidate.
-
-References to files under `gateway/includes/config` are also changed to the corresponding site file `gateway/<site>/<site>-config.*` (`config.*` gains a `<site>-` prefix; other names and subdirectories are unchanged) but only if that file exists with exactly the same content as the old one. The previous `gateway/<site>/<site>.*` naming can be migrated to `<site>-config.*` on the same condition. Changed or missing site files leave the reference as it is.
 
 Each matching gateway reports its repairs or `no changes made`. Broken references without a unique replacement are reported with the number of matching files and left unchanged; these skips are not command errors.
 
@@ -3314,7 +3317,7 @@ Choose a destination within the Gateway deployment that Gateway setup files
 can reference relatively, so relocating the deployment does not require
 changing setup-file paths.
 
-Configuration templates are installed under `gateway/<site>/<site>-config.*.xml`, next to `gateway/includes`. Choose a site name representing the company, customer, or client using the deployment, rather than a region or environment; for example, use `geneos config set site=acme` for Acme Corp. The `-config` infix distinguishes local overrides from functional includes when source and site have the same name. The archive retains its original `config/` and `config.*.xml` names. Templates from different sources share this site directory; use distinct template basenames to avoid sharing a destination.
+Configuration templates are installed under `gateway/includes/<site>-config/<site>-config.*.xml`, inside the `gateway/includes` directory. Choose a site name representing the company, customer, or client using the deployment, rather than a region or environment; for example, use `geneos config set site=acme` for Acme Corp. The `-config` infix distinguishes local overrides from functional includes when source and site have the same name. The archive retains its original `config/` and `config.*.xml` names. Templates from different sources share this site directory; use distinct template basenames to avoid sharing a destination.
 
 > [!NOTE]
 > Please note the following when choosing and using a site name:
@@ -3331,10 +3334,6 @@ Configuration templates are installed under `gateway/<site>/<site>-config.*.xml`
 >
 > - Changing the site name later can have unforeseen effects: existing Gateway setups and user profile files are not rewritten. Review them and run `geneos includes install` to populate the new site directory.
 
-Before installing templates, files under `gateway/includes/config` that are in active use by a Gateway setup on the selected host, as shown by `geneos includes list --gateway`, are copied to the new site directory without replacing existing destinations. Unused files and remote includes are not copied. `config.*` filenames gain a `<site>-` prefix, and subdirectories are created as needed. Referenced files using the previous `gateway/<site>/<site>.*.xml` naming are also copied to `<site>-config.*.xml`. Originals are left intact for older Gateway setups. Existing symlinks are copied as regular files containing their targets' contents; broken links cause an error. Templates are installed only when no destination exists. Run `geneos includes fix` to migrate references where old and new contents match.
-
-The standalone `scripts/install-includes.sh` cannot make this check without the `geneos` command and so still copies every file from the old directory.
-
 Missing top-level include links are created automatically. Existing files and links are left alone unless `--update` (`-U`) is given, which replaces them with links to the installed version. When an archive is supplied, updates target the version in the archive; otherwise they target the version embedded in the executable.
 
 With `--update`, a preflight checks obsolete links against gateway setups before any links are changed, as for `includes update`. Cleanup is restricted to the installed source; other sources' links are retained. A replacement link belonging to another source is an error. Same-basename replacement files are otherwise valid updates, regardless of the old target directory. If any obsolete link without a replacement is referenced, the update fails with all links unchanged; extracted files remain installed. After a successful preflight, links are updated and unused obsolete links for that source are removed. Without `--update`, no obsolete links are removed.
@@ -3350,7 +3349,7 @@ geneos include install --prefix holidays --update geneos-holiday-includes-v2026.
 
 The archive is read locally; the global `--host` (`-H`) option selects the installation destination. Completed filesystem operations are not rolled back if a later operation fails.
 
-Installation reports extracted or unchanged versioned files, extracted or preserved site templates, copied or skipped legacy configuration files, and created, updated or preserved top-level include paths. Existing site templates are reported as skipped, not compared or overwritten.
+Installation reports extracted or unchanged versioned files, extracted or preserved site templates, and created, updated or preserved top-level include paths. Existing site templates are reported as skipped, not compared or overwritten.
 
 ## Usage
 
@@ -4658,7 +4657,7 @@ Use `geneos set profile NAME config.profiles=/path/to/custom.yaml` to change the
 
 The supplied configuration is [internal/profile/profiles.defaults.yaml](../../profile/profiles.defaults.yaml). Use it as an example. Put installation-specific changes in your selected profile file, not in the source file.
 
-Supplied Gateway profiles use `${site}` for configuration include paths. Choose a site name representing the company, customer, or client using the deployment, rather than a region or environment. For example, for Acme Corp, `geneos config set site=acme` resolves `../../${site}/${site}-config.layer1.server-health.xml` to `../../acme/acme-config.layer1.server-health.xml`.
+Supplied Gateway profiles use `${site}` for configuration include paths. Choose a site name representing the company, customer, or client using the deployment, rather than a region or environment. For example, for Acme Corp, `geneos config set site=acme` resolves `../../includes/${site}-config/${site}-config.layer1.server-health.xml` to `../../includes/acme-config/acme-config.layer1.server-health.xml`.
 
 > [!NOTE]
 > Please note the following when choosing and using a site name:
@@ -5543,7 +5542,7 @@ Existing instances will not be overwritten, similarly for shared directories. It
 
 With `--shared`, symlinks in shared directories are restored as links, including dangling links whose targets remain inside the installation. Existing files and links are kept. Link targets that escape the installation and archive entries that write through symlinked directories are rejected. `geneos init --restore` uses the same checks and preserves restored include links when filling missing bundled files.
 
-Gateway site files are restored from the directory matching the currently configured site, or `gateway/local` when no site is configured. Set the same site as the backup before restoring, including when using `geneos init --restore`.
+Gateway site files are restored as part of the shared `gateway/includes` directory, in the `<site>-config` directory (`local-config` when no site is configured). Set the same site as the backup before restoring, including when using `geneos init --restore`.
 
 The command accepts a combination of filenames and instance name patterns, with optional renaming, and distinguishes them by validating the arguments. Any arguments that are not valid instance names (or wildcard or rename patterns) are treated as archive files. In case your archive file matches a valid instance name you should either use an absolute path to the file or a `./` prefix.
 

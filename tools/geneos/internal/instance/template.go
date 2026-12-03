@@ -188,7 +188,9 @@ func ExecuteTemplate(i geneos.Instance, outputPath string, name string, defaultT
 			// be unqiue, perfect for maps.
 			if ok {
 				i.Log().Debug("processing includes for gateway", slog.Any("includes", includes))
-				for k, v := range includes {
+				// range over a copy, as processIncludeString adds group
+				// entries to the map and these must not be visited
+				for k, v := range maps.Clone(includes) {
 					vs, ok := v.(string) // convert the value to a string for further processing
 					if !ok {
 						i.Log().Warn("unexpected include format, expected string", slog.Any("include", v), slog.String("type", fmt.Sprintf("%T", v)))

@@ -9,7 +9,7 @@ Files included, relative to your Geneos installation directory, for the example 
 | File | Purpose |
 | ---- | ------- |
 | `gateway/includes/itrs.layer3.geneos.xml` | ITRS monitoring definitions - read-only, replaced on update |
-| `gateway/acme/acme-config.layer3.geneos.xml` | Your site configuration - example hierarchy and empty environments, never overwritten |
+| `gateway/includes/acme-config/acme-config.layer3.geneos.xml` | Your site configuration - example hierarchy and empty environments, never overwritten |
 
 If no site name is set, the directory and prefix are `local`.
 
@@ -40,7 +40,7 @@ Treat the functional include as read-only so it can be upgraded from later relea
        <include>
            <priority>530</priority>
            <required>true</required>
-           <location>../../acme/acme-config.layer3.geneos.xml</location>
+           <location>../../includes/acme-config/acme-config.layer3.geneos.xml</location>
        </include>
    </includeGroup>
    ```

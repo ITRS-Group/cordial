@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"strings"
-	"sync"
 
 	"github.com/itrs-group/cordial"
 	"github.com/itrs-group/cordial/pkg/config"
@@ -17,11 +16,6 @@ import (
 	"github.com/itrs-group/cordial/tools/geneos/internal/responses"
 	"github.com/itrs-group/cordial/tools/geneos/internal/values"
 )
-
-// initialised records the components that have been initialised for
-// each host, as a component's Initialise function is only required once
-// for each host.
-var initialised sync.Map
 
 // DeployProfile deploys the profile `name` on host h. For each component
 // in the profile, in sorted order of component type, the required
@@ -331,18 +325,11 @@ func installPackage(h *geneos.Host, opts *profileDeployOptions, pkgct *geneos.Co
 	return nil
 }
 
-// initialiseComponent runs the component's Initialise function, once
-// for each host.
+// initialiseComponent runs the component's Initialise function, unless
+// it has already succeeded for the host, whether from here or from
+// `geneos init`.
 func initialiseComponent(h *geneos.Host, ct *geneos.Component) error {
-	if ct.Initialise == nil {
-		return nil
-	}
-	if _, done := initialised.LoadOrStore(h.String()+":"+ct.Name, struct{}{}); done {
-		return nil
-	}
-	if err := ct.Initialise(h, ct, false); err != nil {
-		// allow another attempt
-		initialised.Delete(h.String() + ":" + ct.Name)
+	if err := ct.InitialiseOnce(h, false); err != nil {
 		return fmt.Errorf("initialising component %s: %w", ct.Name, err)
 	}
 	return nil

@@ -118,7 +118,7 @@ func Fix(h *geneos.Host, dryRun bool, names ...string) error {
 		}
 		return nil
 	}
-	for _, directory := range append([]string{"includes", "config", "gateway_config", geneos.SiteName()}, includeDirs...) {
+	for _, directory := range append([]string{"includes", "config", "gateway_config"}, includeDirs...) {
 		searchRoot := h.Join(root, directory)
 		err := h.WalkDir(searchRoot, func(name string, entry fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
@@ -380,12 +380,6 @@ func fixIncludeLocation(h *geneos.Host, home, location string, candidates map[st
 	}
 	info, err = h.Stat(filename)
 	if err == nil && info.Mode().IsRegular() {
-		if replacement, err = siteConfigReplacement(h, filename); err != nil {
-			return "", err
-		}
-		if replacement != "" {
-			return includeReplacementLocation(h, home, replacement)
-		}
 		return location, nil
 	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -399,88 +393,6 @@ func fixIncludeLocation(h *geneos.Host, home, location string, candidates map[st
 		return "", err
 	}
 	return includeReplacementLocation(h, home, replacement)
-}
-
-// siteConfigReplacement returns the site configuration file that
-// replaces an old config-directory or site-named file, but only when
-// its contents match. Originals are retained.
-func siteConfigReplacement(h *geneos.Host, filename string) (string, error) {
-	legacy, err := h.Abs(h.PathTo("gateway", "includes", "config"))
-	if err != nil {
-		return "", err
-	}
-	abs, err := h.Abs(filename)
-	if err != nil {
-		return "", err
-	}
-	relative, err := h.Rel(legacy, abs)
-	if err != nil {
-		return "", nil
-	}
-	relative = h.ToSlash(relative)
-	site := geneos.SiteName()
-	oldSite := false
-	if relative == ".." || strings.HasPrefix(relative, "../") {
-		relative, err = h.Rel(h.PathTo("gateway", site), abs)
-		if err != nil {
-			return "", err
-		}
-		relative = h.ToSlash(relative)
-		if relative == ".." || strings.HasPrefix(relative, "../") || !strings.HasPrefix(h.Base(relative), site+".") {
-			return "", nil
-		}
-		oldSite = true
-	}
-	base := h.Base(relative)
-	if oldSite {
-		base = site + "-config" + strings.TrimPrefix(base, site)
-	} else if strings.HasPrefix(base, "config.") {
-		base = site + "-" + base
-	}
-	replacement, err := h.Abs(h.Join(h.PathTo("gateway", site), h.Dir(relative), base))
-	if err != nil {
-		return "", err
-	}
-	if replacement == abs {
-		return "", nil
-	}
-	info, err := h.Stat(replacement)
-	if errors.Is(err, fs.ErrNotExist) || err == nil && !info.Mode().IsRegular() {
-		return "", nil
-	}
-	if err != nil {
-		return "", fmt.Errorf("inspect site config %q: %w", replacement, err)
-	}
-	same, err := sameFileContents(h, abs, replacement)
-	if err != nil || !same {
-		return "", err
-	}
-	return replacement, nil
-}
-
-func sameFileContents(h *geneos.Host, a, b string) (bool, error) {
-	ia, err := h.Stat(a)
-	if err != nil {
-		return false, err
-	}
-	ib, err := h.Stat(b)
-	if err != nil {
-		return false, err
-	}
-	if ia.Size() != ib.Size() {
-		return false, nil
-	}
-	fa, err := h.Open(a)
-	if err != nil {
-		return false, err
-	}
-	defer fa.Close()
-	fb, err := h.Open(b)
-	if err != nil {
-		return false, err
-	}
-	defer fb.Close()
-	return compareContents(fa, fb), nil
 }
 
 // includeReplacementLocation returns the location to use for the
