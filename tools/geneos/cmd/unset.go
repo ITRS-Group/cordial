@@ -112,6 +112,7 @@ geneos unset san -g Gateway1
 
 			if len(unsetCmdValues.Keys) > 0 {
 				for _, k := range unsetCmdValues.Keys {
+					k = cf.NormalizeKey(k)
 					if cf.IsSet(k) {
 						config.Delete(cf, k)
 						changed = true

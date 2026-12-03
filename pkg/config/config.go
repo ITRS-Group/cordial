@@ -308,6 +308,16 @@ func (c *Config) SetKeyValuePairs(items ...string) (err error) {
 	return c.setKeyValuePairs(items...)
 }
 
+// NormalizeKey returns key with any deprecated "::" nested key
+// delimiters replaced by ".", logging a warning once per key, for
+// configurations that use "." as their delimiter. Other configurations
+// and keys are returned unchanged. Use it on keys that come from users,
+// such as command line arguments, before looking up, setting or
+// deleting them.
+func (c *Config) NormalizeKey(key string) string {
+	return c.normalizeKey(key)
+}
+
 // MergeConfigMap merges vals into c, with values in vals taking precedence.
 func (c *Config) MergeConfigMap(vals map[string]any) (err error) {
 	c.rwmutex.Lock()

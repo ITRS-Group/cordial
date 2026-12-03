@@ -45,6 +45,8 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **Monitoring Health:** Rename the supplied monitoring profiles and replace monitoring `level` identifiers with `layer`, including GDNA reports and dashboards. Existing configurations require migration.
 
+* **Deprecated `::` key delimiter:** `geneos set`, `unset -k`, `config set`, `config unset` and `config show` accept keys using the old `::` delimiter, such as `config::rebuild`, again, treating them as `config.rebuild` with a warning. Use `.`: support for `::` will be removed in a future release.
+
 * **Automation:** `geneos` returns a non-zero status if any requested item fails, while continuing to process other items where supported. Invalid names and configurations are rejected rather than silently ignored.
 
 * **Profiles and TLS:** Reapplying a profile now follows its saved TLS settings. Custom ports are preserved, and standard ports change only when appropriate and available.

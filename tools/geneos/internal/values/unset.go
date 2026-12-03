@@ -52,8 +52,12 @@ func Unset(i geneos.Instance, unset UnsetConfigValues) (changed bool) {
 		changed = unsetProfile("attribute", "=", unset.Attributes, options) || changed
 		changed = unsetProfile("include", ":", unset.Includes, options) || changed
 		changed = unsetProfile("type", "", unset.Types, options) || changed
-		changed = unsetProfile("param", "=", unset.Keys, options) || changed
-		for _, key := range unset.Keys {
+		keys := make(UnsetValues, len(unset.Keys))
+		for n, key := range unset.Keys {
+			keys[n] = cf.NormalizeKey(key)
+		}
+		changed = unsetProfile("param", "=", keys, options) || changed
+		for _, key := range keys {
 			if _, found := options[key]; found {
 				delete(options, key)
 				changed = true

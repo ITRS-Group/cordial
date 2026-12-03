@@ -222,6 +222,7 @@ func Set(i geneos.Instance, values Values, keyfile config.KeyFile) (cf *config.C
 			if !found || name == "" {
 				return nil, fmt.Errorf("profile options must be NAME=VALUE pairs")
 			}
+			name = cf.NormalizeKey(name)
 			if handled, err := SetProfileConfigParam(cf, name, value); handled {
 				if err != nil {
 					return nil, err
