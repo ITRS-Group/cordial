@@ -209,6 +209,15 @@ func LocalArchives(ct *Component, options ...GeneosOption) (archives []string, e
 		case !ap && bp:
 			return -1
 		default:
+			// compare release versions numerically, so that 7.10 is
+			// newer than 7.9, falling back to the file name
+			_, av, _, _, aerr := FilenameToComponentVersion(ct, a)
+			_, bv, _, _, berr := FilenameToComponentVersion(ct, b)
+			if aerr == nil && berr == nil {
+				if c := CompareVersion(av, bv); c != 0 {
+					return c
+				}
+			}
 			return strings.Compare(a, b)
 		}
 	})
