@@ -51,7 +51,7 @@ How variants are handled:
 
 Variants require Cordial v1.30.1 or later (v1.30.0 was withdrawn). With earlier Cordial versions, rename the archive to put the variant after the package version, for example `tr-gateway-1.0.0-EXCH-linux-x64.tar.gz`, which installs into the same `1.0.0+EXCH` directory. Later Cordial versions also accept the renamed archive.
 
-## Installing and Updating Packages
+## Installing and Updating
 
 The `tr-gateway` package is not available from the ITRS download site. Install a variant from Nexus or a package archive from a local file or directory.
 
@@ -184,55 +184,4 @@ The parameters described below are specific to the TR Gateway component.
 
 ## Auditing
 
-`geneos` records actions on an instance in an audit log, as JSON with one record on each line. These records are written by `geneos` and not by the application, which writes its own log. Use `geneos logs --audit`/`-A` to show the audit log, instead of the application's log.
-
-A local instance writes to its own audit log, `tr-gateway-audit.log` in the instance working directory. A remote instance does not write an instance audit log and is only recorded in the global audit log (default `${GENEOS_HOME}/audit/audit.log`).
-
-The audit log is rotated and managed using these parameters, each of which defaults to the global setting of the same name, if set, and then to the value shown:
-
-* `audit.file` (Default: `tr-gateway-audit.log`)
-
-  The path of the audit log, relative to the instance working directory.
-
-* `audit.max-size` (Default: `10`)
-
-  The size, in MiB, at which the log is rotated.
-
-* `audit.max-age` (Default: `30`)
-
-  The number of days to keep rotated logs.
-
-* `audit.max-backups` (Default: `5`)
-
-  The number of rotated logs to keep.
-
-* `audit.compression` (Default: `gzip`)
-
-  The compression of rotated logs, one of `gzip`, `zstd` or `none`.
-
-Every record has a `timestamp`, an `action`, a `command_id`, which is the same for all the records written by one run of a `geneos` command, the `username` that ran the command and an `instance` with the `component`, `name` and `host` of the instance. If the login name is different to the username, for example when using `sudo`, then it is recorded as `login`. The `result` is `success` or the error. Sensitive values are redacted. The other fields depend on the action:
-
-| Action | Other fields |
-| ------ | ------------ |
-| `add` | `port`. Also preceded by an `import` record if the YAML file was copied from the package. |
-| `import` | `source` and `file`, only when the file is the instance's YAML file. `file` alone when the file is copied from the package. |
-| `set` | The names, never the values, of what was set, in `params`, `secure`, `envs`, `secureenvs`, `attributes`, `gateways`, `types`, `includes` and `variables`. |
-| `start` | `commandline` and `pid`. |
-| `stop` | `pid`. Only recorded if the instance was running. |
-| `restart` | `oldPid` and `newPid`. |
-| `update` | `version` and `base`. Only recorded for instances that were running and were restarted by `geneos package install --update` or `geneos package update`. |
-| `enable`, `disable` | None. |
-
-Some commands also write a record with the command, for example `geneos set`, as the `action` and no other fields, in addition to any record above.
-
-```json
-{"timestamp":"2026-12-03T13:34:35+11:00","action":"import","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","file":"tr-gateway.yaml"}
-{"timestamp":"2026-12-03T13:34:35+11:00","action":"add","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","port":19000}
-{"timestamp":"2026-12-03T13:34:48+11:00","action":"set","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","params":["xms","xmx"]}
-{"timestamp":"2026-12-03T13:34:48+11:00","action":"geneos set","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success"}
-{"timestamp":"2026-12-03T13:40:00+11:00","action":"start","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","commandline":"/path/to/java ...","pid":12345}
-{"timestamp":"2026-12-03T13:46:00+11:00","action":"restart","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","oldPid":12345,"newPid":12346}
-{"timestamp":"2026-12-03T14:00:00+11:00","action":"update","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","version":"1.0.0+EXCH","base":"active_EXCH"}
-```
-
-Filter records using `jq` on the `action` field, for example `jq 'select(.action == "start")' /path/to/instance/tr-gateway-audit.log`, where the instance working directory is shown by `geneos list`.
+Actions on `tr-gateway` instances are recorded in the instance audit log, `tr-gateway-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.

@@ -1,14 +1,26 @@
-An `router` component is an instance of the Geneos Netprobe Router.
+A `netprobe-router` component is an instance of the Geneos Netprobe Router. The component can also be referred to as `router` or `netproberouter`; the help for it is `geneos help router`.
+
+The Netprobe Router is a Java application, started with the Java runtime given by `program`, which defaults to `/usr/bin/java`. It cannot be reloaded by `geneos`.
+
+## Installing and Updating
+
+Install the package for the Netprobe Router component with `geneos package install netprobe-router` and move instances to the latest installed version with `geneos package update netprobe-router`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads. The package is a `zip` archive. The type can also be given as `router`.
 
 ## Configuration
 
+The Netprobe Router instance configuration, as opposed to the runtime configuration of the Netprobe Router, is stored in the instance configuration file `netprobe-router.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
 ### Initial Setup
 
-The Netprobe Router is created with a default configuration file based on a template embedded in `geneos`. If you have upgraded `geneos` from an earlier release you can extract this template (and update others) using the `geneeos init templates` command. The default template is derived from the example in the `one-to-one` directory of the Netprobe Router package.
+The Netprobe Router is created with a default configuration file based on a template embedded in `geneos`. If you have upgraded `geneos` from an earlier release you can extract this template (and update others) using the `geneos init templates` command. The default template is derived from the example in the `one-to-one` directory of the Netprobe Router package. The `logback.xml` file from the same example is copied from the package into the instance working directory when the instance is created.
 
 ### Instance Parameters
 
 For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `4317,4319-`, the default `logfile` is `netprobe-router.log` and the default `binary` is `java`. The default `logdir` is `logs`, relative to the instance working directory, and the default `program` is `/usr/bin/java`.
 
 The parameters described below are specific to the Netprobe Router component.
 
@@ -21,40 +33,53 @@ The parameters described below are specific to the Netprobe Router component.
   The Netprobe Router's name, which can be different to the instance name. This is used in the default templates and passed as an environment variable `APP`.
 
 * `reporter-host` (Default: `localhost`)
+
 * `reporter-port` (Default: `4318`)
 
   The host and port to which the Netprobe Router connects to for outgoing connections. These are passed as environment variables `REPORTER_HOST` and `REPORTER_PORT` and are used in the default template. In real world configurations, there may be multiple outgoing connections and support for this may be added in future releases of Cordial.
 
-* `hostname` (Default: the OS host name or `localhost`)
+* `hostname` (Default: The host name of the server)
 
-  The hostname that the Netprobe Router uses to report self-monitoring metrics if they are enabled in the configuration file. This is passed as an environment variable `HOSTNAME`.
+  The hostname that the Netprobe Router uses to report self-monitoring metrics if they are enabled in the configuration file. This is passed as an environment variable `HOSTNAME`. If the host name is not known then `localhost` is used.
 
-* `xms` (Default: `512m`)
-* `xmx` (Default: `1024m`)
+* `setup` (Default: `${config:home}/router-config.yaml`)
 
-  The minimum and maximum heap size for the Router process. These are passed to the JVM as `-Xms` and `-Xmx` options. If the parameters are set with the `-Xms` and `-Xmx` prefixes then the values are passed to the JVM as-is. Otherwise the values are passed with the `-Xms` and `-Xmx` prefixes added.
+  The Netprobe Router configuration file, which is passed to the Java main class. This is generated from the template file defined in `config.template`, see below.
 
-* `logback` (Default: `logback.xml`)
+* `plugins` (Default: `${config:install}/${config:version}/plugins`)
 
-  The name of the logback configuration file to use. By default the `logback.xml` file packaged with the installed distribution is copied into the instance directory at creation time. This will not be updated when any package is updated. If you want to use a different logback configuration file then you can either edit the `logback.xml` file in the instance directory or set this parameter to point to a different logback configuration file.
+  The plugin directory, passed as the environment variable `PLUGIN_DIR`. The default is in the installed package.
 
-* `java-options` (Default: Unset)
+* `logback` (Default: `${config:home}/logback.xml`)
 
-  Additional options to pass to the JVM when starting the Router process. These are passed as multiple arguments split on white space, similar to the general `options` parameter. The difference is that the settings for `java-options` are passed to the JVM before the `-jar` option and the Router JAR file, whereas the general `options` parameter is passed after the `-jar` option and the Router JAR file.
+  The logback configuration file, passed with `-Dlogback.configurationFile`.
 
 * `main-class` (Default: `com.itrsgroup.collection.ca.Main`)
 
-  The main class to run in the Router JAR file. This is passed to the JVM as the argument after the `-jar` option and the Router JAR file. The default value is the main class packaged with the installed distribution. If you want to use a different main class then you can set this parameter to point to a different main class in the Router JAR file.
+  The Java main class to run.
 
-* `setup` (Default: `router-config.yaml`)
+* `xms` (Default: `512m`)
 
-  The path to the Netprobe Router configuration file. When creating the instance you can either import this file (using the `--import`/`-i` option) or copy it into the instance directory after creation. The default file is based on a template embedded in `geneos` which is derived from the example in the `one-to-one` directory of the Netprobe Router package. For example:
+* `xmx` (Default: `1024m`)
 
-  ```bash
-  geneos add router myrouter --import router-config.yaml=./myrouter.yaml --start
-  ```
+  The initial and maximum Java heap sizes. These parameters were previously named `minheap` and `maxheap`. A leading `-Xms` or `-Xmx` is allowed and is removed.
 
-* `plugins` (Default: `plugins` in package directory)
+* `java-options` (Default: Empty)
 
-  This parameter value is used in the default template as the value for the `pluginsDirectory` property in the Netprobe Router configuration file. It is passed as the environment variable `PLUGIN_DIR`. Note the singular for of `PLUGIN` for the environment variable, which is deliberate and based on Collection Agent configurations.
+  Additional Java options, separated by spaces, which are added after the options that `geneos` sets.
 
+### Configuration Parameters for `geneos rebuild`
+
+The following parameters control how, and if, the configuration file is rebuilt automatically and which template to use:
+
+* `config.rebuild` (Default: `initial`)
+
+  The `rebuild` parameter controls how the instance responds to the `geneos rebuild` command. With the default, `initial`, the file is only built when the instance is created. `always` rebuilds it every time and `never` stops it being rebuilt.
+
+* `config.template` (Default: `router-config.yaml.gotmpl`)
+
+  The `template` parameter controls which template file is used to build the configuration file.
+
+## Auditing
+
+Actions on `netprobe-router` instances are recorded in the instance audit log, `netprobe-router-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.

@@ -2,6 +2,10 @@
 
 A `gateway` component is an instance of a [Geneos Gateway](https://docs.itrsgroup.com/docs/geneos/current/processing/gateway_introduction/index.html).
 
+## Installing and Updating
+
+Install the package for the Gateway component with `geneos package install gateway` and move instances to the latest installed version with `geneos package update gateway`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
 ## Configuration
 
 The Gateway instance configuration, as opposed to the runtime configuration of the Gateway itself, is stored in the instance configuration file `gateway.json`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. The configuration file is stored in the instance working directory, which is shown when running the `geneos list` command. This file should not be edited directly but instead the `geneos set` and `geneos unset` commands should be used to change the configuration parameters.
@@ -26,6 +30,8 @@ An `instance.setup.xml` file is created in the Gateway instance directory. This 
 
 For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
 
+For this component the default `port` is the first free port in the range `7038-7039,7100-`, the default `logfile` is `gateway.log` and the default `binary` is `gateway2.linux_64`.
+
 The parameters described below are specific to the Gateway component.
 
 * `gatewayname` (Default: Instance Name)
@@ -37,7 +43,9 @@ The parameters described below are specific to the Gateway component.
   The Gateway setup file. If this is set to `none` or an empty string then no `-setup` option is passed on the command line. This allows for Centralised Config with Gateway Hub or Obcerv.
 
 * `licdhost` (Default: `localhost`)
+
 * `licdport` (Default: `7041`)
+
 * `licdsecure` (Default: `false`)
 
   These three parameters control the connection to the license daemon. If `licdsecure` is set to `true` then the Gateway uses TLS to connect to the license daemon.
@@ -49,6 +57,7 @@ The parameters described below are specific to the Gateway component.
   Whether to use the key file for authentication with the license daemon. If `true` then the `keyfile` parameter is used to specify the path to the key file. If `false` then the `keyfile` parameter is ignored and not passed to the Gateway. The default depends on the version of the Gateway. For versions prior to 5.10.0 the default is `false`. For versions 5.10.0 and later the default is `true` and a keyfile is automatically created for the instance if it does not already exist.
 
 * `keyfile` (Default: `${config:home}/gateway.aes` depending on version)
+
 * `prevkeyfile` (Default: Empty)
 
   The file paths for the key file and previous key file used for AES256 encryption of secrets in the Gateway configuration files. These are only used if `usekeyfile` is `true`.
@@ -64,6 +73,7 @@ The parameters described below are specific to the Gateway component.
   An optional additional port to listen on for non-TLS connections. This allows the Gateway to support both TLS and non-TLS connections at the same time.
 
 * `snapshot.username` (Default: Unset)
+
 * `snapshot.password` (Default: Unset)
 
   Optional username and password for the `snapshot` command to use when connecting to the Gateway REST API. These are used as defaults for the `snapshot` command and can be overridden on the command line by the `--user`/`-u` option. If these parameters are not set and no credentials can be found in the credentials file then the user will be prompted for a username and password when running the `snapshot` command.
@@ -113,6 +123,10 @@ Also, you should set `setup` to either an empty value or the literal `none` to t
 * `kerberos-principal` and `kerberos-keytab`
 
   To authenticate using Kerberos, set these parameters as documented in the Gateway Installation Guide.
+
+## Auditing
+
+Actions on `gateway` instances are recorded in the instance audit log, `gateway-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
