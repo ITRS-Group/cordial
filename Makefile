@@ -6,6 +6,9 @@ CREDENTIALS = ${HOME}/.config/geneos/credentials.json
 NAMESPACE = docker.itrsgroup.com
 SHA256SUM = sha256sum
 CROSS_TARGETS = linux/amd64 linux/arm64 windows/amd64 darwin/arm64
+# main documents, shipped at the top of the archive and release directory
+# and not in docs/. keep in step with the list in the Dockerfile
+TOP_DOCS = README CHANGELOG HIGHLIGHTS UPDATENOTES RUNBOOKS
 GENERATED_DOC_DIRS = tools/geneos/docs gdna/docs tools/dv2email/docs tools/ims-gateway/docs \
 	tools/gateway-reporter/docs tools/san-config/docs \
 	integrations/servicenow/docs integrations/servicenow2/docs integrations/pagerduty/docs
@@ -36,6 +39,9 @@ release: build gdna include holidays docs
 	-docker rm cordial-docs-$(VERSION)
 	docker create --name cordial-docs-$(VERSION) cordial-docs:$(VERSION)
 	docker cp cordial-docs-$(VERSION):/docs/. release-$(VERSION)/docs/
+	for name in $(TOP_DOCS); do \
+		mv release-$(VERSION)/docs/$$name.md release-$(VERSION)/docs/$$name.pdf release-$(VERSION)/; \
+	done
 	rm -f release-$(VERSION)/docs/geneos.md release-$(VERSION)/docs/geneos.pdf
 	rm -f release-$(VERSION)/docs/geneos/geneos-readme.md release-$(VERSION)/docs/geneos/geneos-readme.pdf
 	rm -f release-$(VERSION)/docs/geneos/geneos-documentation.* release-$(VERSION)/docs/geneos/geneos-install.* release-$(VERSION)/docs/geneos/geneos-ims.*

@@ -27,7 +27,7 @@ This records breaking and other upgrade-sensitive changes in Cordial. When updat
 
 * **Ports and TLS defaults:** Custom ports are preserved. Conventional Gateway (7038/7039) and Web Dashboard (8443/8080, 443/80) ports change to match the TLS configuration only when the other port of the pair is free. If it is in use, by another instance or any other process, the configured port is kept and `geneos` says which port was wanted; an occupied target port is no longer replaced by an arbitrary free port, which would break the connections of clients using the configured port. SAN and floating Netprobe gateway ports change only for the conventional 7038/7039 pair. TLS-enabled instances now always receive the instance or global minimum TLS version, defaulting to `1.2`.
 
-* **Rebuild and reload:** Profile reloads now reach members, and forced profile rebuilds reload even when generated files are unchanged. Rebuild-driven reloads skip `config.rebuild=never`. The new force action on `set` and `unset` implies rebuild and reload, but does not override `never`. Review automation that previously depended on these operations having no effect.
+* **Rebuild and reload:** Profile reloads now reach members, and forced profile rebuilds reload even when generated files are unchanged. Rebuild-driven reloads skip `config.rebuild=never`. `set` and `unset` still rebuild according to `config.rebuild` and reload when the rebuild changes something, as before. The new `--rebuild` option on them also reloads when nothing changed, and `--force` also rebuilds a Gateway setup file whose setting is `initial`; neither overrides `never`. Review automation that previously depended on these operations having no effect.
 
 * **Archive and download handling:** Download timeouts now detect connection delays and stalled transfers, not total transfer duration. Non-file ZIP inputs are staged locally and limited to 8 GiB by default; change `download.max-archive-size` or `ITRS_DOWNLOAD_MAX_ARCHIVE_SIZE` if necessary. ZIP symlinks are skipped, or rejected if they escape the destination. `restore` requires a recognizable archive extension or an explicit decompression type for STDIN, refuses terminal input, and `--list` no longer writes or rebuilds anything.
 
@@ -63,7 +63,7 @@ These changes stop commands that act on many instances, such as a `geneos tls re
 
 * **File import:** `geneos import` needs a component TYPE, instance NAMEs or `all` unless `--common` is used. Before, `geneos import ./file` copied the file into every instance of every type; use `geneos import all ./file` if that is what you want.
 
-* **Settings that are not settings:** `geneos set` fails before changing anything if an argument is neither an instance name nor a `KEY=VALUE` setting. Before, `geneos set gw1,gw2 port=7100` sent both items to every instance, each of which then failed. `aes new --update` rejects arguments that are not instance names.
+* **Settings that are not settings:** `geneos set` fails before changing anything if an argument is neither an instance name nor a `KEY=VALUE` setting. Before, `geneos set gw1,gw2 port=7100` sent both items to every instance, each of which then failed. Only the plain arguments are checked: values given with options such as `-a`, `-i`, `-t`, `-v`, `-e`, `-E`, `-g` and `-s` are not, and do not need to be `KEY=VALUE`. `aes new --update` rejects arguments that are not instance names.
 
 * **Backups:** `geneos backup` no longer overwrites an archive of the same name. The existing file is renamed with its modification time added in the `--datetime` format, for example `geneos-gateway-GW1-20261202093000.tar.gz`. Remove old archives yourself if disk space matters.
 
@@ -205,6 +205,8 @@ These changes stop commands that act on many instances, such as a `geneos tls re
 * **Removed from releases:** The original `servicenow` integration, `pagerduty` and `san-config`, together with their configurations and documentation, are no longer shipped. Use the versions in v1.30.1 or build them from source. For ServiceNow, consider moving to `servicenow2` or `ims-gateway`; both remain in releases.
 
 * **Release archive includes:** The main archive no longer contains `/etc/geneos/includes`. Use the separate versioned `geneos-includes` archive or the embedded files managed by `geneos includes` instead.
+
+* **Documentation location:** `README`, `CHANGELOG`, `HIGHLIGHTS`, `UPDATENOTES` and the new `RUNBOOKS` guide, each as `.md` and `.pdf`, are now at the top of the release archive and beside the programs in the release directory, and are no longer in `docs/`. Update any scripts or links that read them from `docs/`.
 
 ### Email, webhooks and exported reports
 

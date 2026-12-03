@@ -161,7 +161,7 @@ ENV MDPDF_STYLES=/app/pdf/print.css
 
 # base files
 COPY utils/pdf/ /app/pdf/
-COPY VERSION README.md CHANGELOG.md UPDATENOTES.md HIGHLIGHTS.md /app/cordial/
+COPY VERSION README.md CHANGELOG.md UPDATENOTES.md HIGHLIGHTS.md RUNBOOKS.md /app/cordial/
 COPY pkg /app/cordial/pkg
 # tools
 COPY tools /app/cordial/tools
@@ -262,15 +262,16 @@ RUN set -eux; \
     mmdc -p /puppeteer.json -i /app/cordial/tools/geneos/docs/COMMANDS.md -o /tmp/geneos-commands${MERMAID}.md; \
     sed 's#^---$#<div style="break-before: page; page-break-before: always;"></div>#' /tmp/geneos-commands${MERMAID}.md > /tmp/geneos-commands-pdf.md; \
     node /app/pdf/mdpdf.cjs /tmp/geneos-commands-pdf.md geneos/geneos-commands.pdf --border=15mm --gh-style; \
-    for name in CHANGELOG UPDATENOTES HIGHLIGHTS; \
+    for name in CHANGELOG UPDATENOTES HIGHLIGHTS RUNBOOKS; \
     do \
         cp "/app/cordial/$name.md" "$name.md"; \
     done; \
-    sed -i 's#(tools/geneos/TLS.md)#(geneos/geneos-tls.md)#g' UPDATENOTES.md; \
-    for name in CHANGELOG UPDATENOTES HIGHLIGHTS; \
+    sed -i 's#(tools/geneos/TLS.md)#(docs/geneos/geneos-tls.md)#g' UPDATENOTES.md RUNBOOKS.md; \
+    for name in CHANGELOG UPDATENOTES HIGHLIGHTS RUNBOOKS; \
     do \
         mmdc -p /puppeteer.json -i "$name.md" -o "/tmp/${name}${MERMAID}.md"; \
         node /app/pdf/mdpdf.cjs "/tmp/${name}${MERMAID}.md" "$name.pdf" --border=15mm --gh-style; \
+        sed -i 's#src="screenshots/#src="docs/screenshots/#g' "$name.md"; \
     done; \
     cp /app/cordial/README.md README.md; \
     mmdc -p /puppeteer.json -i /app/cordial/README.md -o /app/cordial/README${MERMAID}.md; \
@@ -366,6 +367,14 @@ RUN --mount=type=cache,id=alpine-apk,target=/var/cache/apk,sharing=locked \
 
 COPY --from=build /app/cordial/VERSION /
 COPY --from=cordial-docs /docs/. /cordial/docs/
+# the main documents go at the top of the archive, not in docs/, so that
+# they are the first thing seen; keep this list in step with TOP_DOCS in
+# the Makefile
+RUN set -eux; \
+    for name in README CHANGELOG HIGHLIGHTS UPDATENOTES RUNBOOKS; \
+    do \
+        mv "/cordial/docs/$name.md" "/cordial/docs/$name.pdf" /cordial/; \
+    done
 COPY --from=geneos-includes /geneos-includes-*.tar.gz /
 COPY --from=geneos-holidays-include /geneos-holiday-includes-*.tar.gz /
 
