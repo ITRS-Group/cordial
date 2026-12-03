@@ -162,9 +162,11 @@ geneos restart
 
 An `ac2` component is an instance of the Geneos Active Console, the Geneos desktop application.
 
-The Active Console is started in the installed package directory and uses the instance working directory as its workspace, through the default `options` below. The environment variables `DISPLAY`, `XAUTHORITY` and `TEMP` are passed to it, if they are set, as the Active Console on Linux does not work without them, and `_JAVA_OPTIONS` is set to `-Dawt.useSystemAAFontSettings=lcd`.
+The Active Console is started in the installed package directory and uses the instance working directory as its AC user directory, where it writes its configuration and temporary files, through the default `options` below. The environment variables `DISPLAY`, `XAUTHORITY` and `TEMP` are passed to it, if they are set, as the Active Console on Linux does not work without them, and `_JAVA_OPTIONS` is set to `-Dawt.useSystemAAFontSettings=lcd`.
 
 Active Console instances are not started by `geneos start` unless they are named, as `autostart` defaults to `false`; for example `geneos start ac2 NAME`. They can also be managed on Windows using `geneos.exe`. Active Console instances cannot be reloaded or rebuilt by `geneos`.
+
+The Active Console reads its startup settings from the `ActiveConsole.gci` file in the installed package directory, so they apply to every instance that uses that package version. The Active Console documentation does not describe a way to select a different file for each instance, and so `geneos` does not provide one. See the "Startup settings" page of the Active Console documentation for the settings that the file can hold.
 
 ## Installing and Updating
 
@@ -186,15 +188,11 @@ The parameters described below are specific to the Active Console component.
 
 * `options` (Default: `-wsp` followed by the instance home directory)
 
-  The command line options passed to the Active Console. The default sets the workspace to the instance working directory.
+  The command line options passed to the Active Console. The default, `-wsp`, sets the AC user directory to the instance working directory.
 
 * `autostart` (Default: `false`)
 
   Active Console instances are not started by `geneos start` unless the type and name are given.
-
-* `config` (Default: `${config:home}/ActiveConsole.gci`)
-
-  The path of the Active Console configuration file. It is recorded in the instance configuration for reference and is not passed to the Active Console by `geneos`.
 
 ## Auditing
 
