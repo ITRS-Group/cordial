@@ -41,6 +41,14 @@ Validate the account, queries, driver, database version, and required
 permissions in the target environment before production use. Extended
 samplers usually need more privileges than baseline samplers.
 
+The `Database Size` views for MySQL, MariaDB, and PostgreSQL need no extra
+grants, but they only report what the account can see. In MySQL and MariaDB,
+`information_schema.TABLES` lists only tables on which the account has a
+privilege, so a narrowly granted account under-reports the size, and the query
+can be slow on instances with very many tables. In PostgreSQL, the view lists
+only databases for which the account has `CONNECT`, which `PUBLIC` has by
+default.
+
 Use a protected password supplied through an encrypted or external Geneos
 credential mechanism. Do not put a clear-text database password in the
 include, a site file, or this example. Restrict the monitoring account to the
@@ -271,11 +279,24 @@ headlines enabled. Availability is demonstrated by a successful connection and
 fresh query result; the result does not prove that every application database
 or transaction is healthy.
 
+View names use the same Title Case vocabulary across engines, so a view that
+answers the same question has the same name wherever it appears, for example
+`System Information`, `Connections`, `Connection Limits`, `Sessions and Blocking`,
+`Wait Statistics`, `Storage Capacity`, `Database Size` and `Replication Status`.
+The engine's own term is not part of the name, as the engine is already known
+from the sampler. Where one engine has two views of the same kind, a dash and a
+short qualifier tell them apart, for example `Replication Status - Streaming` and
+`Replication Status - WAL Receiver` for PostgreSQL.
+
+Each dataview is also put in one of five groups, set in the sampler's
+Dataviews section: `Information`, `Connections`, `Performance`, `Storage` and
+`Clustering`.
+
 ### MySQL
 
 The baseline sampler collects:
 
-* **System information:** server identity, version, and read-only settings.
+* **System Information:** server identity, version, and read-only settings.
 
     ```sql
     SHOW GLOBAL VARIABLES
@@ -284,7 +305,7 @@ The baseline sampler collects:
        'read_only', 'super_read_only')
     ```
 
-* **Connections and failures:** uptime, current and running threads, the
+* **Connections:** uptime, current and running threads, the
   connection high-water mark, and cumulative connection failures.
 
     ```sql
@@ -294,14 +315,14 @@ The baseline sampler collects:
        'Max_used_connections', 'Connections', 'Aborted_connects')
     ```
 
-* **Connection limit:** the configured server connection limit.
+* **Connection Limits:** the configured server connection limit.
 
     ```sql
     SHOW GLOBAL VARIABLES
     WHERE Variable_name IN ('max_connections')
     ```
 
-* **InnoDB contention:** buffer-pool reads and requests, row-lock waits and
+* **Lock Contention:** buffer-pool reads and requests, row-lock waits and
   wait time, and slow-query count.
 
     ```sql
@@ -312,7 +333,7 @@ The baseline sampler collects:
        'Slow_queries')
     ```
 
-* **Schema inventory:** visible schemas and their default character sets and
+* **Database Inventory:** visible schemas and their default character sets and
   collations.
 
     ```sql
@@ -321,22 +342,37 @@ The baseline sampler collects:
     ORDER BY SCHEMA_NAME
     ```
 
+* **Database Size:** data, index, and total size in bytes for each schema,
+  summed over the tables the monitoring account can see. This is the size of
+  the stored data, not free disk space; there is no capacity limit to compare
+  it against.
+
+    ```sql
+    SELECT TABLE_SCHEMA AS database_name,
+           SUM(DATA_LENGTH) AS data_bytes,
+           SUM(INDEX_LENGTH) AS index_bytes,
+           SUM(DATA_LENGTH + INDEX_LENGTH) AS total_bytes
+    FROM information_schema.TABLES
+    GROUP BY TABLE_SCHEMA
+    ORDER BY TABLE_SCHEMA
+    ```
+
 The extended sampler collects:
 
-* **Group replication members.**
+* **Cluster Members.**
 
     ```sql
     SELECT MEMBER_ID, MEMBER_HOST, MEMBER_PORT, MEMBER_ROLE, MEMBER_STATE
     FROM performance_schema.replication_group_members
     ```
 
-* **Replica status.**
+* **Replication Status.**
 
     ```sql
     SHOW REPLICA STATUS
     ```
 
-* **Lock waits.**
+* **Lock Waits.**
 
     ```sql
     SELECT REQUESTING_ENGINE_LOCK_ID,
@@ -358,7 +394,7 @@ and [SHOW REPLICA STATUS](https://dev.mysql.com/doc/refman/8.4/en/show-replica-s
 
 The baseline sampler collects:
 
-* **System information:** server identity, version, read-only settings, and
+* **System Information:** server identity, version, read-only settings, and
   Galera configuration.
 
     ```sql
@@ -368,7 +404,7 @@ The baseline sampler collects:
        'wsrep_on', 'wsrep_provider')
     ```
 
-* **Connections and failures.**
+* **Connections.**
 
     ```sql
     SHOW GLOBAL STATUS
@@ -377,14 +413,14 @@ The baseline sampler collects:
        'Max_used_connections', 'Connections', 'Aborted_connects')
     ```
 
-* **Connection limit.**
+* **Connection Limits.**
 
     ```sql
     SHOW GLOBAL VARIABLES
     WHERE Variable_name IN ('max_connections')
     ```
 
-* **InnoDB contention.**
+* **Lock Contention.**
 
     ```sql
     SHOW GLOBAL STATUS
@@ -394,7 +430,7 @@ The baseline sampler collects:
        'Slow_queries')
     ```
 
-* **Galera status:** component state, membership, connection, readiness, and
+* **Cluster Status:** component state, membership, connection, readiness, and
   local state.
 
     ```sql
@@ -404,15 +440,30 @@ The baseline sampler collects:
        'wsrep_ready', 'wsrep_local_state_comment')
     ```
 
+* **Database Size:** data, index, and total size in bytes for each schema,
+  summed over the tables the monitoring account can see. This is the size of
+  the stored data, not free disk space; there is no capacity limit to compare
+  it against.
+
+    ```sql
+    SELECT TABLE_SCHEMA AS database_name,
+           SUM(DATA_LENGTH) AS data_bytes,
+           SUM(INDEX_LENGTH) AS index_bytes,
+           SUM(DATA_LENGTH + INDEX_LENGTH) AS total_bytes
+    FROM information_schema.TABLES
+    GROUP BY TABLE_SCHEMA
+    ORDER BY TABLE_SCHEMA
+    ```
+
 The extended sampler collects:
 
-* **Replica status.**
+* **Replication Status.**
 
     ```sql
     SHOW SLAVE STATUS
     ```
 
-* **Wait summary:** aggregate Performance Schema waits.
+* **Wait Statistics:** aggregate Performance Schema waits.
 
     ```sql
     SELECT EVENT_NAME, COUNT_STAR, SUM_TIMER_WAIT
@@ -435,7 +486,7 @@ and [Galera status](https://mariadb.com/docs/galera-cluster/reference/galera-clu
 
 The baseline sampler collects:
 
-* **System information:** instance identity, version, startup, uptime,
+* **System Information:** instance identity, version, startup, uptime,
   cluster-database mode, role, and status.
 
     ```sql
@@ -457,7 +508,7 @@ The baseline sampler collects:
     SELECT 'status', status FROM v$instance
     ```
 
-* **Instance state.**
+* **Instance State.**
 
     ```sql
     SELECT instance_name, host_name, status, database_status, active_state,
@@ -465,7 +516,7 @@ The baseline sampler collects:
     FROM v$instance
     ```
 
-* **Resource headroom:** process and session use against configured limits.
+* **Connection Limits:** process and session use against configured limits.
 
     ```sql
     SELECT resource_name, current_utilization, max_utilization, limit_value
@@ -473,14 +524,14 @@ The baseline sampler collects:
     WHERE resource_name IN ('processes', 'sessions')
     ```
 
-* **Tablespace capacity.**
+* **Storage Capacity.**
 
     ```sql
     SELECT tablespace_name, used_space, tablespace_size, used_percent
     FROM dba_tablespace_usage_metrics
     ```
 
-* **Session contention.**
+* **Sessions and Blocking.**
 
     ```sql
     SELECT 'user_sessions' AS metric,
@@ -493,14 +544,14 @@ The baseline sampler collects:
 
 The extended sampler collects:
 
-* **Pluggable database state.**
+* **Database State.**
 
     ```sql
     SELECT name, open_mode, restricted, recovery_status
     FROM v$pdbs
     ```
 
-* **RAC instances.**
+* **Cluster Members.**
 
     ```sql
     SELECT inst_id, instance_name, host_name, status, database_status,
@@ -509,7 +560,7 @@ The extended sampler collects:
     ORDER BY inst_id
     ```
 
-* **Data Guard transport and apply.**
+* **Replication Status.**
 
     ```sql
     SELECT inst_id, process, status, thread#, sequence#, delay_mins
@@ -530,7 +581,7 @@ and [V$SESSION](https://docs.oracle.com/en/database/oracle/oracle-database/19/re
 
 The baseline sampler collects:
 
-* **System information:** version, connected database, cluster label, startup
+* **System Information:** version, connected database, cluster label, startup
   time, uptime, recovery mode, and WAL level.
 
     ```sql
@@ -550,7 +601,7 @@ The baseline sampler collects:
     SELECT 'wal_level', current_setting('wal_level')
     ```
 
-* **Database activity and errors:** per-database commits, rollbacks, deadlocks,
+* **Database Activity:** per-database commits, rollbacks, deadlocks,
   temporary-space use, current backends, and statistics reset time.
 
     ```sql
@@ -561,7 +612,7 @@ The baseline sampler collects:
     ORDER BY datname
     ```
 
-* **Activity and contention:** active connections, lock waiters, idle
+* **Sessions and Blocking:** active connections, lock waiters, idle
   transactions, and the oldest transaction.
 
     ```sql
@@ -577,16 +628,29 @@ The baseline sampler collects:
       AND pid <> pg_backend_pid()
     ```
 
-* **Connection limit.**
+* **Connection Limits.**
 
     ```sql
     SELECT 'connection_limit' AS metric,
            current_setting('max_connections')::integer AS max_connections
     ```
 
+* **Database Size:** size in bytes of each non-template database that the
+  monitoring account can connect to. This is the size of the stored data, not
+  free disk space; there is no capacity limit to compare it against.
+
+    ```sql
+    SELECT datname AS database_name,
+           pg_database_size(datname) AS size_bytes
+    FROM pg_database
+    WHERE NOT datistemplate
+      AND has_database_privilege(datname, 'CONNECT')
+    ORDER BY datname
+    ```
+
 The extended sampler collects:
 
-* **Streaming replicas.**
+* **Replication Status - Streaming.**
 
     ```sql
     SELECT application_name, client_addr, state, sync_state,
@@ -595,7 +659,7 @@ The extended sampler collects:
     ORDER BY application_name
     ```
 
-* **WAL receiver.**
+* **Replication Status - WAL Receiver.**
 
     ```sql
     SELECT status, sender_host, sender_port, received_tli,
@@ -603,7 +667,7 @@ The extended sampler collects:
     FROM pg_stat_wal_receiver
     ```
 
-* **Statement statistics.**
+* **Statement Statistics.**
 
     ```sql
     SELECT queryid, calls, total_exec_time, mean_exec_time
@@ -624,8 +688,8 @@ and [recovery and start-time functions](https://www.postgresql.org/docs/16/funct
 
 The baseline sampler collects:
 
-* **System information:** server identity, version, clustering, HADR
-  capability, and manager state.
+* **System Information:** server identity, version, clustering, HADR
+  capability, manager state, startup time, and uptime.
 
     ```sql
     SELECT info.name, info.value
@@ -639,13 +703,9 @@ The baseline sampler collects:
       ('availability_groups_enabled', CONVERT(nvarchar(128), SERVERPROPERTY('IsHadrEnabled'))),
       ('hadr_manager_status', CONVERT(nvarchar(128), SERVERPROPERTY('HadrManagerStatus')))
     ) AS info(name, value)
-    ```
-
-* **Startup and uptime.**
-
-    ```sql
-    SELECT 'startup_time' AS name,
-           CONVERT(nvarchar(128), sqlserver_start_time, 126) AS value
+    UNION ALL
+    SELECT 'startup_time',
+           CONVERT(nvarchar(128), sqlserver_start_time, 126)
     FROM sys.dm_os_sys_info
     UNION ALL
     SELECT 'uptime_seconds',
@@ -653,7 +713,7 @@ The baseline sampler collects:
     FROM sys.dm_os_sys_info
     ```
 
-* **Database state:** access mode, read-only state, recovery model, and log
+* **Database State:** access mode, read-only state, recovery model, and log
   reuse reason.
 
     ```sql
@@ -662,7 +722,7 @@ The baseline sampler collects:
     FROM sys.databases
     ```
 
-* **Transaction log capacity.**
+* **Transaction Log Capacity.**
 
     ```sql
     SELECT DB_NAME() AS database_name, total_log_size_in_bytes,
@@ -670,7 +730,7 @@ The baseline sampler collects:
     FROM sys.dm_db_log_space_usage
     ```
 
-* **Running and blocked requests.**
+* **Sessions and Blocking.**
 
     ```sql
     SELECT 'requests' AS metric,
@@ -684,7 +744,7 @@ The baseline sampler collects:
 
 The extended sampler collects:
 
-* **Availability replica state:** local Availability Group replica state.
+* **Replication Status - Replicas:** local Availability Group replica state.
 
     ```sql
     SELECT ag.name AS availability_group,
@@ -696,7 +756,7 @@ The extended sampler collects:
     WHERE ars.is_local = 1
     ```
 
-* **Availability database state:** local Availability Group database state.
+* **Replication Status - Databases:** local Availability Group database state.
 
     ```sql
     SELECT ag.name AS availability_group,
@@ -710,7 +770,7 @@ The extended sampler collects:
     WHERE drs.is_local = 1
     ```
 
-* **Wait statistics.**
+* **Wait Statistics.**
 
     ```sql
     SELECT wait_type, waiting_tasks_count, wait_time_ms
@@ -732,7 +792,7 @@ and [sys.dm_exec_requests](https://learn.microsoft.com/en-us/sql/relational-data
 
 The baseline sampler collects:
 
-* **System information:** server name, version, and maximum connections.
+* **System Information:** server name, version, and maximum connections.
 
     ```sql
     SELECT 'server_name' AS name, @@servername AS value
@@ -742,7 +802,7 @@ The baseline sampler collects:
     SELECT 'maximum_connections', CONVERT(varchar(20), @@max_connections)
     ```
 
-* **Database inventory.**
+* **Database Inventory.**
 
     ```sql
     SELECT name, dbid, status, status2, status3, crdate
@@ -750,7 +810,7 @@ The baseline sampler collects:
     ORDER BY dbid
     ```
 
-* **Connection pressure.**
+* **Sessions and Blocking.**
 
     ```sql
     SELECT COUNT(*) AS connections,
@@ -759,7 +819,7 @@ The baseline sampler collects:
     WHERE spid <> @@spid
     ```
 
-* **Database space.**
+* **Storage Capacity.**
 
     ```sql
     EXEC master..sp_spaceused
@@ -767,7 +827,7 @@ The baseline sampler collects:
 
 The extended sampler collects:
 
-* **Process waits.**
+* **Wait Statistics.**
 
     ```sql
     SELECT w.WaitEventID, e.Description,
@@ -790,14 +850,14 @@ and [SAP ASE administration](https://help.sap.com/docs/SAP_ASE).
 
 The baseline sampler collects:
 
-* **System information:** instance, service, build, and fix-pack levels.
+* **System Information:** instance, service, build, and fix-pack levels.
 
     ```sql
     SELECT INST_NAME, SERVICE_LEVEL, BLD_LEVEL, FIXPACK_NUM
     FROM TABLE(SYSPROC.ENV_GET_INST_INFO()) AS instance_info
     ```
 
-* **Member and database state:** activation, connections, lock waits, and last
+* **Database State:** activation, connections, lock waits, and last
   backup.
 
     ```sql
@@ -807,7 +867,7 @@ The baseline sampler collects:
     ORDER BY MEMBER
     ```
 
-* **Connection states:** connection states by member.
+* **Connections:** connection states by member.
 
     ```sql
     SELECT COORD_MEMBER, APPLICATION_STATE, COUNT(*) AS connections
@@ -816,7 +876,7 @@ The baseline sampler collects:
     ORDER BY COORD_MEMBER, APPLICATION_STATE
     ```
 
-* **Tablespace capacity:** tablespace capacity and state.
+* **Storage Capacity:** tablespace capacity and state.
 
     ```sql
     SELECT MEMBER, TBSP_NAME, TBSP_STATE, TBSP_TYPE,
@@ -827,7 +887,7 @@ The baseline sampler collects:
 
 The extended sampler collects:
 
-* **Transaction log:** transaction-log use.
+* **Transaction Log Capacity:** transaction-log use.
 
     ```sql
     SELECT MEMBER, TOTAL_LOG_USED_KB, TOTAL_LOG_AVAILABLE_KB
@@ -835,7 +895,7 @@ The extended sampler collects:
     ORDER BY MEMBER
     ```
 
-* **Buffer pools:** buffer-pool activity.
+* **Buffer Pools:** buffer-pool activity.
 
     ```sql
     SELECT MEMBER, BP_NAME, POOL_DATA_P_READS,
@@ -844,7 +904,7 @@ The extended sampler collects:
     ORDER BY MEMBER, BP_NAME
     ```
 
-* **HADR state.**
+* **Replication Status.**
 
     ```sql
     SELECT STANDBY_ID, HADR_ROLE, HADR_STATE, HADR_CONNECT_STATUS,
