@@ -1,0 +1,165 @@
+{{- /*
+  dv2email example HTML template: Active Console 2 style dataview with a
+  title, sample line, headlines and a grey striped table with severity
+  coloured cells. The triggering cell or headline is outlined in blue.
+
+  Point the html.template setting at this file using the expandable
+  "file:" syntax described in the dv2email README.
+
+  Uses _ALERT_TYPE, _SEVERITY, _VALUE, _REPEATCOUNT, _ALERT_CREATED,
+  _ALERT_CLEARED, _SUSPEND_REASON, _RESUME_REASON, _DELETED_REASON,
+  _RULE, _GATEWAY, _PROBE, _MANAGED_ENTITY, _SAMPLER, _DATAVIEW and _KBA_URLS (via split) when set, and
+  _ROWNAME/_COLUMN/_HEADLINE to highlight the triggering item. All CSS
+  is in the <style> block below.
+*/ -}}
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      margin: 0;
+      padding: 12px;
+      background: #ffffff;
+      color: #222222;
+      font-family: "Open Sans", "Segoe UI", Arial, sans-serif;
+      font-size: 13px;
+    }
+
+    /* leading alert banner */
+    .banner {
+      border-left: 8px solid #999999;
+      background: #f2f2f2;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+    }
+    .banner .entity { font-size: 22px; font-weight: bold; margin-bottom: 2px; }
+    .banner .label { font-size: 11px; font-weight: normal; text-transform: uppercase; letter-spacing: 0.8px; color: #666666; margin-right: 6px; }
+    .banner .type { font-size: 15px; font-weight: bold; }
+    .banner .path { margin-bottom: 3px; }
+    .banner .meta { color: #555555; margin-top: 3px; }
+    .t-Clear { border-left-color: #4caf50; background: #eaf6ea; }
+    .t-Suspend, .t-Resume { border-left-color: #607d8b; background: #eceff1; }
+    .t-Delete { border-left-color: #795548; background: #efebe9; }
+    .t-Alert.s-CRITICAL { border-left-color: #e53935; background: #fdeaea; }
+    .t-Alert.s-WARNING { border-left-color: #f9a825; background: #fff8e1; }
+    .t-Alert.s-OK { border-left-color: #4caf50; background: #eaf6ea; }
+
+    /* dataview */
+    .title { margin: 0 0 2px 0; }
+    .title .name { font-size: 18px; font-weight: bold; }
+    .title .path { color: #666666; font-size: 12px; font-weight: bold; margin-left: 8px; }
+    .sample { color: #555555; padding: 4px 0 8px 0; border-bottom: 1px solid #dddddd; }
+
+    table { border-collapse: collapse; }
+    .headlines { margin: 10px 0; }
+    .headlines th {
+      font-weight: normal;
+      text-align: left;
+      padding: 3px 8px 3px 0;
+    }
+    .headlines td {
+      background: #eeeeee;
+      padding: 3px 8px;
+      border: 1px solid #ffffff;
+    }
+
+    .rows { width: 100%; margin-bottom: 18px; }
+    .rows th {
+      background: #eeeeee;
+      border: 1px solid #cccccc;
+      padding: 4px 8px;
+      text-align: left;
+      font-weight: normal;
+      white-space: nowrap;
+    }
+    .rows td, .rows th.rowname {
+      border: 1px solid #ffffff;
+      padding: 4px 8px;
+    }
+    /* striping is cosmetic: clients without :nth-child support show plain rows */
+    .rows tr:nth-child(odd) td, .rows tr:nth-child(odd) th.rowname { background: #e6e6e6; }
+    .rows th.rowname { text-align: left; font-weight: normal; }
+
+    .CRITICAL { background: #ff7777 !important; }
+    .WARNING { background: #ffe066 !important; }
+    .OK { background: #c3f0c3 !important; }
+    .USER { background: #d8c8f0 !important; }
+    .UNDEFINED { }
+
+    /* the item that triggered this email */
+    .target {
+      outline: 3px solid #1565c0;
+      outline-offset: -3px;
+      font-weight: bold;
+    }
+
+    /* trailing information */
+    .info { border-top: 1px solid #dddddd; margin-top: 8px; padding-top: 8px; color: #444444; }
+    .info th { text-align: left; font-weight: bold; padding: 2px 12px 2px 0; vertical-align: top; white-space: nowrap; }
+    .info td { padding: 2px 0; }
+    .foot { color: #888888; font-size: 11px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  {{if .Env._ALERT_TYPE}}
+  <div class="banner t-{{.Env._ALERT_TYPE}} s-{{.Env._SEVERITY}}">
+    {{if .Env._MANAGED_ENTITY}}<div class="entity"><span class="label">Managed Entity</span> {{.Env._MANAGED_ENTITY}}</div>{{end}}
+    <div class="type">{{.Env._ALERT_TYPE}}{{with .Env._SEVERITY}} &ndash; {{.}}{{end}}{{if .Env._VALUE}} &ndash; value {{.Env._VALUE}}{{end}}</div>
+    <div class="meta">
+      <div class="path">{{with .Env._GATEWAY}}{{.}}{{end}}{{with .Env._PROBE}} &rsaquo; {{.}}{{end}}{{with .Env._MANAGED_ENTITY}} &rsaquo; <b>{{.}}</b>{{end}}{{with .Env._SAMPLER}} &rsaquo; {{.}}{{end}}{{with .Env._DATAVIEW}} &rsaquo; {{.}}{{end}}{{with .Env._HEADLINE}} &rsaquo; {{.}}{{else}}{{with .Env._ROWNAME}} &rsaquo; {{.}}{{with $.Env._COLUMN}} &rsaquo; {{.}}{{end}}{{end}}{{end}}</div>
+      {{if and .Env._REPEATCOUNT (ne .Env._REPEATCOUNT "0")}}Repeat count: {{.Env._REPEATCOUNT}}<br>{{end}}
+      {{if .Env._ALERT_CREATED}}Alert created: {{.Env._ALERT_CREATED}}<br>{{end}}
+      {{if .Env._ALERT_CLEARED}}Alert cleared: {{.Env._ALERT_CLEARED}}<br>{{end}}
+      {{if .Env._SUSPEND_REASON}}Suspended: {{.Env._SUSPEND_REASON}}<br>{{end}}
+      {{if .Env._RESUME_REASON}}Resumed: {{.Env._RESUME_REASON}}<br>{{end}}
+      {{if .Env._DELETED_REASON}}Deleted: {{.Env._DELETED_REASON}}<br>{{end}}
+    </div>
+  </div>
+  {{end}}
+
+  {{range $dataview := .Dataviews}}
+  <div class="title"><span class="name">{{.Name}}</span><span class="path">{{.XPath}}</span></div>
+  <div class="sample">{{len .RowOrder}} rows, last sample {{.SampleTime.Format "2006-01-02 15:04:05"}}{{if .Snoozed}} (snoozed){{end}}</div>
+
+  {{if .Headlines}}
+  <table class="headlines">
+    <tbody>
+      <tr>
+        {{range $name := .HeadlineOrder}}{{with index $dataview.Headlines $name}}
+        <th>{{$name}}</th>
+        <td class="{{.Severity}}{{if eq $.Env._HEADLINE $name}} target{{end}}">{{.Value}}</td>
+        {{end}}{{end}}
+      </tr>
+    </tbody>
+  </table>
+  {{end}}
+
+  <table class="rows">
+    <thead>
+      <tr>{{range .ColumnOrder}}<th>{{.}}</th>{{end}}</tr>
+    </thead>
+    <tbody>
+      {{range $row := .RowOrder}}
+      <tr>
+        <th class="rowname">{{$row}}</th>
+        {{range $i, $column := $dataview.ColumnOrder}}{{if ne $i 0}}{{with (index $dataview.Table $row $column)}}
+        <td class="{{.Severity}}{{if and (eq $.Env._ROWNAME $row) (eq $.Env._COLUMN $column)}} target{{end}}">{{.Value}}</td>
+        {{end}}{{end}}{{end}}
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{end}}
+
+  <table class="info">
+    <tbody>
+      {{if .Env._RULE}}<tr><th>Rule</th><td>{{.Env._RULE}}</td></tr>{{end}}
+      {{if .Env._KBA_URLS}}<tr><th>Knowledge base</th><td>{{range split .Env._KBA_URLS "\n"}}<a href="{{.}}">{{.}}</a><br>{{end}}</td></tr>{{end}}
+    </tbody>
+  </table>
+
+  <div class="foot">Generated by ITRS Geneos using dv2email. If you did not expect this email please contact the sender.</div>
+</body>
+</html>

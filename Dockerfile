@@ -384,7 +384,9 @@ COPY --from=build /app/cordial/tools/geneos/geneos.exe /cordial/bin/
 COPY --from=build /app/cordial/tools/ims-gateway/ims-gateway /cordial/bin/
 COPY --from=build /app/cordial/tools/ims-gateway/ims-gateway.exe /cordial/bin/
 COPY --from=build /app/cordial/tools/dv2email/dv2email /cordial/bin/
-COPY --from=build /app/cordial/tools/dv2email/cmd/dv2email.defaults.yaml /cordial/etc/geneos/dv2email.example.yaml
+COPY --from=build /app/cordial/tools/dv2email/cmd/dv2email.defaults.yaml /cordial/etc/geneos/dv2email/
+COPY --from=build /app/cordial/tools/dv2email/examples/ac2-style.html.gotmpl /app/cordial/tools/dv2email/examples/ac2-style.text.gotmpl /cordial/etc/geneos/dv2email/
+COPY --from=build /app/cordial/tools/dv2email/examples/material.html.gotmpl /app/cordial/tools/dv2email/examples/material.text.gotmpl /cordial/etc/geneos/dv2email/
 
 # servicenow2
 COPY --from=build /app/cordial/integrations/servicenow2/servicenow2 /cordial/bin/

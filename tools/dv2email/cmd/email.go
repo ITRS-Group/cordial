@@ -93,7 +93,7 @@ func buildMessage(cf *config.Config, em *config.Config, data any) (m *mail.Msg, 
 
 	// if not a multipart/alternative then always attach a plain
 	// text part as the main body
-	tt, err := template.New("dataview").Parse(config.Get[string](cf, "text.template"))
+	tt, err := template.New("dataview").Funcs(templateFuncs).Parse(config.Get[string](cf, "text.template"))
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func buildMessage(cf *config.Config, em *config.Config, data any) (m *mail.Msg, 
 	}
 
 	if slices.Contains(contents, "text+html") {
-		ht, err := htemplate.New("dataview").Parse(config.Get[string](cf, "html.template"))
+		ht, err := htemplate.New("dataview").Funcs(templateFuncs).Parse(config.Get[string](cf, "html.template"))
 		if err != nil {
 			return nil, err
 		}

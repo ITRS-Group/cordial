@@ -61,7 +61,7 @@ func buildHTMLAttachments(cf *config.Config, m *mail.Msg, d any, timestamp time.
 		"time":     timestamp.Local().Format("150405"),
 		"datetime": timestamp.Local().Format(time.RFC3339),
 	}
-	ht, err := template.New("dataview").Parse(config.Get[string](cf, "html.template"))
+	ht, err := template.New("dataview").Funcs(templateFuncs).Parse(config.Get[string](cf, "html.template"))
 	if err != nil {
 		return err
 	}

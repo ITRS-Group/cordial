@@ -1,0 +1,180 @@
+{{- /*
+  dv2email example HTML template: Material Design style dataview with
+  cards, an alert app bar, headline chips and tinted severity cells. The
+  triggering cell or chip is ringed in the accent colour.
+
+  Point the html.template setting at this file using the expandable
+  "file:" syntax described in the dv2email README.
+
+  Uses _ALERT_TYPE, _SEVERITY, _VALUE, _REPEATCOUNT, _ALERT_CREATED,
+  _ALERT_CLEARED, _SUSPEND_REASON, _RESUME_REASON, _DELETED_REASON,
+  _RULE, _GATEWAY, _PROBE, _MANAGED_ENTITY, _SAMPLER, _DATAVIEW and _KBA_URLS (via split) when set, and
+  _ROWNAME/_COLUMN/_HEADLINE to highlight the triggering item. All CSS
+  is in the <style> block below.
+*/ -}}
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      margin: 0;
+      padding: 16px;
+      background: #eceff1;
+      color: #212121;
+      font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 14px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+      margin: 0 auto 16px auto;
+      max-width: 960px;
+      overflow: hidden;
+    }
+    .pad { padding: 16px 20px; }
+
+    /* leading alert app bar */
+    .bar { background: #546e7a; color: #ffffff; padding: 16px 20px; }
+    .bar .eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; }
+    .bar .entity { font-size: 28px; font-weight: 500; margin: 2px 0; }
+    .bar .sub { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+    .bar.t-Clear { background: #2e7d32; }
+    .bar.t-Delete { background: #6d4c41; }
+    .bar.t-Suspend, .bar.t-Resume { background: #455a64; }
+    .bar.t-Alert.s-CRITICAL { background: #c62828; }
+    .bar.t-Alert.s-WARNING { background: #f9a825; color: #212121; }
+    .bar.t-Alert.s-OK { background: #2e7d32; }
+    .facts { padding: 12px 20px; border-bottom: 1px solid #e0e0e0; color: #424242; }
+    .fact { display: inline-block; margin-right: 24px; }
+    .label { color: #757575; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+
+    /* dataview card */
+    .name { font-size: 20px; font-weight: 500; }
+    .path { color: #757575; font-size: 12px; margin-top: 2px; }
+    .sample { color: #757575; font-size: 12px; margin-top: 2px; }
+
+    .headlines { margin: 12px 0 0 0; }
+    .chip {
+      display: inline-block;
+      background: #f5f5f5;
+      border: 1px solid #e0e0e0;
+      border-radius: 16px;
+      padding: 4px 12px;
+      margin: 0 8px 8px 0;
+    }
+    .chip .k { color: #757575; font-size: 12px; margin-right: 6px; }
+    .chip.CRITICAL { background: #ffcdd2; border-color: #ef9a9a; }
+    .chip.WARNING { background: #fff3c4; border-color: #ffe082; }
+    .chip.OK { background: #c8e6c9; border-color: #a5d6a7; }
+    .chip.USER { background: #e1bee7; border-color: #ce93d8; }
+
+    table.rows { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .rows th {
+      text-align: left;
+      color: #757575;
+      font-size: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 8px 8px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+    .rows td, .rows th.rowname {
+      padding: 8px 8px;
+      border-bottom: 1px solid #eeeeee;
+      text-transform: none;
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+    .rows th.rowname { color: #212121; font-weight: 500; }
+    .rows tr:nth-child(even) td, .rows tr:nth-child(even) th.rowname { background: #fafafa; }
+
+    .CRITICAL { background: #ffcdd2 !important; color: #b71c1c; }
+    .WARNING { background: #fff3c4 !important; color: #8d6e00; }
+    .OK { background: #e8f5e9 !important; color: #1b5e20; }
+    .USER { background: #f3e5f5 !important; color: #4a148c; }
+
+    /* the item that triggered this email */
+    .target {
+      outline: 3px solid #1976d2;
+      outline-offset: -3px;
+      font-weight: 700;
+    }
+
+    /* trailing information */
+    .section { color: #757575; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .kba { margin-bottom: 12px; }
+    .foot { color: #9e9e9e; font-size: 12px; text-align: center; padding: 4px 0 16px 0; }
+  </style>
+</head>
+<body>
+  {{if .Env._ALERT_TYPE}}
+  <div class="card">
+    <div class="bar t-{{.Env._ALERT_TYPE}} s-{{.Env._SEVERITY}}">
+      <div class="eyebrow">{{.Env._ALERT_TYPE}}{{with .Env._SEVERITY}} &middot; {{.}}{{end}}</div>
+      {{if .Env._MANAGED_ENTITY}}<div class="entity">{{.Env._MANAGED_ENTITY}}</div>{{end}}
+      <div class="sub">{{with .Env._GATEWAY}}{{.}}{{end}}{{with .Env._PROBE}} &rsaquo; {{.}}{{end}}{{with .Env._MANAGED_ENTITY}} &rsaquo; <b>{{.}}</b>{{end}}{{with .Env._SAMPLER}} &rsaquo; {{.}}{{end}}{{with .Env._DATAVIEW}} &rsaquo; {{.}}{{end}}{{with .Env._HEADLINE}} &rsaquo; {{.}}{{else}}{{with .Env._ROWNAME}} &rsaquo; {{.}}{{with $.Env._COLUMN}} &rsaquo; {{.}}{{end}}{{end}}{{end}}</div>
+    </div>
+    <div class="facts">
+      {{if .Env._VALUE}}<div class="fact"><div class="label">Value</div><b>{{.Env._VALUE}}</b></div>{{end}}
+      {{if and .Env._REPEATCOUNT (ne .Env._REPEATCOUNT "0")}}<div class="fact"><div class="label">Repeat count</div>{{.Env._REPEATCOUNT}}</div>{{end}}
+      {{if .Env._ALERT_CREATED}}<div class="fact"><div class="label">Alert created</div>{{.Env._ALERT_CREATED}}</div>{{end}}
+      {{if .Env._ALERT_CLEARED}}<div class="fact"><div class="label">Alert cleared</div>{{.Env._ALERT_CLEARED}}</div>{{end}}
+      {{if .Env._SUSPEND_REASON}}<div class="fact"><div class="label">Suspended</div>{{.Env._SUSPEND_REASON}}</div>{{end}}
+      {{if .Env._RESUME_REASON}}<div class="fact"><div class="label">Resumed</div>{{.Env._RESUME_REASON}}</div>{{end}}
+      {{if .Env._DELETED_REASON}}<div class="fact"><div class="label">Deleted</div>{{.Env._DELETED_REASON}}</div>{{end}}
+      {{if .Env._RULE}}<div class="fact"><div class="label">Rule</div>{{.Env._RULE}}</div>{{end}}
+    </div>
+  </div>
+  {{end}}
+
+  {{range $dataview := .Dataviews}}
+  <div class="card">
+    <div class="pad">
+      <div class="name">{{.Name}}</div>
+      <div class="path">{{.XPath}}</div>
+      <div class="sample">{{len .RowOrder}} rows &middot; last sample {{.SampleTime.Format "2006-01-02 15:04:05"}}{{if .Snoozed}} &middot; snoozed{{end}}</div>
+
+      {{if .Headlines}}
+      <div class="headlines">
+        {{range $name := .HeadlineOrder}}{{with index $dataview.Headlines $name}}<span class="chip {{.Severity}}{{if eq $.Env._HEADLINE $name}} target{{end}}"><span class="k">{{$name}}</span>{{.Value}}</span>{{end}}{{end}}
+      </div>
+      {{end}}
+    </div>
+
+    <table class="rows">
+      <thead>
+        <tr>{{range .ColumnOrder}}<th>{{.}}</th>{{end}}</tr>
+      </thead>
+      <tbody>
+        {{range $row := .RowOrder}}
+        <tr>
+          <th class="rowname">{{$row}}</th>
+          {{range $i, $column := $dataview.ColumnOrder}}{{if ne $i 0}}{{with (index $dataview.Table $row $column)}}
+          <td class="{{.Severity}}{{if and (eq $.Env._ROWNAME $row) (eq $.Env._COLUMN $column)}} target{{end}}">{{.Value}}</td>
+          {{end}}{{end}}{{end}}
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+  {{if .Env._KBA_URLS}}
+  <div class="card">
+    <div class="pad">
+      {{if .Env._KBA_URLS}}
+      <div class="section">Knowledge base articles</div>
+      <div class="kba">{{range split .Env._KBA_URLS "\n"}}<a href="{{.}}">{{.}}</a><br>{{end}}</div>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+
+  <div class="foot">Generated by ITRS Geneos using dv2email. If you did not expect this email please contact the sender.</div>
+</body>
+</html>
