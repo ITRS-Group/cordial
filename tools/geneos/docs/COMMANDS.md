@@ -3079,7 +3079,7 @@ The archive must contain a single top-level directory named `geneos-includes-<ve
 
 Unversioned `config.*.xml` templates belong in a separate `config/` directory; `config` is reserved and cannot be a functional include source. The standalone `scripts/install-includes.sh` and `docs/` Markdown/PDF documentation may also be included. The wrapper's version must match the semantic-version suffix of the contents directory. Links, duplicate files, unexpected entries and unsafe paths are rejected before installation begins. Installation strips only the wrapper, preserving the full source-prefixed directory name.
 
-Managed includes are installed under `gateway/includes/<source>-<version>`, including when that directory already exists. Embedded includes use the `itrs` source and the independent standard corpus version from `pkg/includes/VERSION`, initially `v1.0.0`, not the Cordial executable version. Changed files are backed up to timestamped `.bak` files; unchanged files are left in place.
+Managed includes are installed under `gateway/includes/<source>-<version>`, including when that directory already exists. Embedded includes use the `itrs` source and the independent standard corpus version from `pkg/includes/VERSION`, initially `v2.0.0`, not the Cordial executable version. Changed files are backed up to timestamped `.bak` files; unchanged files are left in place.
 
 The optional `geneos-holiday-includes-vYYYY.MM.DD.tar.gz` archive uses the same
 `geneos-includes-<version>` wrapper, with `holidays-<version>/holidays.*.xml`
@@ -3250,7 +3250,7 @@ geneos includes list [NAMES...] [flags]
 
 Update the top-level include symlinks to point to files in a versioned include directory on the selected host.
 
-By default, the links are updated to the ITRS corpus version embedded in the running `geneos` executable, independently of the executable's Cordial version. The standard corpus starts at `itrs-v1.0.0` and is versioned by `pkg/includes/VERSION`. Use `--prefix` to select another include **source**, such as `holidays`. Without `--version`, a non-ITRS source selects its newest installed version. Only the embedded ITRS version is extracted automatically when needed; other sources must already be installed.
+By default, the links are updated to the ITRS corpus version embedded in the running `geneos` executable, independently of the executable's Cordial version. The standard corpus starts at `itrs-v2.0.0` and is versioned by `pkg/includes/VERSION`. Use `--prefix` to select another include **source**, such as `holidays`. Without `--version`, a non-ITRS source selects its newest installed version. Only the embedded ITRS version is extracted automatically when needed; other sources must already be installed.
 
 Use `--prefix holidays --version v2026.11.20` to select `holidays-v2026.11.20`. Holiday snapshots use the source-fetch date `vYYYY.MM.DD`, with two-digit months and days; the date is validated, including leap years. Other sources use semantic versions, including optional prerelease and build metadata. A version may omit its leading `v`. Full source-version directory names also remain supported without `--prefix`; an explicitly supplied conflicting prefix is an error. Without an explicit prefix, bare semantic versions select legacy unprefixed ITRS directories as before; with `--prefix itrs`, they select `itrs-v<version>`. A missing selected directory is an error.
 
