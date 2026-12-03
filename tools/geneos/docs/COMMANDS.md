@@ -4697,8 +4697,8 @@ Supplied Gateway profiles use `${site}` for configuration include paths. Choose 
 
 | Profile | Components and purpose |
 | --- | --- |
-| `all` | A Gateway named for the host with the Layer 0 to 2 best-practice includes and their site configuration includes (remove any you do not want), a Webserver named for the host, a Netprobe named `localhost`, and a License Daemon named `perm`. The License Daemon uses port `7041`. |
-| `demo` | A Gateway named `Demo Gateway` with `options=-demo`, a Netprobe, and a Webserver named `Demo Webserver`. The Gateway has best-practice includes. The Webserver port is `8443`, or `8080` when `--insecure` is selected. |
+| `all` | A Gateway named for the host with `options=-stats` and the Layer 0 to 2 best-practice includes and their site configuration includes (remove any you do not want), a Webserver named for the host, a Netprobe named `localhost`, and a License Daemon named `perm`. The License Daemon uses port `7041`. |
+| `demo` | A Gateway named `Demo Gateway` with `options=-demo -stats`, a Netprobe, and a Webserver named `Demo Webserver`. The Gateway has all of the supplied versioned includes (Layer 0 and its authentication file, Layer 1, both Layer 2 includes and Layer 3) with their site configuration includes. The Webserver port is `8443`, or `8080` when `--insecure` is selected. |
 | `health-agent` | A Monitoring Health SAN named `<hostname> Health`. It requests host monitoring and creates managed entities for installed Geneos components. |
 | `health-gateway` | A Health Gateway named `<hostname> Health`, with best-practice includes and a Netprobe named `<hostname> Probe Health`. It is the receiving side of a Monitoring Health installation. |
 

@@ -105,8 +105,9 @@ The `geneos` profiles use this include as follows:
 
 | Profile | Use |
 | ------- | --- |
-| `demo` | Adds the `itrs` file at priority `1010` and the site file at priority `510` to the Demo Gateway |
-| `health-gateway` | Adds the `itrs` file at priority `1050` and the site file at priority `550` to the Health Gateway |
+| `all` | Adds the `itrs` file at priority `10020` and the site file at priority `520` to the Gateway |
+| `demo` | Adds the `itrs` file at priority `10020` and the site file at priority `520` to the Demo Gateway |
+| `health-gateway` | Adds the `itrs` file at priority `10020` and the site file at priority `520` to the Health Gateway |
 | `health-agent` | Adds the `Layer 2 - Application Baseline` and `Layer 3 - Geneos Component` Types to every per-component Managed Entity through `managed-entities-common` |
 
 For each Geneos component Managed Entity, the `health-agent` profile also sets the variables used by the Layer 3 sampler includes (`instanceName`, `instanceType`, `instanceExecPath`, `logFilePath`, `consoleLogFilePath`) and `processInstances`, which is used by the `processInstances` rule in this include. See [`geneos profile`](../../../tools/geneos/docs/geneos_profile.md).

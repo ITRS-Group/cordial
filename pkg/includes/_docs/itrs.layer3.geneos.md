@@ -33,12 +33,12 @@ Treat the functional include as read-only so it can be upgraded from later relea
    ```xml
    <includeGroup name="ITRS Layer 3 - Geneos">
        <include>
-           <priority>1020</priority>
+           <priority>10030</priority>
            <required>true</required>
            <location>../../includes/itrs.layer3.geneos.xml</location>
        </include>
        <include>
-           <priority>520</priority>
+           <priority>530</priority>
            <required>true</required>
            <location>../../acme/acme-config.layer3.geneos.xml</location>
        </include>
@@ -388,9 +388,11 @@ The `Layer 3 - Geneos` data set exports samplers of the `Layer 3 - Geneos Instan
 
 ## Profile Usage
 
-The `geneos` program uses this include in two default profiles. See [`geneos profile`](../../../tools/geneos/docs/geneos_profile.md).
+The `geneos` program uses this include in three default profiles. See [`geneos profile`](../../../tools/geneos/docs/geneos_profile.md).
 
-- `health-gateway` adds `itrs.layer3.geneos.xml` at priority `1020` and `<site>-config.layer3.geneos.xml` at priority `520`, alongside the Layer 0, 1 and 2 includes. It starts the Gateway with `options=-stats`.
+- `health-gateway` adds `itrs.layer3.geneos.xml` at priority `10030` and `<site>-config.layer3.geneos.xml` at priority `530`, alongside the Layer 0, 1 and 2 includes. It starts the Gateway with `options=-stats`.
+
+- `demo` adds `itrs.layer3.geneos.xml` at priority `10030` and `<site>-config.layer3.geneos.xml` at priority `530` to the Demo Gateway, alongside all of the other supplied includes. It starts the Gateway with `options=-demo -stats` but does not add any Gateway load Managed Entities.
 
 - `health-agent` builds a Self-Announcing Netprobe configuration from the Geneos instances on the host. Rebuild the profile when instances are added or removed.
 

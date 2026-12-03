@@ -26,7 +26,7 @@ Set the global `geneosExec*` variables under the Gateway's `operatingEnvironment
 
 ## Include Priority and Upgrades
 
-In the GSE, give `config.layer3.geneos.xml` a numerically lower priority (therefore higher precedence) than the read-only `itrs.layer3.geneos.xml`. The `health-gateway` profile, for example, uses priority `1020` for the functional include and `520` for the site file. When settings conflict during Gateway include merging, the higher-precedence site values take effect.
+In the GSE, give `config.layer3.geneos.xml` a numerically lower priority (therefore higher precedence) than the read-only `itrs.layer3.geneos.xml`. The `health-gateway` profile, for example, uses priority `10030` for the functional include and `530` for the site file. When settings conflict during Gateway include merging, the higher-precedence site values take effect.
 
 Keep `itrs.layer3.geneos.xml` read-only and upgrade it from the published version when updating the monitoring functionality. Put Gateway-specific changes in the site file so they remain separate from the upgradeable definitions.
 
