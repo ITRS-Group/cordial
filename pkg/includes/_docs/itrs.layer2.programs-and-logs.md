@@ -140,7 +140,7 @@ The `Logs` and `Processes` samplers appear under the `Programs and Logs` sampler
 
 Set `processInstances` to one entry per process, in the form `(ROWNAME,MIN..MAX)` or `(ROWNAME,COUNT)`, where `ROWNAME` is the process row name in the `Processes` dataview. A single `COUNT` is an exact match and is the same as `COUNT..COUNT`. For example, `(myapp,1)(worker,2..4)` expects exactly one `myapp` process and between two and four `worker` processes. An entry for the row name is matched exactly. The special row name `*`, as in `(*,1..5)`, is used for every row that has no entry of its own, so `(myapp,1)(*,0..99999)` checks only `myapp`.
 
-The variable can be either a string in this format, which the user must format correctly, or a name-value list. In a name-value list each name must be the process row name and each value must be either a single number or a range in the form `num..num`.
+The variable can be either a string in this format, which the user must format correctly, or a name-value list. In a name-value list each name must be the process row name and each value must be either a single number or a range in the form `num..num`. Geneos renders a name-value list in a rule as a string of parenthesised `(name,value)` pairs, which is the format that the rule searches, so both forms behave the same way.
 
 ### Rules
 
@@ -205,7 +205,7 @@ The include defines two File Keyword Monitor key tables in the `Layer 2 - Applic
 | Key table | Purpose |
 | --------- | ------- |
 | `Layer 2 - Fallback Ignore Noise` | Ignores lines with the word `debug` or `trace` in the first 80 characters, which is where the level is in the common layouts, such as ` DEBUG `, `[DEBUG]`, `level=debug` and JSON `"level":"debug"` |
-| `Layer 2 - Fallback Common Errors` | Critical for the word `fatal` or `panic` in the first 80 characters and for out of memory, segmentation fault, core dumped and no space left on device. Warning for the word `error`, `err` or `severe` in the first 80 characters and for exceptions, tracebacks, permission denied, connection refused and connection reset |
+| `Layer 2 - Fallback Common Errors` | Critical for the word `fatal` or `panic` in the first 80 characters and for `OutOfMemoryError`, out of memory, segmentation fault, core dumped and no space left on device. Warning for the word `error`, `err` or `severe` in the first 80 characters and for exceptions, tracebacks, permission denied, connection refused and connection reset |
 
 The first match wins, in both table order and key order within a table. List these tables last in the key tables of each file, after any application specific tables, with the ignore table before the errors table, so that debug and trace lines are discarded before the error keys are tested and lines that an earlier table has already matched are not affected.
 

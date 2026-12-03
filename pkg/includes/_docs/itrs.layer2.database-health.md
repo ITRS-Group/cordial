@@ -264,8 +264,8 @@ database services rather than collecting unrestricted diagnostic detail.
 ## What the Samplers Collect
 
 The Baseline and Extended Types create separate dataviews for the named query
-sets below. Each query produces a dataview named after the query, shown in
-bold, with headlines enabled. Availability is demonstrated by a successful connection and
+sets below. Each query produces a dataview named after the query, with
+headlines enabled. Availability is demonstrated by a successful connection and
 fresh query result; the result does not prove that every application database
 or transaction is healthy.
 

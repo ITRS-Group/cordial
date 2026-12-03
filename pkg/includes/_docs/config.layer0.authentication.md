@@ -67,6 +67,6 @@ The template is installed only when the site file does not already exist. Compar
 
 ## Review Notes
 
-- The template contains a comment that states the example password for `GWSharing` in clear text. Remove the comment from your site file and set a new password before enabling the account.
+- The example users are disabled and `GWSharing` has the placeholder `XXX` as its encoded password. Set a real password, encoded with the Gateway key file, for any account before enabling it.
 
 - The template has no authentication policies; only roles and user groups are defined.

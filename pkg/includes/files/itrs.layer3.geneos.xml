@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
-<!--Edited using Gateway Setup Editor version GA7.11.1-260803 at 2026-11-27 09:06:32 by PeterGalbavy on ITRSLP372-->
 <gateway compatibility="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://schema.itrsgroup.com/GA7.12.2-261105/gateway.xsd">
 	<types>
 		<typeGroup name="Layer 3 - Geneos Instances">
@@ -3119,11 +3118,13 @@ There is deliberately no generic ERROR key, as a busy system logs thousands of
 distinct errors from user configured samplers and each distinct line would
 raise a row.
 
-Each key is a regular expression anchored to the start of the line, so that it
-only matches when the log level is in its place in the layout. A line that only
-mentions a message in its text, such as the Gateway info line that reports an
-alert for a row of this sampler, is not matched. Warning level lines are only
-matched when they are in the list, as many are expected during normal operation.
+Each key, except for the two out-of-memory keys, is a regular expression
+anchored to the start of the line, so that it only matches when the log level is
+in its place in the layout. A line that only mentions a message in its text,
+such as the Gateway info line that reports an alert for a row of this sampler,
+is not matched by these keys. The out-of-memory keys are plain strings and match
+anywhere in a line. Warning level lines are only matched when they are in the
+list, as many are expected during normal operation.
 
 Conditions that heal are cleared in one of two ways. A clear key matches the
 message that reports recovery, such as "Connected to Licensing Daemon". Where a

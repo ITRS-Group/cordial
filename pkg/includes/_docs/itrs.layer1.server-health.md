@@ -164,7 +164,7 @@ stateDiagram-v2
 >[!NOTE]
 >The "Why" column is inferred from the rule names, their behaviour and common monitoring practice, not from original design notes.
 
-Where a warning needs the condition to hold for a number of samples, a rule whose severity is still `undefined`, for example after a Gateway restart, goes to `warning` on the first matching sample; `stuckCPUCore` does not, because it uses `undefined` as its normal state. Values below the warning thresholds are set to `OK`, except that `stuckCPUCore` and `hyperThreading` clear the severity, and `zombieProcesses` clears it for `0` or `NA`. The Disk rule ignores rows with a `totalSpace` of `0`, which are typically pseudo-devices, and `networkStatus - Unix` ignores empty values. The `tcpRetransmissionRate - Windows` critical threshold is a placeholder; redefine the rule with a realistic value to use it.
+Where a warning needs the condition to hold for a number of samples, a rule whose severity is still `undefined`, for example after a Gateway restart, goes to `warning` on the first matching sample; `stuckCPUCore` and `zombieProcesses` do not, because they use `undefined` as their normal state. Values below the warning thresholds are set to `OK`, except that `stuckCPUCore` and `hyperThreading` clear the severity, and `zombieProcesses` clears it for `0` or `NA`. The Disk rule ignores rows with a `totalSpace` of `0`, which are typically pseudo-devices, and `networkStatus - Unix` ignores empty values. The `tcpRetransmissionRate - Windows` critical threshold is a placeholder; redefine the rule with a realistic value to use it.
 
 ### Exported data
 
