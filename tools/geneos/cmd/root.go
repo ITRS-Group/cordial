@@ -226,7 +226,7 @@ type CmdValType struct {
 	// the list of non-instance names on the command line (invalid names, not match failures)
 	params []string
 
-	// the package variant, e.g. `asx` for `md-gateway-asx`, for
+	// the package variant, e.g. `EXCH` for `md-gateway-EXCH`, for
 	// commands with the CmdPackageVariants annotation
 	variant string
 }

@@ -45,14 +45,16 @@ geneos start netprobe MyProbe -l               # Start and follow logs
 
 ### MD Gateway / TR Gateway
 ```bash
-# Released archives (including Maven snapshots) install as-is
-geneos package install md-gateway ./md-gateway-1.0.0-20260826.031023-95-linux-x64.tar.gz
+# Only variants are published to Nexus, where EXCH is the exchange variant
+geneos package install -N md-gateway-EXCH --update
+# or install a variant from a local archive
+geneos package install md-gateway-EXCH ./md-gateway-EXCH-1.0.0-linux-x64.tar.gz
 geneos add md-gateway prod1 --import md-gateway.yaml=./prod1.yaml -S
 geneos import md-gateway prod1 md-gateway.yaml=./prod1-v2.yaml
 geneos restart md-gateway prod1
 
 # tr-gateway is the same shape
-geneos package install tr-gateway ./tr-gateway-1.0.0-20260826.031023-95-linux-x64.tar.gz
+geneos package install -N tr-gateway-EXCH --update
 geneos add tr-gateway prod1 --import tr-gateway.yaml=./prod1.yaml -S
 ```
 

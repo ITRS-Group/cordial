@@ -106,7 +106,7 @@ const (
 	CmdProfileTrigger = geneos.CmdProfileTrigger
 
 	// CmdPackageVariants should be "true" to accept a component type
-	// with a package variant suffix, e.g. `md-gateway-asx`, as the
+	// with a package variant suffix, e.g. `md-gateway-EXCH`, as the
 	// first argument. The variant is returned by FetchVariant.
 	CmdPackageVariants = geneos.CmdPackageVariants
 )
@@ -317,8 +317,8 @@ func FetchArgs(command *cobra.Command) (ct *geneos.Component, args, params []str
 	return
 }
 
-// FetchVariant returns the package variant set by ParseArgs, e.g. `asx`
-// for `md-gateway-asx`, for commands with the CmdPackageVariants
+// FetchVariant returns the package variant set by ParseArgs, e.g. `EXCH`
+// for `md-gateway-EXCH`, for commands with the CmdPackageVariants
 // annotation. It is empty if no variant was given.
 func FetchVariant(command *cobra.Command) (variant string) {
 	d := cmddata(command)

@@ -257,7 +257,7 @@ func StopFunc(fn func(Instance, ...any) error) GeneosOption {
 	}
 }
 
-// Variant selects a package variant, e.g. `asx` for `md-gateway-asx`,
+// Variant selects a package variant, e.g. `EXCH` for `md-gateway-EXCH`,
 // for components with PackageVariants set. Empty, the default, means no
 // variant filtering.
 func Variant(variant string) GeneosOption {

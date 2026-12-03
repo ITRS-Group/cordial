@@ -33,7 +33,7 @@ func TestNexusArtifactIDs(t *testing.T) {
 		want    []string
 	}{
 		{"md-gateway", "", []string{"md-gateway"}},
-		{"md-gateway", "asx", []string{"md-gateway-asx"}},
+		{"md-gateway", "exch1", []string{"md-gateway-exch1"}},
 		{"geneos-web-server, geneos-webserver", "", []string{"geneos-web-server", "geneos-webserver"}},
 		{"a b", "x", []string{"a-x", "b-x"}},
 	}

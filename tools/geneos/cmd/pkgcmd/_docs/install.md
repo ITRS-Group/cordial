@@ -8,7 +8,7 @@ If a component TYPE is given on the command line then installation is limited to
 
 To install all component types use the `--all` flag. Its former `-A` shorthand now selects `--archive`, matching `deploy` and `init`.
 
-Components with package variants, such as the exchange packages of `md-gateway` and `tr-gateway`, also accept `TYPE-VARIANT`, e.g. `md-gateway-asx`. Only archives, files and Nexus artifacts for that variant are then used. See `geneos help md-gateway` for details.
+Components with package variants, such as the exchange packages of `md-gateway` and `tr-gateway`, also accept `TYPE-VARIANT`, e.g. `md-gateway-EXCH` where `EXCH` is the exchange variant. Only archives, files and Nexus artifacts for that variant are then used. Only variants of these components are published to Nexus, so installing `md-gateway` or `tr-gateway` from Nexus without a variant fails. For example, `geneos package install -N md-gateway-EXCH --update`. See `geneos help md-gateway` for details.
 
 💡 Downloads require an ITRS client login and credentials must be provided.
 

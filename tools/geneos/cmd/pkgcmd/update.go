@@ -66,7 +66,7 @@ geneos package update gateway -b active_prod
 geneos package update gateway -b active_dev -V 5.11
 geneos package update
 geneos package update netprobe --version 5.13.2
-geneos package update md-gateway-asx
+geneos package update md-gateway-EXCH
 `, "|", "`"),
 	SilenceUsage: true,
 	Annotations: map[string]string{
