@@ -31,7 +31,7 @@ If no site name is set, the directory and prefix are `local`. Later installation
    </includeGroup>
    ```
 
-   Include priorities must be unique and must fit the Gateway's include hierarchy.
+   Include priorities must be unique and must fit the Gateway's include hierarchy. Unlike the other layers, give the authentication file a low number so that it takes precedence. If the main setup file is priority `2` or higher, the authentication file can be priority `1`. With role permissions set up correctly, users who can edit the main setup cannot then override the settings in the authentication file.
 
 3. Enable authentication on the Gateway and test that administrators can still log in before relying on it.
 

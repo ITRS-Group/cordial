@@ -53,7 +53,7 @@ Rule XPaths must use the original dataview name, not a display name. On Windows 
 ## Usage
 
 >[!NOTE]
->If you have used a profile to install Geneos then the include is most likely already configured and you can go to step 2. The `demo` profile uses include priorities 1000 (ITRS file) and 500 (site file); the `health-gateway` profile uses 11000 and 500.
+>If you have used a profile to install Geneos then the include is most likely already configured and you can go to step 2. The `all`, `demo` and `health-gateway` profiles use include priorities 10010 (ITRS file) and 510 (site file).
 
 1. Add both files to your Gateway, either with `geneos set gateway NAME -i PRIORITY:PATH` (see [gateway](../../../tools/geneos/internal/component/gateway/gateway.md)) or by pasting this XML under `Includes` in the Gateway Setup Editor (GSE):
 

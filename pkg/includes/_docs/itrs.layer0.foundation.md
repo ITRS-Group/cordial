@@ -39,7 +39,7 @@ geneos includes extract --update
 
 Changed files in existing version directories are backed up. Existing site configuration files are never overwritten. To switch to another installed version use `geneos includes update --version itrs-vx.y.z`. See [`geneos includes`](../../../tools/geneos/docs/geneos_includes.md).
 
-The `health-gateway` profile adds the functional include to the Gateway at priority `10000`, inside the include groups `ITRS Geneos Best Practice` and `Layer 0 - Foundation`. It does not add the `config.layer0.foundation.xml` or `config.layer0.authentication.xml` site files; add those yourself if you use them. The `demo` profile adds both the functional include (priority `1000`) and the site `config.layer0.foundation.xml` file (priority `500`).
+The `all`, `demo` and `health-gateway` profiles add the functional include to the Gateway at priority `10000`, inside the include groups `ITRS Geneos Best Practice` and `Layer 0 - Foundation`. They also add the site `config.layer0.foundation.xml` file (priority `500`) and the site `config.layer0.authentication.xml` file (priority `2`, as an example; the main setup file is normally priority `1`, so to stop the main setup overriding the authentication file give it priority `1` and move the main setup file to `2` or higher), both inside the groups `ITRS Geneos Best Practice` and `${site} Configuration`. Review the example identities in the authentication file before enabling authentication.
 
 ## Usage
 
@@ -60,7 +60,7 @@ The `health-gateway` profile adds the functional include to the Gateway at prior
    </includeGroup>
    ```
 
-   Include priorities must be unique. A numerically lower priority takes precedence, so give the site file a lower number than the functional include. Because Layer 0 is the base of the hierarchy, use priorities numerically higher than those of the other layers.
+   Include priorities must be unique. A numerically lower priority takes precedence, so give the site file a lower number than the functional include. The layers add separate functionality and settings rather than overriding each other, so the order between layers is not significant; the priorities only have to be unique.
 
 2. To use Attribute Validation, set the `requiredAttributes` variable as described in [Attribute Validation](#attribute-validation).
 

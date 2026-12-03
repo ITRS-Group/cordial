@@ -21,6 +21,8 @@ For the example site name `acme`, the files are installed as:
 | `gateway/includes/itrs.layer2.database-health.xml` | Upgradeable database monitoring definitions |
 | `gateway/acme/acme-config.layer2.database-health.xml` | Site-specific environments and overrides - empty by default |
 
+The `demo` profile adds both files to the Demo Gateway, at priorities `10021` (functional) and `521` (site). No other profile uses this include.
+
 If no site name is configured, the site directory and file prefix are `local`.
 The functional file is replaced during an include update; the site
 configuration is preserved.
