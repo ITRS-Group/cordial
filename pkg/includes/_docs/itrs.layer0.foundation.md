@@ -39,7 +39,7 @@ geneos includes extract --update
 
 Changed files in existing version directories are backed up. Existing site configuration files are never overwritten. To switch to another installed version use `geneos includes update --version itrs-vx.y.z`. See [`geneos includes`](../../../tools/geneos/docs/geneos_includes.md).
 
-The `health-gateway` profile adds the functional include to the Gateway at priority `10000`, inside the include groups `ITRS Geneos Best Practice` and `Layer 0 - Foundation`. It does not add the `config.layer0.foundation.xml` or `config.layer0.authentication.xml` site files; add those yourself if you use them. The `demo` profile does not use Layer 0.
+The `health-gateway` profile adds the functional include to the Gateway at priority `10000`, inside the include groups `ITRS Geneos Best Practice` and `Layer 0 - Foundation`. It does not add the `config.layer0.foundation.xml` or `config.layer0.authentication.xml` site files; add those yourself if you use them. The `demo` profile adds both the functional include (priority `1000`) and the site `config.layer0.foundation.xml` file (priority `500`).
 
 ## Usage
 
