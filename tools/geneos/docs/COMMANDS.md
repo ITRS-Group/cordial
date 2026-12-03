@@ -160,7 +160,45 @@ geneos restart
 
 <sub>[Up: geneos](#geneos)</sub>
 
-An `ac2` instance is an Active Console.
+An `ac2` component is an instance of the Geneos Active Console, the Geneos desktop application.
+
+The Active Console is started in the installed package directory and uses the instance working directory as its workspace, through the default `options` below. The environment variables `DISPLAY`, `XAUTHORITY` and `TEMP` are passed to it, if they are set, as the Active Console on Linux does not work without them, and `_JAVA_OPTIONS` is set to `-Dawt.useSystemAAFontSettings=lcd`.
+
+Active Console instances are not started by `geneos start` unless they are named, as `autostart` defaults to `false`; for example `geneos start ac2 NAME`. They can also be managed on Windows using `geneos.exe`. Active Console instances cannot be reloaded or rebuilt by `geneos`.
+
+## Installing and Updating
+
+Install the package for the Active Console component with `geneos package install ac2` and move instances to the latest installed version with `geneos package update ac2`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
+## Configuration
+
+The Active Console instance configuration is stored in the instance configuration file `ac2.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+### Instance Parameters
+
+For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `7040-`, the default `logfile` is `ActiveConsole.log` and the default `binary` is `ActiveConsole`. On Windows the default `binary` is `ActiveConsole.exe`.
+
+The parameters described below are specific to the Active Console component.
+
+* `options` (Default: `-wsp` followed by the instance home directory)
+
+  The command line options passed to the Active Console. The default sets the workspace to the instance working directory.
+
+* `autostart` (Default: `false`)
+
+  Active Console instances are not started by `geneos start` unless the type and name are given.
+
+* `config` (Default: `${config:home}/ActiveConsole.gci`)
+
+  The path of the Active Console configuration file. It is recorded in the instance configuration for reference and is not passed to the Active Console by `geneos`.
+
+## Auditing
+
+Actions on `ac2` instances are recorded in the instance audit log, `ac2-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -1309,20 +1347,59 @@ geneos backup all
 
 <sub>[Up: geneos](#geneos)</sub>
 
-A `ca3` instance is an unmanaged Collection Agent. The instances uses the standard Netprobe installation package and needs Java 17 installed. Releases after 7.1 require Java 21.
+A `ca3` component is an instance of an unmanaged Collection Agent, which is a Collection Agent that is not run as part of a Netprobe. It is a Java application that uses the standard Netprobe installation package and needs Java 17 installed. Netprobe releases after 7.1 require Java 21. The component can also be referred to as `collection-agent`, `ca3s` or `collector`.
 
-A new `ca3` instance is created using the package configuration files from the installed package on the instance's host.
+A new `ca3` instance is created using the package configuration files, `collection-agent.yml` and `logback.xml`, from the `collection_agent` directory of the installed package on the instance's host. These files are not replaced if they are changed, so edit them in the instance working directory and restart the instance. `geneos` cannot reload or rebuild a Collection Agent.
 
-Component specific parameters:
+## Installing and Updating
 
-| parameter         | default                       | description                                                                     |
-| ----------------- | ----------------------------- | ------------------------------------------------------------------------------- |
-| port              | next free from 9137           | The TCP reporter port, unless `tcp-reporter-port` is set                        |
-| plugins           | HOME/collection_agent/plugins | Plugin directory, relative to instance home directory                           |
-| health-check-port | 9136                          |                                                                                 |
-| tcp-reporter-port | port                          | Override the TCP reporter port, by default the instance `port` is used          |
-| xms (was minheap) | 512M                          | Java minimum memory                                                             |
-| xmx (was maxheap) | 512M                          | Java maximum memory                                                             |
+Install the package for the Collection Agent component with `geneos package install netprobe` and move instances to the latest installed version with `geneos package update netprobe`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads. The `ca3` component uses the standard Netprobe package.
+
+## Configuration
+
+The Collection Agent instance configuration, as opposed to the runtime configuration of the Collection Agent, is stored in the instance configuration file `ca3.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+### Instance Parameters
+
+For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `9137-`, the default `logfile` is `collection-agent.log` and the default `binary` is `java`. The default `program` is `/usr/bin/java` and the default `logdir` is the instance working directory.
+
+The parameters described below are specific to the Collection Agent component.
+
+* `port` (Default: First available from `9137-`)
+
+  The TCP reporter port, unless `tcp-reporter-port` is set. It is passed to the Collection Agent as the environment variable `TCP_REPORTER_PORT`.
+
+* `tcp-reporter-port` (Default: The value of `port`)
+
+  Overrides the TCP reporter port, which is otherwise the instance `port`.
+
+* `health-check-port` (Default: `9136`)
+
+  The health check port, passed to the Collection Agent as `HEALTH_CHECK_PORT`. Set a different value for each instance on a host.
+
+* `setup` (Default: `${config:home}/collection-agent.yml`)
+
+  The Collection Agent configuration file, which is passed to the Java main class. This parameter was previously named `config`.
+
+* `plugins` (Default: `${config:install}/${config:version}/collection_agent/plugins`)
+
+  The Collection Agent plugin directory, passed as `CA_PLUGIN_DIR`. The default is in the installed package and not in the instance working directory.
+
+* `hostname` (Default: The host name of the server)
+
+  The `HOSTNAME` environment variable is set to this value when the Collection Agent is started. If the host name is not known then `localhost` is used.
+
+* `xms` and `xmx` (Default: `512m`)
+
+  The initial and maximum Java heap sizes. These parameters were previously named `minheap` and `maxheap`. A leading `-Xms` or `-Xmx` is allowed and is removed.
+
+## Auditing
+
+Actions on `ca3` instances are recorded in the instance audit log, `ca3-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -1971,7 +2048,31 @@ geneos enable [flags] [TYPE] [NAME...]
 
 <sub>[Up: geneos](#geneos)</sub>
 
-An `fa2` is a Fix-Analyser2 Netprobe
+An `fa2` component is an instance of the Geneos Fix Analyser 2 Netprobe, the flavour of Netprobe used to monitor FIX messages with Fix Analyser 2. It uses its own package and the `fix-analyser2-netprobe` program. The component can also be referred to as `fixanalyser` or `fixanalyzer`.
+
+An instance of this package can instead be created as a `netprobe` component, by prefixing the instance name with `fa2:`, which makes it easier to manage together with other Netprobes. See `geneos help netprobe` for details. The File Agent used with Fix Analyser 2 is the separate `fileagent` component.
+
+## Installing and Updating
+
+Install the package for the Fix Analyser 2 Netprobe component with `geneos package install fa2` and move instances to the latest installed version with `geneos package update fa2`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
+## Configuration
+
+The Fix Analyser 2 Netprobe instance configuration is stored in the instance configuration file `fa2.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+### Instance Parameters
+
+For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `7030,7100-`, the default `logfile` is `fa2.log` and the default `binary` is `fix-analyser2-netprobe.OS_64`. The `binary` has a `.exe` suffix on Windows, and `OS` is `linux` or `windows`.
+
+The Fix Analyser 2 Netprobe component has no parameters other than those applicable to all components.
+
+## Auditing
+
+Actions on `fa2` instances are recorded in the instance audit log, `fa2-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -1998,9 +2099,33 @@ geneos fa2
 
 <sub>[Up: geneos](#geneos)</sub>
 
-A `fileagent` is a File Agent used with Fix Analyser2.
+A `fileagent` component is an instance of the File Agent used with Fix Analyser 2. The component can also be referred to as `fileagents` or `file-agent`.
 
-The Fileagent is a small agent used to relay files from one system to a Geneos Netprobe. Normally deployed with Fix Analyser 2, this allows high volume logs to be sent off-host for further processing with minimal impact on the main system which tend to be sensitive to load.
+The File Agent is a small agent used to relay files from one system to a Geneos Netprobe. Normally deployed with Fix Analyser 2, this allows high volume logs to be sent off-host for further processing with minimal impact on the main system, which tends to be sensitive to load.
+
+TLS parameters are only passed to the File Agent for releases 6.6.0 and later.
+
+## Installing and Updating
+
+Install the package for the File Agent component with `geneos package install fileagent` and move instances to the latest installed version with `geneos package update fileagent`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
+## Configuration
+
+The File Agent instance configuration is stored in the instance configuration file `fileagent.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+### Instance Parameters
+
+For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `7030,7100-`, the default `logfile` is `fileagent.log` and the default `binary` is `agent.OS_64`. The `binary` has a `.exe` suffix on Windows, and `OS` is `linux` or `windows`.
+
+The File Agent component has no parameters other than those applicable to all components.
+
+## Auditing
+
+Actions on `fileagent` instances are recorded in the instance audit log, `fileagent-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -2027,7 +2152,78 @@ geneos fileagent
 
 <sub>[Up: geneos](#geneos)</sub>
 
-A Floating Netprobe used the same installation package as the normal Netprobe but uses a confirmation file to identify remote Gateway(s) to connect to. The primary differences between a Floating Netprobe and a SAN (Self-Announcing Netprobe) is that all the configuration for a Floating Netprobe is kept in the Gateway and that a Floating Netprobe has a one-to-one correspondence with it's set-up.
+A `floating` component is an instance of a [Geneos Netprobe](https://docs.itrsgroup.com/docs/geneos/current/collection/netprobe/introduction/netprobe-overview/index.html) running as a Floating Netprobe, which connects out to one or more Gateways instead of waiting for a Gateway to connect to it. The component can also be referred to as `float`.
+
+Other component types that represent specific flavours of Netprobe, e.g. `fa2` for the FIX Analyser Netprobe or `minimal` for the non-Collection Agent enabled Netprobe, can also be configured as a `floating` component. Do this when adding a `floating` component by prefixing the instance name with the package type, e.g. `fa2:faFloat1` or `minimal:minFloat1`. The `pkgtype` (see below) is then set to the prefix.
+
+## Installing and Updating
+
+Install the package for the Floating Netprobe component with `geneos package install netprobe` and move instances to the latest installed version with `geneos package update netprobe`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads. The `floating` component uses the standard Netprobe package, or the `minimal` or `fa2` packages, depending on `pkgtype`.
+
+## Configuration
+
+The Floating Netprobe instance configuration, as opposed to the runtime configuration of the Netprobe, is stored in the instance configuration file `floating.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+When the instance is created an `fkm` directory is created in the instance working directory and a Netprobe setup file, `netprobe.setup.xml`, is built from a template. By default the file is rebuilt, by `geneos rebuild` and when `geneos set` changes a parameter, and so should not be edited by hand.
+
+### Instance Parameters
+
+For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `7036,7100-`, the default `logfile` is `floating.log` and the default `binary` is `netprobe.OS_64`. The `binary` has a `.exe` suffix on Windows, and `OS` is `linux` or `windows`; for an `fa2` package type it is `fix-analyser2-netprobe`.
+
+The parameters described below are specific to the Floating Netprobe component.
+
+* `pkgtype` (Default: `netprobe`)
+
+  The package type for this instance. This is used to determine the kind of Netprobe. To select the `pkgtype` when creating a `floating` instance you name the instance with a prefix like this: `fa2:faFloat1` or `minimal:minFloat1`. The `pkgtype` is then set to the prefix, e.g. `fa2` or `minimal`, which are currently the only valid alternatives to `netprobe`, which is the default.
+
+  It should not be changed after the instance is created.
+
+* `floatingname` (Default: Instance Name)
+
+  The name that the Floating Netprobe presents to the Gateway. This is used in the default template as the probe name.
+
+* `setup` (Default: `${config:home}/netprobe.setup.xml`)
+
+  The Floating Netprobe setup file, which is passed to the Netprobe with `-setup`. This is generated from the template file defined in `config.template` when `geneos rebuild` is run. It can be edited manually but any changes will be lost the next time it is rebuilt. Either set `config.rebuild` to `never`, change the template, or use the `geneos set` command to change configuration parameters that are used in the template.
+
+* `listenip` (Default: `none`)
+
+  The IP address for the Floating Netprobe to listen on, passed to the Netprobe as `-listenip`. Normally a Floating Netprobe does not listen for incoming connections, so the default is `none` to stop the process from opening a listening port.
+
+### Configuration Parameters for `geneos rebuild`
+
+The following parameters control how, and if, the setup file is rebuilt automatically and which template to use:
+
+* `config.rebuild` (Default: `always`)
+
+  The `rebuild` parameter controls how the instance responds to the `geneos rebuild` command, and to changes made with `geneos set` and `geneos unset`. With the default, `always`, the setup file is rebuilt every time. `initial` only builds the file when the instance is created and `never` stops the file being rebuilt.
+
+* `config.template` (Default: `floating.setup.xml.gotmpl`)
+
+  The `template` parameter controls which template file is used to build the setup file. The default template is in the `netprobe/templates` directory and is written there by `geneos init templates`.
+
+The following structured parameter is used in the default `floating.setup.xml.gotmpl` template and so can be set to control the content of the generated setup file. If you change the template then it may not be used.
+
+* `gateways` (Default: Empty)
+
+  The list of Gateway instances that this Floating Netprobe will attempt to connect to. When setting these values the format is `HOSTNAME:PORT`. If the Floating Netprobe is configured to support TLS then the connection to the Gateway(s) will be set to use if any of the following are true:
+
+  * A `tls.secure` parameter is set to `true`.
+
+  * A `tls.ca-bundle` is specified.
+
+  * A `tls.verify` parameter is set to `true`.
+
+  * A `certchain` is specified.
+  
+
+## Auditing
+
+Actions on `floating` instances are recorded in the instance audit log, `floating-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -2056,6 +2252,10 @@ geneos floating
 
 A `gateway` component is an instance of a [Geneos Gateway](https://docs.itrsgroup.com/docs/geneos/current/processing/gateway_introduction/index.html).
 
+## Installing and Updating
+
+Install the package for the Gateway component with `geneos package install gateway` and move instances to the latest installed version with `geneos package update gateway`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
 ## Configuration
 
 The Gateway instance configuration, as opposed to the runtime configuration of the Gateway itself, is stored in the instance configuration file `gateway.json`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. The configuration file is stored in the instance working directory, which is shown when running the `geneos list` command. This file should not be edited directly but instead the `geneos set` and `geneos unset` commands should be used to change the configuration parameters.
@@ -2080,6 +2280,8 @@ An `instance.setup.xml` file is created in the Gateway instance directory. This 
 
 For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
 
+For this component the default `port` is the first free port in the range `7038-7039,7100-`, the default `logfile` is `gateway.log` and the default `binary` is `gateway2.linux_64`.
+
 The parameters described below are specific to the Gateway component.
 
 * `gatewayname` (Default: Instance Name)
@@ -2091,7 +2293,9 @@ The parameters described below are specific to the Gateway component.
   The Gateway setup file. If this is set to `none` or an empty string then no `-setup` option is passed on the command line. This allows for Centralised Config with Gateway Hub or Obcerv.
 
 * `licdhost` (Default: `localhost`)
+
 * `licdport` (Default: `7041`)
+
 * `licdsecure` (Default: `false`)
 
   These three parameters control the connection to the license daemon. If `licdsecure` is set to `true` then the Gateway uses TLS to connect to the license daemon.
@@ -2103,6 +2307,7 @@ The parameters described below are specific to the Gateway component.
   Whether to use the key file for authentication with the license daemon. If `true` then the `keyfile` parameter is used to specify the path to the key file. If `false` then the `keyfile` parameter is ignored and not passed to the Gateway. The default depends on the version of the Gateway. For versions prior to 5.10.0 the default is `false`. For versions 5.10.0 and later the default is `true` and a keyfile is automatically created for the instance if it does not already exist.
 
 * `keyfile` (Default: `${config:home}/gateway.aes` depending on version)
+
 * `prevkeyfile` (Default: Empty)
 
   The file paths for the key file and previous key file used for AES256 encryption of secrets in the Gateway configuration files. These are only used if `usekeyfile` is `true`.
@@ -2118,6 +2323,7 @@ The parameters described below are specific to the Gateway component.
   An optional additional port to listen on for non-TLS connections. This allows the Gateway to support both TLS and non-TLS connections at the same time.
 
 * `snapshot.username` (Default: Unset)
+
 * `snapshot.password` (Default: Unset)
 
   Optional username and password for the `snapshot` command to use when connecting to the Gateway REST API. These are used as defaults for the `snapshot` command and can be overridden on the command line by the `--user`/`-u` option. If these parameters are not set and no credentials can be found in the credentials file then the user will be prompted for a username and password when running the `snapshot` command.
@@ -2167,6 +2373,10 @@ Also, you should set `setup` to either an empty value or the literal `none` to t
 * `kerberos-principal` and `kerberos-keytab`
 
   To authenticate using Kerberos, set these parameters as documented in the Gateway Installation Guide.
+
+## Auditing
+
+Actions on `gateway` instances are recorded in the instance audit log, `gateway-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -3496,6 +3706,10 @@ geneos init templates [TYPE] [flags]
 
 A `licd` component is an instance of a Geneos License Daemon. There can only be one running `licd` per system.
 
+## Installing and Updating
+
+Install the package for the License Daemon component with `geneos package install licd` and move instances to the latest installed version with `geneos package update licd`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
 ## Licence File
 
 When creating the `licd` instance you should import a valid licence file. This is normally supplied by the ITRS Support team named as `HOSTID.lic`, where `HOSTID` is the output of the `hostid` command on the system where the `licd` instance will be running. In the general case, the License Daemon would normally be installed on the standby servers for Geneos deployments where there are primary/standby Gateway configured. In larger environments, the `licd` instance may be installed on a dedicated server to manage licences for multiple Geneos deployments.
@@ -3506,7 +3720,7 @@ To update the licence file for an instance, use the `geneos import` command simi
 
 ## Configuration
 
-The License Daemon instance configuration is stored in the instance configuration file `licd.json`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. The configuration file is stored in the instance working directory, which is shown when running the `geneos list` command. This file should not be edited directly but instead the `geneos set` and `geneos unset` commands should be used to change the configuration parameters.
+The License Daemon instance configuration is stored in the instance configuration file `licd.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
 
 Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
 
@@ -3514,7 +3728,13 @@ Note: In a future `cordial` release the configuration file may move to a YAML fo
 
 For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
 
+For this component the default `port` is the first free port in the range `7041,7100-`, the default `logfile` is `licd.log` and the default `binary` is `licd.linux_64`.
+
 The License Daemon component has no parameters other than those applicable to all components.
+
+## Auditing
+
+Actions on `licd` instances are recorded in the instance audit log, `licd-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -3767,7 +3987,7 @@ How variants are handled:
 
 Variants require Cordial v1.30.1 or later (v1.30.0 was withdrawn). With earlier Cordial versions, rename the archive to put the variant after the package version, for example `md-gateway-1.0.0-EXCH-linux-x64.tar.gz`, which installs into the same `1.0.0+EXCH` directory. Later Cordial versions also accept the renamed archive.
 
-## Installing and Updating Packages
+## Installing and Updating
 
 The `md-gateway` package is not available from the ITRS download site. Install a variant from Nexus or a package archive from a local file or directory.
 
@@ -3902,58 +4122,7 @@ The parameters described below are specific to the MD Gateway component.
 
 ## Auditing
 
-`geneos` records actions on an instance in an audit log, as JSON with one record on each line. These records are written by `geneos` and not by the application, which writes its own log. Use `geneos logs --audit`/`-A` to show the audit log, instead of the application's log.
-
-A local instance writes to its own audit log, `md-gateway-audit.log` in the instance working directory. A remote instance does not write an instance audit log and is only recorded in the global audit log (default `${GENEOS_HOME}/audit/audit.log`).
-
-The audit log is rotated and managed using these parameters, each of which defaults to the global setting of the same name, if set, and then to the value shown:
-
-* `audit.file` (Default: `md-gateway-audit.log`)
-
-  The path of the audit log, relative to the instance working directory.
-
-* `audit.max-size` (Default: `10`)
-
-  The size, in MiB, at which the log is rotated.
-
-* `audit.max-age` (Default: `30`)
-
-  The number of days to keep rotated logs.
-
-* `audit.max-backups` (Default: `5`)
-
-  The number of rotated logs to keep.
-
-* `audit.compression` (Default: `gzip`)
-
-  The compression of rotated logs, one of `gzip`, `zstd` or `none`.
-
-Every record has a `timestamp`, an `action`, a `command_id`, which is the same for all the records written by one run of a `geneos` command, the `username` that ran the command and an `instance` with the `component`, `name` and `host` of the instance. If the login name is different to the username, for example when using `sudo`, then it is recorded as `login`. The `result` is `success` or the error. Sensitive values are redacted. The other fields depend on the action:
-
-| Action | Other fields |
-| ------ | ------------ |
-| `add` | `port`. Also preceded by an `import` record if the YAML file was copied from the package. |
-| `import` | `source` and `file`, only when the file is the instance's YAML file. `file` alone when the file is copied from the package. |
-| `set` | The names, never the values, of what was set, in `params`, `secure`, `envs`, `secureenvs`, `attributes`, `gateways`, `types`, `includes` and `variables`. |
-| `start` | `commandline` and `pid`. |
-| `stop` | `pid`. Only recorded if the instance was running. |
-| `restart` | `oldPid` and `newPid`. |
-| `update` | `version` and `base`. Only recorded for instances that were running and were restarted by `geneos package install --update` or `geneos package update`. |
-| `enable`, `disable` | None. |
-
-Some commands also write a record with the command, for example `geneos set`, as the `action` and no other fields, in addition to any record above.
-
-```json
-{"timestamp":"2026-12-03T13:34:35+11:00","action":"import","command_id":"<uuid>","username":"jenkins","instance":{"component":"md-gateway","name":"prod1","host":"server1"},"result":"success","file":"md-gateway.yaml"}
-{"timestamp":"2026-12-03T13:34:35+11:00","action":"add","command_id":"<uuid>","username":"jenkins","instance":{"component":"md-gateway","name":"prod1","host":"server1"},"result":"success","port":18000}
-{"timestamp":"2026-12-03T13:34:48+11:00","action":"set","command_id":"<uuid>","username":"jenkins","instance":{"component":"md-gateway","name":"prod1","host":"server1"},"result":"success","params":["xms","xmx"]}
-{"timestamp":"2026-12-03T13:34:48+11:00","action":"geneos set","command_id":"<uuid>","username":"jenkins","instance":{"component":"md-gateway","name":"prod1","host":"server1"},"result":"success"}
-{"timestamp":"2026-12-03T13:40:00+11:00","action":"start","command_id":"<uuid>","username":"jenkins","instance":{"component":"md-gateway","name":"prod1","host":"server1"},"result":"success","commandline":"/path/to/java ...","pid":12345}
-{"timestamp":"2026-12-03T13:46:00+11:00","action":"restart","command_id":"<uuid>","username":"jenkins","instance":{"component":"md-gateway","name":"prod1","host":"server1"},"result":"success","oldPid":12345,"newPid":12346}
-{"timestamp":"2026-12-03T14:00:00+11:00","action":"update","command_id":"<uuid>","username":"jenkins","instance":{"component":"md-gateway","name":"prod1","host":"server1"},"result":"success","version":"1.0.0+EXCH","base":"active_EXCH"}
-```
-
-Filter records using `jq` on the `action` field, for example `jq 'select(.action == "start")' /path/to/instance/md-gateway-audit.log`, where the instance working directory is shown by `geneos list`.
+Actions on `md-gateway` instances are recorded in the instance audit log, `md-gateway-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -4010,9 +4179,39 @@ geneos migrate [--executables|-X] | [TYPE] [NAME...]
 
 <sub>[Up: geneos](#geneos)</sub>
 
-A `minimal` Netprobe is one without a Collection agent and associated plugins.
+A `minimal` component is an instance of a Geneos Netprobe without a Collection Agent and the associated plugins. The component can also be referred to as `netprobe-mini`, `netprobe-minimal` or `mini-netprobe`.
 
-If you will not be using the Collection Agent then this can save about 300MB per download of the release file as well as substantial disk space for the unarchives binaries.
+If you will not be using the Collection Agent then this can save about 300MB per download of the release file as well as substantial disk space for the unarchived binaries.
+
+An instance of this package can instead be created as a `netprobe`, `san` or `floating` component, by prefixing the instance name with `minimal:`. See `geneos help netprobe` for details.
+
+## Installing and Updating
+
+Install the package for the Minimal Netprobe component with `geneos package install minimal` and move instances to the latest installed version with `geneos package update minimal`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
+## Configuration
+
+The Minimal Netprobe instance configuration is stored in the instance configuration file `minimal.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+An `fkm` directory is created in the instance working directory when the instance is created.
+
+### Instance Parameters
+
+For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `7036,7100-`, the default `logfile` is `minimal.log` and the default `binary` is `netprobe.OS_64`. The `binary` has a `.exe` suffix on Windows, and `OS` is `linux` or `windows`.
+
+The parameters described below are specific to the Minimal Netprobe component.
+
+* `listenip` (Default: Unset)
+
+  The IP address to listen on, which is passed to the Netprobe as `-listenip`. If not set then the Netprobe listens on all available interfaces.
+
+## Auditing
+
+Actions on `minimal` instances are recorded in the instance audit log, `minimal-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -4085,35 +4284,47 @@ A `netprobe` component is an instance of a [Geneos Netprobe](https://docs.itrsgr
 
 While there are other component types that represent specific flavours of Netprobe, e.g. `fa2` for the FIX Analyser Netprobe, `minimal` for the non-Collection Agent enabled Netprobe and so on, all of these kinds can also be configured as a normal `netprobe` component, to make overall management easier. On the other hand, the `san` and `floating` component types, while Netprobes, function differently and have different configuration parameters, so they must be configured using their own types.
 
+## Installing and Updating
+
+Install the package for the Netprobe component with `geneos package install netprobe` and move instances to the latest installed version with `geneos package update netprobe`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads. The `minimal` and `fa2` flavours have their own packages, installed with `geneos package install minimal` and `geneos package install fa2`.
+
 ## Configuration
 
-The Netprobe instance configuration is stored in the instance configuration file `netprobe.json`. This file is created when the instance is created and is updated when the `geneos set` and `geneos unset` commands are used to change parameters. The configuration file is stored in the instance working directory, which is shown when running the `geneos list` command. This file should not be edited directly but instead the `geneos set` and `geneos unset` commands should be used to change the configuration parameters.
+The Netprobe instance configuration is stored in the instance configuration file `netprobe.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
 
 Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+An `fkm` directory is created in the instance working directory when the instance is created.
 
 ### Instance Parameters
 
 For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `7036,7100-`, the default `logfile` is `netprobe.log` and the default `binary` is `netprobe.OS_64`. The `binary` has a `.exe` suffix on Windows, and `OS` is `linux` or `windows`; for the `fa2` package type it is `fix-analyser2-netprobe`.
 
 The parameters described below are specific to the Netprobe component.
 
 * `pkgtype` (Default: `netprobe`)
 
   The package type for this instance. This is used to determine the kind of Netprobe. To select the `pkgtype` when creating a `netprobe` instance you name the instance with a prefix like this: `fa2:faProbe1` or `minimal:minProbe1`. The `pkgtype` is then set to the prefix, e.g. `fa2` or `minimal`, which are currently the only valid alternatives to `netprobe`. If there is no prefix in the instance name then the `pkgtype` is set to `netprobe`.
-  
+
   It should not be changed after the instance is created.
 
 * `calogfile` (Default: `collection-agent.log`)
 
-  The file name of the Collection Agent log file, relative to the `home` directory or an absolute path. This is only used if the Collection Agent is enabled for the Netprobe. This parameters does not control the actual log file created by the Collection Agent, which is defined in a `logback.xml` file, but is used for the `geneos logs` command to locate and display the Collection Agent logs.
+  The file name of the Collection Agent log file, relative to the `home` directory or an absolute path. This is only used if the Collection Agent is enabled for the Netprobe. This parameter does not control the actual log file created by the Collection Agent, which is defined in a `logback.xml` file, but is used for the `geneos logs` command to locate and display the Collection Agent logs.
 
-* `listenip` (Default: Not set)
+* `listenip` (Default: Unset)
 
-  The IP address to listen on. If not set then the Netprobe listens on all available interfaces.
+  The IP address to listen on, which is passed to the Netprobe as `-listenip`. If not set then the Netprobe listens on all available interfaces.
 
-* `hostname` (Default: `localhost`)
+* `hostname` (Default: The host name of the server)
 
-  The `HOSTNAME` environment variable is set to this value when the Netprobe is started. It is required by the Collection Agent when self-monitoring is enabled.
+  The `HOSTNAME` environment variable is set to this value when the Netprobe is started. If the host name is not known then `localhost` is used. It is required by the Collection Agent when self-monitoring is enabled.
+
+## Auditing
+
+Actions on `netprobe` instances are recorded in the instance audit log, `netprobe-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -5480,17 +5691,29 @@ geneos revert [--executables|-X] | [TYPE] [NAME...]
 
 <sub>[Up: geneos](#geneos)</sub>
 
-An `router` component is an instance of the Geneos Netprobe Router.
+A `netprobe-router` component is an instance of the Geneos Netprobe Router. The component can also be referred to as `router` or `netproberouter`; the help for it is `geneos help router`.
+
+The Netprobe Router is a Java application, started with the Java runtime given by `program`, which defaults to `/usr/bin/java`. It cannot be reloaded by `geneos`.
+
+## Installing and Updating
+
+Install the package for the Netprobe Router component with `geneos package install netprobe-router` and move instances to the latest installed version with `geneos package update netprobe-router`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads. The package is a `zip` archive. The type can also be given as `router`.
 
 ## Configuration
 
+The Netprobe Router instance configuration, as opposed to the runtime configuration of the Netprobe Router, is stored in the instance configuration file `netprobe-router.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
 ### Initial Setup
 
-The Netprobe Router is created with a default configuration file based on a template embedded in `geneos`. If you have upgraded `geneos` from an earlier release you can extract this template (and update others) using the `geneeos init templates` command. The default template is derived from the example in the `one-to-one` directory of the Netprobe Router package.
+The Netprobe Router is created with a default configuration file based on a template embedded in `geneos`. If you have upgraded `geneos` from an earlier release you can extract this template (and update others) using the `geneos init templates` command. The default template is derived from the example in the `one-to-one` directory of the Netprobe Router package. The `logback.xml` file from the same example is copied from the package into the instance working directory when the instance is created.
 
 ### Instance Parameters
 
 For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `4317,4319-`, the default `logfile` is `netprobe-router.log` and the default `binary` is `java`. The default `logdir` is `logs`, relative to the instance working directory, and the default `program` is `/usr/bin/java`.
 
 The parameters described below are specific to the Netprobe Router component.
 
@@ -5503,42 +5726,56 @@ The parameters described below are specific to the Netprobe Router component.
   The Netprobe Router's name, which can be different to the instance name. This is used in the default templates and passed as an environment variable `APP`.
 
 * `reporter-host` (Default: `localhost`)
+
 * `reporter-port` (Default: `4318`)
 
   The host and port to which the Netprobe Router connects to for outgoing connections. These are passed as environment variables `REPORTER_HOST` and `REPORTER_PORT` and are used in the default template. In real world configurations, there may be multiple outgoing connections and support for this may be added in future releases of Cordial.
 
-* `hostname` (Default: the OS host name or `localhost`)
+* `hostname` (Default: The host name of the server)
 
-  The hostname that the Netprobe Router uses to report self-monitoring metrics if they are enabled in the configuration file. This is passed as an environment variable `HOSTNAME`.
+  The hostname that the Netprobe Router uses to report self-monitoring metrics if they are enabled in the configuration file. This is passed as an environment variable `HOSTNAME`. If the host name is not known then `localhost` is used.
 
-* `xms` (Default: `512m`)
-* `xmx` (Default: `1024m`)
+* `setup` (Default: `${config:home}/router-config.yaml`)
 
-  The minimum and maximum heap size for the Router process. These are passed to the JVM as `-Xms` and `-Xmx` options. If the parameters are set with the `-Xms` and `-Xmx` prefixes then the values are passed to the JVM as-is. Otherwise the values are passed with the `-Xms` and `-Xmx` prefixes added.
+  The Netprobe Router configuration file, which is passed to the Java main class. This is generated from the template file defined in `config.template`, see below.
 
-* `logback` (Default: `logback.xml`)
+* `plugins` (Default: `${config:install}/${config:version}/plugins`)
 
-  The name of the logback configuration file to use. By default the `logback.xml` file packaged with the installed distribution is copied into the instance directory at creation time. This will not be updated when any package is updated. If you want to use a different logback configuration file then you can either edit the `logback.xml` file in the instance directory or set this parameter to point to a different logback configuration file.
+  The plugin directory, passed as the environment variable `PLUGIN_DIR`. The default is in the installed package.
 
-* `java-options` (Default: Unset)
+* `logback` (Default: `${config:home}/logback.xml`)
 
-  Additional options to pass to the JVM when starting the Router process. These are passed as multiple arguments split on white space, similar to the general `options` parameter. The difference is that the settings for `java-options` are passed to the JVM before the `-jar` option and the Router JAR file, whereas the general `options` parameter is passed after the `-jar` option and the Router JAR file.
+  The logback configuration file, passed with `-Dlogback.configurationFile`.
 
 * `main-class` (Default: `com.itrsgroup.collection.ca.Main`)
 
-  The main class to run in the Router JAR file. This is passed to the JVM as the argument after the `-jar` option and the Router JAR file. The default value is the main class packaged with the installed distribution. If you want to use a different main class then you can set this parameter to point to a different main class in the Router JAR file.
+  The Java main class to run.
 
-* `setup` (Default: `router-config.yaml`)
+* `xms` (Default: `512m`)
 
-  The path to the Netprobe Router configuration file. When creating the instance you can either import this file (using the `--import`/`-i` option) or copy it into the instance directory after creation. The default file is based on a template embedded in `geneos` which is derived from the example in the `one-to-one` directory of the Netprobe Router package. For example:
+* `xmx` (Default: `1024m`)
 
-  ```bash
-  geneos add router myrouter --import router-config.yaml=./myrouter.yaml --start
-  ```
+  The initial and maximum Java heap sizes. These parameters were previously named `minheap` and `maxheap`. A leading `-Xms` or `-Xmx` is allowed and is removed.
 
-* `plugins` (Default: `plugins` in package directory)
+* `java-options` (Default: Empty)
 
-  This parameter value is used in the default template as the value for the `pluginsDirectory` property in the Netprobe Router configuration file. It is passed as the environment variable `PLUGIN_DIR`. Note the singular for of `PLUGIN` for the environment variable, which is deliberate and based on Collection Agent configurations.
+  Additional Java options, separated by spaces, which are added after the options that `geneos` sets.
+
+### Configuration Parameters for `geneos rebuild`
+
+The following parameters control how, and if, the configuration file is rebuilt automatically and which template to use:
+
+* `config.rebuild` (Default: `initial`)
+
+  The `rebuild` parameter controls how the instance responds to the `geneos rebuild` command. With the default, `initial`, the file is only built when the instance is created. `always` rebuilds it every time and `never` stops it being rebuilt.
+
+* `config.template` (Default: `router-config.yaml.gotmpl`)
+
+  The `template` parameter controls which template file is used to build the configuration file.
+
+## Auditing
+
+Actions on `netprobe-router` instances are recorded in the instance audit log, `netprobe-router-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -5569,53 +5806,65 @@ A `san` component is an instance of a [Geneos Netprobe](https://docs.itrsgroup.c
 
 Other component types that represent specific flavours of Netprobe, e.g. `fa2` for the FIX Analyser Netprobe, `minimal` for the non-Collection Agent enabled Netprobe etc., can also be configured as a `san` component. Do this when adding a `san` component by prefixing the instance name with the package type, e.g. `fa2:faSAN1` or `minimal:minSAN1`. The `pkgtype` (see below) is then set to the prefix, e.g. `fa2` or `minimal`, which are currently the only valid alternatives to `netprobe`, the default.
 
+## Installing and Updating
+
+Install the package for the SAN component with `geneos package install netprobe` and move instances to the latest installed version with `geneos package update netprobe`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads. The `san` component uses the standard Netprobe package, or the `minimal` or `fa2` packages, depending on `pkgtype`.
+
 ## Configuration
 
-The SAN instance configuration is stored in the instance configuration file `san.json`. This file is created when the instance is created and is updated when the `geneos set` and `geneos unset` commands are used to change parameters. The configuration file is stored in the instance working directory. This file should not be edited directly but instead the `geneos set` and `geneos unset` commands should be used to change the configuration parameters.
+The SAN instance configuration, as opposed to the runtime configuration of the Netprobe, is stored in the instance configuration file `san.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
 
 Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+An `fkm` directory is created in the instance working directory when the instance is created.
 
 ### Instance Parameters
 
 For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `7036,7100-`, the default `logfile` is `san.log` and the default `binary` is `netprobe.OS_64`. The `binary` has a `.exe` suffix on Windows, and `OS` is `linux` or `windows`; for an `fa2` package type it is `fix-analyser2-netprobe`.
 
 The parameters described below are specific to the SAN component.
 
 * `pkgtype` (Default: `netprobe`)
 
   The package type for this instance. This is used to determine the kind of Netprobe. To select the `pkgtype` when creating a `san` instance you name the instance with a prefix like this: `fa2:faSAN1` or `minimal:minSAN1`. The `pkgtype` is then set to the prefix, e.g. `fa2` or `minimal`, which are currently the only valid alternatives to `netprobe`, which is the default.
-  
+
   It should not be changed after the instance is created.
 
-* `setup` (Default: `${config:home}/san.setup.xml`)
+* `sanname` (Default: Instance Name)
 
-  The SAN setup file. This is generated from the template file defined in `config.template` when `geneos rebuild` is run (see below). It can be edited manually but any changes will be lost when `geneos rebuild` is run again. Either set `config.rebuild` to `never` or change the template file or use the `geneos set` command to change configuration parameters that are used in the template file.
+  The name that the SAN announces to the Gateway. This is used in the default template as the probe name and as the name of the default managed entity.
 
-* `calogfile` (Default: `collection_agent.log`)
+* `setup` (Default: `${config:home}/netprobe.setup.xml`)
 
-  The file name of the Collection Agent log file, relative to the `home` directory or an absolute path. This is only used if the Collection Agent is enabled for the Netprobe. This parameters does not control the actual log file created by the Collection Agent, which is defined in a `logback.xml` file, but is used for the `geneos logs` command to locate and display the Collection Agent logs.
+  The SAN setup file. This is generated from the template file defined in `config.template` when `geneos rebuild` is run, and when `geneos set` changes a parameter. It can be edited manually but any changes will be lost the next time it is rebuilt. Either set `config.rebuild` to `never` or change the template file or use the `geneos set` command to change configuration parameters that are used in the template file.
+
+* `calogfile` (Default: Unset)
+
+  The file name of the Collection Agent log file, relative to the `home` directory or an absolute path. This is only used by the `geneos logs` command, to locate and display the Collection Agent log. It does not control the actual log file created by the Collection Agent, which is defined in a `logback.xml` file. It is not set by default for a SAN, and so no Collection Agent log is shown.
 
 * `listenip` (Default: `none`)
 
   The IP address for the SAN process to listen on. Normally a SAN does not listen for incoming connections and so the default is `none` to stop the process from opening a listening port. It may be necessary to enable the listening port, for example to enable an API endpoint, but then the `listenip` could be set to `localhost` or a specific IP address to limit which interfaces the SAN listens on.
 
-* `hostname` (Default: `localhost`)
+* `hostname` (Default: The host name of the server)
 
-  The `HOSTNAME` environment variable is set to this value when the SAN is started. It is required by the Collection Agent when self-monitoring is enabled.
+  The `HOSTNAME` environment variable is set to this value when the SAN is started. If the host name is not known then `localhost` is used. It is required by the Collection Agent when self-monitoring is enabled.
 
 ### Configuration Parameters for `geneos rebuild`
 
 When creating a new SAN a new setup file (`netprobe.setup.xml`) is created in the instance directory and the `setup` parameter is set to point to this file.
 
-The following parameters control how, and if, this file is rebuilt automatically and which template to use in this case:
+The following parameters control how, and if, this file is rebuilt automatically and which template to use:
 
 * `config.rebuild` (Default: `always`)
 
-  The `rebuild` parameter controls how the instance responds to the `geneos rebuild` command. See below for more details.
+  The `rebuild` parameter controls how the instance responds to the `geneos rebuild` command, and to changes made with `geneos set` and `geneos unset`. With the default, `always`, the setup file is rebuilt every time. `initial` only builds the file when the instance is created and `never` stops the file being rebuilt.
 
 * `config.template` (Default: `san.setup.xml.gotmpl`)
 
-  The `template` parameter controls which template file is used to build the SAN setup file when `geneos rebuild` is run.
+  The `template` parameter controls which template file is used to build the SAN setup file when `geneos rebuild` is run. The default template is in the `netprobe/templates` directory and is written there by `geneos init templates`.
 
 The following structured parameters are used in the default `san.setup.xml.gotmpl` template and so can be set to control the content of the generated setup file. If you change the template then these parameters may not be used.
 
@@ -5624,8 +5873,11 @@ The following structured parameters are used in the default `san.setup.xml.gotmp
   The list of Gateway instances that this SAN will attempt to connect to. When setting these values the format is `HOSTNAME:PORT`. If the SAN is configured to support TLS then the connection to the Gateway(s) will be set to use if any of the following are true:
 
   * A `tls.secure` parameter is set to `true`.
+
   * A `tls.ca-bundle` is specified.
+
   * A `tls.verify` parameter is set to `true`.
+
   * A `certchain` is specified.
   
 * `attributes` (Default: Empty)
@@ -5643,6 +5895,10 @@ The following structured parameters are used in the default `san.setup.xml.gotmp
   The `secret` type is specific to cordial and is used to store secrets in an encoded form. If you do not set a `VALUE` then you will be prompted for one, if you are running `geneos` from a terminal. If the `VALUE` is already encoded in expandable for, e.g. from `geneos aes password` then that will be used without change. Any other `VALUE` will be encoded using your user keyfile and later converted, for Gateway templates, to a Geneos style `stdAESPassword` using the Gateway keyfile. The `secret` type is not valid for other component types.
 
   Note that in all cases `NAME` is case-sensitive, unlike basic parameters. To remove a variable use `geneos unset -v NAME`.
+
+## Auditing
+
+Actions on `san` instances are recorded in the instance audit log, `san-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -5984,12 +6240,12 @@ geneos snapshot [flags] [gateway] [NAME] XPATH...
 
 An `sso-agent` component is an instance of the Geneos SSO Agent to provide Single-Sign On authentication to other Geneos components.
 
-The sso-agent requires Java to be installed and by default looks for `/usr/bin/java`. To use a different Java runtime, set the `JAVA_HOME` environment variable for the instance using `geneos set sso-agent -e JAVA_HOME=/path/to/java` before starting the instance. This can also be set during the `add` and `deploy` commands.
+The sso-agent requires Java to be installed and by default looks for `/usr/bin/java`. To use a different Java runtime, set the `program` parameter for the instance using `geneos set sso-agent NAME program=/path/to/java` before starting the instance. This can also be set during the `add` and `deploy` commands.
 
-If you already have a stand-alone instance of the SSO Agent and want to bring it under the control the `geneos` program you can do something like this:
+If you already have a stand-alone instance of the SSO Agent and want to bring it under the control of the `geneos` program you can do something like this:
 
 ```bash
-$ geneos deploy sso-agent --import /path/to/existing/sso-agent/conf --user email@example.com
+$ geneos deploy sso-agent --import /path/to/existing/sso-agent/conf --username email@example.com
 Password:
 ```
 
@@ -6000,7 +6256,7 @@ Once this is done you can start the `sso-agent` instance and it should continue 
 To deploy a new `sso-agent` instance, use the same command but leave out the `--import ...` arguments. Then you have to edit the `conf/sso-agent.conf` file in the instance directory (`geneos ls` to see the paths or `geneos home sso-agent NAME` to get just the specific path) to set the correct listening port and other mandatory parameters. Use `geneos rebuild sso-agent NAME` to regenerate other files after editing `sso-agent.conf`.
 
 >[!NOTE]
->Even though the commands above tells you it has added an instance with a specific port number, the actual listening port is set in the `conf/sso-agent.conf` file and must be updated by hand. `geneos` will not change the actuual component configuration file automatically.
+>Even though the commands above tell you it has added an instance with a specific port number, the actual listening port is set in the `conf/sso-agent.conf` file and must be updated by hand. `geneos` will not change the actual component configuration file automatically.
 
 The sso-agent trust store and key store files (normally the same file) are initialised during deployment and if you have configured TLS then the instance certificate and private key are added to the files as well as a freshly created `ssokey` for the process to sign the authentication tokens.
 
@@ -6008,7 +6264,41 @@ With `--insecure`, no TLS certificate is created or required during rebuilds. Th
 
 If you change the `ssl_alias`, or the instance certificate or key, then any command that rebuilds the instance configuration will also update the keystore and truststore files, keeping any other entries they contain. An existing keystore or truststore that cannot be read, for example because the password in `conf/sso-agent.conf` does not match the file or the file is corrupt, is reported as an error and is never replaced; only a missing or empty file is created new. To change a password, change it in the files themselves (for example with `keytool -storepasswd`) as well as in `conf/sso-agent.conf`.
 
-As documented in the official SSO Agent documentation, you can use environment variables instead of clear-text passwords in the `conf/sso-agent.conf` file. The `geneos` program will use the `ITRS_SSO_KEYSTORE_PW` and `ITRS_SSO_TRUSTSTORE_PW` environment variables if they are set in the instance configuration when building the keystore and truststore files, respectively. You can set AES256 encoded values in the instance configuration using `geneos set sso-agent NAME --secureenv ITRS_SSO_KEYSTORE_PW` (or `ITRS_SSO_TRUSTSTORE_PW`) and be prompted for the password. In this case you must comment out the `password` fields in the `conf/sso-agent.conf` file. Other supported variables are passed to the sso-agent in it's starting environment, but are not specially interrpreted by `geneos`.
+As documented in the official SSO Agent documentation, you can use environment variables instead of clear-text passwords in the `conf/sso-agent.conf` file. The `geneos` program will use the `ITRS_SSO_KEYSTORE_PW` and `ITRS_SSO_TRUSTSTORE_PW` environment variables if they are set in the instance configuration when building the keystore and truststore files, respectively. You can set AES256 encoded values in the instance configuration using `geneos set sso-agent NAME --secureenv ITRS_SSO_KEYSTORE_PW` (or `ITRS_SSO_TRUSTSTORE_PW`) and be prompted for the password. In this case you must comment out the `password` fields in the `conf/sso-agent.conf` file. Other supported variables are passed to the sso-agent in it's starting environment, but are not specially interpreted by `geneos`.
+
+## Installing and Updating
+
+Install the package for the SSO Agent component with `geneos package install sso-agent` and move instances to the latest installed version with `geneos package update sso-agent`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
+## Configuration
+
+The SSO Agent instance configuration, as opposed to the runtime configuration of the SSO Agent, is stored in the instance configuration file `sso-agent.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+### Instance Parameters
+
+For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `1180-`, the default `logfile` is `sso-agent.log` and the default `binary` is `java`. The default `logdir` is `logs`, relative to the instance working directory, and the default `program` is `/usr/bin/java`.
+
+The parameters described below are specific to the SSO Agent component.
+
+* `port` (Default: First available from `1180-`)
+
+  Only the default port is set by `geneos`. The port the SSO Agent actually listens on is set in the `conf/sso-agent.conf` file.
+
+* `ssokeypath` (Default: `${config:home}/ssokey.pem`)
+
+  The file that holds the key used to sign authentication tokens. It is created, and maintained, by `geneos` when the instance is rebuilt.
+
+* `java-options` (Default: Empty)
+
+  Additional Java options, separated by spaces, which are added to the command line.
+
+## Auditing
+
+Actions on `sso-agent` instances are recorded in the instance audit log, `sso-agent-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -6787,7 +7077,7 @@ How variants are handled:
 
 Variants require Cordial v1.30.1 or later (v1.30.0 was withdrawn). With earlier Cordial versions, rename the archive to put the variant after the package version, for example `tr-gateway-1.0.0-EXCH-linux-x64.tar.gz`, which installs into the same `1.0.0+EXCH` directory. Later Cordial versions also accept the renamed archive.
 
-## Installing and Updating Packages
+## Installing and Updating
 
 The `tr-gateway` package is not available from the ITRS download site. Install a variant from Nexus or a package archive from a local file or directory.
 
@@ -6920,58 +7210,7 @@ The parameters described below are specific to the TR Gateway component.
 
 ## Auditing
 
-`geneos` records actions on an instance in an audit log, as JSON with one record on each line. These records are written by `geneos` and not by the application, which writes its own log. Use `geneos logs --audit`/`-A` to show the audit log, instead of the application's log.
-
-A local instance writes to its own audit log, `tr-gateway-audit.log` in the instance working directory. A remote instance does not write an instance audit log and is only recorded in the global audit log (default `${GENEOS_HOME}/audit/audit.log`).
-
-The audit log is rotated and managed using these parameters, each of which defaults to the global setting of the same name, if set, and then to the value shown:
-
-* `audit.file` (Default: `tr-gateway-audit.log`)
-
-  The path of the audit log, relative to the instance working directory.
-
-* `audit.max-size` (Default: `10`)
-
-  The size, in MiB, at which the log is rotated.
-
-* `audit.max-age` (Default: `30`)
-
-  The number of days to keep rotated logs.
-
-* `audit.max-backups` (Default: `5`)
-
-  The number of rotated logs to keep.
-
-* `audit.compression` (Default: `gzip`)
-
-  The compression of rotated logs, one of `gzip`, `zstd` or `none`.
-
-Every record has a `timestamp`, an `action`, a `command_id`, which is the same for all the records written by one run of a `geneos` command, the `username` that ran the command and an `instance` with the `component`, `name` and `host` of the instance. If the login name is different to the username, for example when using `sudo`, then it is recorded as `login`. The `result` is `success` or the error. Sensitive values are redacted. The other fields depend on the action:
-
-| Action | Other fields |
-| ------ | ------------ |
-| `add` | `port`. Also preceded by an `import` record if the YAML file was copied from the package. |
-| `import` | `source` and `file`, only when the file is the instance's YAML file. `file` alone when the file is copied from the package. |
-| `set` | The names, never the values, of what was set, in `params`, `secure`, `envs`, `secureenvs`, `attributes`, `gateways`, `types`, `includes` and `variables`. |
-| `start` | `commandline` and `pid`. |
-| `stop` | `pid`. Only recorded if the instance was running. |
-| `restart` | `oldPid` and `newPid`. |
-| `update` | `version` and `base`. Only recorded for instances that were running and were restarted by `geneos package install --update` or `geneos package update`. |
-| `enable`, `disable` | None. |
-
-Some commands also write a record with the command, for example `geneos set`, as the `action` and no other fields, in addition to any record above.
-
-```json
-{"timestamp":"2026-12-03T13:34:35+11:00","action":"import","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","file":"tr-gateway.yaml"}
-{"timestamp":"2026-12-03T13:34:35+11:00","action":"add","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","port":19000}
-{"timestamp":"2026-12-03T13:34:48+11:00","action":"set","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","params":["xms","xmx"]}
-{"timestamp":"2026-12-03T13:34:48+11:00","action":"geneos set","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success"}
-{"timestamp":"2026-12-03T13:40:00+11:00","action":"start","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","commandline":"/path/to/java ...","pid":12345}
-{"timestamp":"2026-12-03T13:46:00+11:00","action":"restart","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","oldPid":12345,"newPid":12346}
-{"timestamp":"2026-12-03T14:00:00+11:00","action":"update","command_id":"<uuid>","username":"jenkins","instance":{"component":"tr-gateway","name":"prod1","host":"server1"},"result":"success","version":"1.0.0+EXCH","base":"active_EXCH"}
-```
-
-Filter records using `jq` on the `action` field, for example `jq 'select(.action == "start")' /path/to/instance/tr-gateway-audit.log`, where the instance working directory is shown by `geneos list`.
+Actions on `tr-gateway` instances are recorded in the instance audit log, `tr-gateway-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
@@ -7098,7 +7337,7 @@ geneos version
 
 <sub>[Up: geneos](#geneos)</sub>
 
-A `webserver` is an instance of a Web Dashboard Server.
+A `webserver` component is an instance of the Geneos Web Dashboard Server.
 
 A new `webserver` instance is created using local package configuration files, therefore the same package version must be installed locally as on any remote host.
 
@@ -7107,6 +7346,50 @@ A new `webserver` instance is created using local package configuration files, t
 If you use `geneos deploy webserver` you can also provide an externally generated certificate bundle without having to initialise TLS for other components.
 
 With `--insecure`, certificate creation is skipped. When no instance certificate is configured, rebuilds skip TLS keystore and truststore updates, and the webserver can start over HTTP without a keystore.
+
+The Web Dashboard Server is a Java application that is started using the Java runtime in the installed package, and it cannot be reloaded by `geneos`. When an instance is created its `config` directory, including a minimal `config.xml`, is copied from the package and a `webapps` directory is created in the instance working directory.
+
+## Installing and Updating
+
+Install the package for the Web Dashboard component with `geneos package install webserver` and move instances to the latest installed version with `geneos package update webserver`. See `geneos help package install` and `geneos help package update` for the options, and the credentials needed, for downloads.
+
+## Configuration
+
+The Web Dashboard instance configuration, as opposed to the runtime configuration of the Web Dashboard Server, is stored in the instance configuration file `webserver.json` in the instance working directory, which is shown by `geneos list`. This file is created with the instance and updated when the `geneos set` and `geneos unset` commands are used to change parameters. It should not be edited directly, so use the `geneos set` and `geneos unset` commands to change the configuration parameters.
+
+Note: In a future `cordial` release the configuration file may move to a YAML format for better readability but the JSON format would continue to be supported for backwards compatibility.
+
+### Instance Parameters
+
+For general instance parameters, applicable to all component types, please see the documentation for the `geneos set` command, i.e. `geneos help set`.
+
+For this component the default `port` is the first free port in the range `8443,8080-`, the default `logfile` is `WebDashboard.log` and the default `binary` is `java`. The default `logdir` is `logs`, relative to the instance working directory, and the default `program` is the `JRE/bin/java` in the installed package.
+
+The parameters described below are specific to the Web Dashboard component.
+
+* `port` (Default: First available from `8443,8080-`)
+
+  The port that the Web Dashboard Server listens on, which is passed with `-port` and is also written to the `port` setting in the `config/security.properties` file when the instance is rebuilt.
+
+* `maxmem` (Default: `1024m`)
+
+  The maximum Java heap size, passed as `-Xmx`.
+
+* `valid-host-header` (Default: `.*`)
+
+  A regular expression that the `Host` header of incoming requests must match, passed as `-Dvalid.host.header`. The default accepts any value.
+
+* `java-options` (Default: Empty)
+
+  Additional Java options, separated by spaces, which are added to the command line.
+
+* `tls.truststore` (Default: The CA bundle as a Java trust store, in the `tls` directory of the Geneos installation)
+
+  The trust store written to `config/security.properties` by `geneos rebuild`. The trust store password is `tls.truststore-password`, which defaults to `changeit`.
+
+## Auditing
+
+Actions on `webserver` instances are recorded in the instance audit log, `webserver-audit.log` in the instance working directory, and in the global audit log. The records, and the `audit.file`, `audit.max-size`, `audit.max-age`, `audit.max-backups` and `audit.compression` settings that control the instance audit log, are described in `geneos help audit`.
 
 ## Usage
 
