@@ -162,7 +162,7 @@ The `Layer 3 - Geneos Component Logs` and `Layer 3 - Geneos Collection Agent Log
 | 1 | `Layer 3 - Geneos Component Errors` | Critical for `FATAL`, `Sampling stopped`, an unlicensed Gateway, AES passwords that cannot be decrypted and out of memory. Warning for a Licence Daemon that is not running, rule workers that have stopped responding, setup validation problems, TLS errors and dropped heartbeats. There is no generic `ERROR` key: a busy Gateway logs thousands of distinct errors from user configured samplers, and each distinct line would raise a row |
 | 2 | `Layer 3 - Geneos Ignore Noise` | Ignores debug, trace and info lines in the layouts of the Gateway, Netprobe and Licence Daemon (` INFO: `), Active Console 2 (`[INFO]`), the Collection Agent and Netprobe Router (`] INFO `) and logback start-up messages (`\|-INFO in`), and the Gateway warning `Type changed from` |
 
-Each key in the error table is a regular expression anchored to the start of the line, so it only matches when the log level is in its place in the layout. A line that only mentions an error in its text is not matched. An example is the Gateway info line that reports an alert for a row of the `Logs` sampler, which can contain the text `ERROR:` in the row name.
+Each key in the error table, except for the two out-of-memory keys (`OutOfMemoryError` and `out of memory`), is a regular expression anchored to the start of the line, so it only matches when the log level is in its place in the layout. A line that only mentions an error in its text is not matched by these keys. An example is the Gateway info line that reports an alert for a row of the `Logs` sampler, which can contain the text `ERROR:` in the row name. The two out-of-memory keys are plain strings that match anywhere in a line.
 
 Clear keys are processed independently of ignore keys, so the recovery messages, which are info lines, still clear keys when the ignore table discards them.
 
@@ -193,8 +193,6 @@ The `geneos` command settings are global variables in the `operatingEnvironment`
 | `geneosExecPath` | `/usr/local/bin/geneos` | Executable used by the Toolkit samplers. |
 | `geneosExecConfigPath` | A single space | Optional `geneos` command configuration argument. Keep the single space when no argument is needed; an empty value can produce a malformed command line. |
 | `geneosExecHosts` | `-H localhost` | Host argument passed to the `geneos` command. |
-
-The process descriptor start and stop commands use the fixed path `/usr/local/bin/geneos` and do not use `geneosExecPath`.
 
 ### Sampling Defaults
 
@@ -368,7 +366,7 @@ The `Load History Compute` and `Data Quality Compute` rules in the `Layer 3 - Ge
 | Load History Compute / updates | 1 minute, 5 minutes, lastHour, today | `updates1Min`, `updates5Min`, `updatesHour`, `updatesDay` | `updates` | Number of updates in the period |
 | Data Quality Compute | lastHour, today | `lastHour`, `today` | `lastPeriod` | Maximum `lastPeriod` in the last hour, or today, with its unit |
 
-The `time` and `updates` rules target the named samplers of the `Layer 3 - Geneos Gateway Load` Type. The `totalTime` rules target any `Gateway-gatewayLoad` sampler with a `totalTime` column, including the XPath samplers. The periods are the `1 minute`, `5 minutes`, `1 hour` and `1 day` history periods; Data Quality `today` uses the `today` history period.
+The `time` and `updates` rules target the named samplers of the `Layer 3 - Geneos Gateway Load` Type. The `totalTime` rules target any `Gateway-gatewayLoad` sampler with a `totalTime` column, including the XPath samplers. The `Gateway SQL by Entity` and `Gateway SQL by Sampler` samplers are not named in the `time` or `updates` rules, so their CPU history comes from the `totalTime` rules, as the plugin generates the `totalTime` column. The periods are the `1 minute`, `5 minutes`, `1 hour` and `1 day` history periods; Data Quality `today` uses the `today` history period.
 
 The source cells are cumulative totals since the Gateway started collecting statistics, so they only increase or stay the same. Each rule takes the difference between the minimum and maximum of the source cell over the history period. If the current value differs from that maximum, the statistics have been reset and the history period is not valid. As the history period cannot be reset directly, the rule leaves the cell empty until the history catches up.
 
