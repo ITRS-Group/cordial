@@ -132,7 +132,7 @@ type Component struct {
 	DownloadNameRegexp *regexp.Regexp
 
 	// PackageVariants, if true, allows package commands to accept the
-	// component name with a variant suffix, e.g. `md-gateway-asx`. The
+	// component name with a variant suffix, e.g. `md-gateway-EXCH`. The
 	// variant selects archives and Nexus artifacts named
 	// `COMPONENT-VARIANT-...`, which DownloadNameRegexp must return as
 	// the platform, so they install as version `VERSION+VARIANT`.
@@ -466,7 +466,7 @@ func ParseComponent(component string) *Component {
 var variantRE = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
 
 // ParseComponentVariant splits a name in the form COMPONENT-VARIANT,
-// e.g. `md-gateway-asx`, for components with PackageVariants set and
+// e.g. `md-gateway-EXCH`, for components with PackageVariants set and
 // returns the component and the lowercased variant. nil is returned if
 // the name does not match. Plain component names are not matched, use
 // ParseComponent for those.

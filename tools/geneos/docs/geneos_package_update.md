@@ -4,7 +4,7 @@ The `package update` command sets the base link for the given component `TYPE`, 
 
 Use `package list` to see which versions are installed.
 
-For components with package variants, such as `md-gateway`, give `TYPE-VARIANT`, e.g. `md-gateway-asx`, to update to the latest release of that variant only.
+For components with package variants, such as `md-gateway`, give `TYPE-VARIANT`, e.g. `md-gateway-EXCH` where `EXCH` is the exchange variant, to update to the latest installed package version of that variant only.
 
 💡Note: The `--install`/`-I` option has been deprecated in favour of using the `geneos package install` command directly. To install general releases use the `package install` command or, for more limited uses, you can also use the `--install`/`-I` option to download and install packages that match the options given to `update`. To make things simpler, the `--install`/`-I` option only works with predefined credentials (via `geneos login`) and the official download site, but it will use the version given with the `--version`/`-V` option below.
 
@@ -43,7 +43,7 @@ geneos package update gateway -b active_prod
 geneos package update gateway -b active_dev -V 5.11
 geneos package update
 geneos package update netprobe --version 5.13.2
-geneos package update md-gateway-asx
+geneos package update md-gateway-EXCH
 
 ```
 

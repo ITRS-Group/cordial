@@ -33,11 +33,11 @@ func TestFilenameToComponentVersion(t *testing.T) {
 	}{
 		{"tr-gateway-1.0.0.tar.gz", "1.0.0", "", "tar.gz", true},
 		{"tr-gateway-1.0.0-20260826.031023-95-linux-x64.tar.gz", "1.0.0-20260826.031023-95", "", "tar.gz", true},
-		{"tr-gateway-idx-1.0.0-linux-x64.tar.gz", "1.0.0", "idx", "tar.gz", true},
-		{"tr-gateway-idx-1.0.0-20261030.041812-1-windows-x64.zip", "1.0.0-20261030.041812-1", "idx", "zip", true},
-		{"tr-gateway-1.0.0-20261030.041812-1-idx-linux-x64.tar.gz", "1.0.0-20261030.041812-1", "idx", "tar.gz", true},
-		{"tr-gateway-idx-1.0.0-20261030.041812-1.pom", "", "", "", false},
-		{"md-gateway-asx-1.0.0-linux-x64.tar.gz", "", "", "", false},
+		{"tr-gateway-exch2-1.0.0-linux-x64.tar.gz", "1.0.0", "exch2", "tar.gz", true},
+		{"tr-gateway-exch2-1.0.0-20261030.041812-1-windows-x64.zip", "1.0.0-20261030.041812-1", "exch2", "zip", true},
+		{"tr-gateway-1.0.0-20261030.041812-1-exch2-linux-x64.tar.gz", "1.0.0-20261030.041812-1", "exch2", "tar.gz", true},
+		{"tr-gateway-exch2-1.0.0-20261030.041812-1.pom", "", "", "", false},
+		{"md-gateway-exch1-1.0.0-linux-x64.tar.gz", "", "", "", false},
 	}
 
 	for _, tt := range tests {

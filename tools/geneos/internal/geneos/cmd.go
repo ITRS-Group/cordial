@@ -71,7 +71,7 @@ const (
 	CmdProfileTrigger = "profiletrigger"
 
 	// CmdPackageVariants should be "true" to accept a component type
-	// with a package variant suffix, e.g. `md-gateway-asx`, as the
+	// with a package variant suffix, e.g. `md-gateway-EXCH`, as the
 	// first argument. See [ParseComponentVariant].
 	CmdPackageVariants = "packagevariants"
 )

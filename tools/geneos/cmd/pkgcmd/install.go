@@ -90,7 +90,7 @@ var installCmd = &cobra.Command{
 geneos install gateway
 geneos install fa2 -V 6.5 -U
 geneos install netprobe -b active_dev -U
-geneos package install md-gateway-asx -N -S
+geneos package install -N md-gateway-EXCH --update
 `, "|", "`"),
 	SilenceUsage: true,
 	Annotations: map[string]string{

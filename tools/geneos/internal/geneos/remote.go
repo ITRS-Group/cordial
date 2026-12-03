@@ -391,7 +391,7 @@ func openRemoteNexusArchive(ct *Component, opts *geneosOptions) (source string, 
 
 // nexusArtifactIDs returns the Nexus artifact IDs to try, in order, for
 // component ct. A package variant is appended to each, e.g.
-// `md-gateway-asx`.
+// `md-gateway-EXCH`.
 func nexusArtifactIDs(ct *Component, variant string) (artifacts []string) {
 	for artifactId := range strings.FieldsFuncSeq(ct.DownloadBase.Nexus, func(r rune) bool {
 		return unicode.IsSpace(r) || r == ','

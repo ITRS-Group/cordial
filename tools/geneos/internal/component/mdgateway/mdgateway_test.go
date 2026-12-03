@@ -34,17 +34,17 @@ func TestFilenameToComponentVersion(t *testing.T) {
 		{"md-gateway-1.0.0.tar.gz", "1.0.0", "", "tar.gz", true},
 		{"md-gateway-1.0.0-SNAPSHOT-linux-x64.tar.gz", "1.0.0-SNAPSHOT", "", "tar.gz", true},
 		{"md-gateway-1.0.0-20260826.031023-95-linux-x64.tar.gz", "1.0.0-20260826.031023-95", "", "tar.gz", true},
-		{"md-gateway-asx-1.0.0-linux-x64.tar.gz", "1.0.0", "asx", "tar.gz", true},
-		{"md-gateway-asx-1.0.0-20261030.041812-1-linux-x64.tar.gz", "1.0.0-20261030.041812-1", "asx", "tar.gz", true},
-		{"md-gateway-asx-1.0.0-20261030.041812-1-windows-x64.zip", "1.0.0-20261030.041812-1", "asx", "zip", true},
-		{"md-gateway-idx-1.0.0-SNAPSHOT-20260826.031023-95-linux-x64.tar.gz", "1.0.0-SNAPSHOT-20260826.031023-95", "idx", "tar.gz", true},
+		{"md-gateway-exch1-1.0.0-linux-x64.tar.gz", "1.0.0", "exch1", "tar.gz", true},
+		{"md-gateway-exch1-1.0.0-20261030.041812-1-linux-x64.tar.gz", "1.0.0-20261030.041812-1", "exch1", "tar.gz", true},
+		{"md-gateway-exch1-1.0.0-20261030.041812-1-windows-x64.zip", "1.0.0-20261030.041812-1", "exch1", "zip", true},
+		{"md-gateway-exch2-1.0.0-SNAPSHOT-20260826.031023-95-linux-x64.tar.gz", "1.0.0-SNAPSHOT-20260826.031023-95", "exch2", "tar.gz", true},
 		{"md-gateway-all-1.0.0-linux-x64.tar.gz", "1.0.0", "all", "tar.gz", true},
 		// renamed to install with older releases
-		{"md-gateway-1.0.0-20261030.041812-1-asx-linux-x64.tar.gz", "1.0.0-20261030.041812-1", "asx", "tar.gz", true},
-		{"md-gateway-1.0.0-asx-windows-x64.zip", "1.0.0", "asx", "zip", true},
-		{"md-gateway-asx-1.0.0-20261030.041812-1.pom", "", "", "", false},
-		{"md-gateway-asx-1.0.0-20261030.041812-1-linux-x64.tar.gz.md5", "", "", "", false},
-		{"tr-gateway-idx-1.0.0-linux-x64.tar.gz", "", "", "", false},
+		{"md-gateway-1.0.0-20261030.041812-1-exch1-linux-x64.tar.gz", "1.0.0-20261030.041812-1", "exch1", "tar.gz", true},
+		{"md-gateway-1.0.0-exch1-windows-x64.zip", "1.0.0", "exch1", "zip", true},
+		{"md-gateway-exch1-1.0.0-20261030.041812-1.pom", "", "", "", false},
+		{"md-gateway-exch1-1.0.0-20261030.041812-1-linux-x64.tar.gz.md5", "", "", "", false},
+		{"tr-gateway-exch2-1.0.0-linux-x64.tar.gz", "", "", "", false},
 	}
 
 	for _, tt := range tests {
@@ -67,10 +67,10 @@ func TestFilenameToComponentVersion(t *testing.T) {
 
 // With no component given, every registered component's regexp is
 // tried in map order. The default regexp also matches exchange
-// packages, as the unknown component `md-gateway-asx`, so the
+// packages, as the unknown component `md-gateway-exch1`, so the
 // md-gateway regexp must be preferred whatever the order.
 func TestFilenameToComponentVersionAnyComponent(t *testing.T) {
-	const filename = "md-gateway-asx-1.0.0-20261030.041812-1-linux-x64.tar.gz"
+	const filename = "md-gateway-exch1-1.0.0-20261030.041812-1-linux-x64.tar.gz"
 
 	// a component without DownloadNameRegexp uses the default regexp
 	defaultRE := &geneos.Component{Name: "test-default-regexp"}
@@ -81,8 +81,8 @@ func TestFilenameToComponentVersionAnyComponent(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if ct != &Component || version != "1.0.0-20261030.041812-1" || platform != "asx" {
-			t.Fatalf("got (%v, %q, %q), want (%s, %q, %q)", ct, version, platform, name, "1.0.0-20261030.041812-1", "asx")
+		if ct != &Component || version != "1.0.0-20261030.041812-1" || platform != "exch1" {
+			t.Fatalf("got (%v, %q, %q), want (%s, %q, %q)", ct, version, platform, name, "1.0.0-20261030.041812-1", "exch1")
 		}
 	}
 }
@@ -93,15 +93,15 @@ func TestParseComponentVariant(t *testing.T) {
 		variant string
 		ok      bool
 	}{
-		{"md-gateway-asx", "asx", true},
-		{"MD-Gateway-ASX", "asx", true},
-		{"mdgw-idx", "idx", true},
+		{"md-gateway-exch1", "exch1", true},
+		{"MD-Gateway-EXCH1", "exch1", true},
+		{"mdgw-exch2", "exch2", true},
 		{"mdgateway-all", "all", true},
 		{"md-gateway", "", false},
 		{"md-gateway-", "", false},
 		{"md-gateway-1.0.0", "", false},
-		{"md-gateway-asx-1", "", false},
-		{"gateway-asx", "", false},
+		{"md-gateway-exch1-1", "", false},
+		{"gateway-exch1", "", false},
 	}
 
 	for _, tt := range tests {
@@ -124,13 +124,13 @@ func TestArchiveIsVariant(t *testing.T) {
 		variant  string
 		want     bool
 	}{
-		{"md-gateway-asx-1.0.0-20261030.041812-1-linux-x64.tar.gz", "asx", true},
-		{"md-gateway-asx-1.0.0-20261030.041812-1-windows-x64.zip", "asx", true},
-		{"md-gateway-1.0.0-20261030.041812-1-asx-linux-x64.tar.gz", "asx", true},
-		{"md-gateway-idx-1.0.0-20261030.041812-1-linux-x64.tar.gz", "asx", false},
-		{"md-gateway-1.0.0-20261030.041812-1-linux-x64.tar.gz", "asx", false},
+		{"md-gateway-exch1-1.0.0-20261030.041812-1-linux-x64.tar.gz", "exch1", true},
+		{"md-gateway-exch1-1.0.0-20261030.041812-1-windows-x64.zip", "exch1", true},
+		{"md-gateway-1.0.0-20261030.041812-1-exch1-linux-x64.tar.gz", "exch1", true},
+		{"md-gateway-exch2-1.0.0-20261030.041812-1-linux-x64.tar.gz", "exch1", false},
+		{"md-gateway-1.0.0-20261030.041812-1-linux-x64.tar.gz", "exch1", false},
 		{"md-gateway-1.0.0-20261030.041812-1-linux-x64.tar.gz", "", true},
-		{"md-gateway-asx-1.0.0-20261030.041812-1.pom", "asx", false},
+		{"md-gateway-exch1-1.0.0-20261030.041812-1.pom", "exch1", false},
 	}
 
 	for _, tt := range tests {

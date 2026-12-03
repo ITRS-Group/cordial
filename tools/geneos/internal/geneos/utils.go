@@ -52,7 +52,7 @@ var archiveRE = regexp.MustCompile(`^(?:geneos-)?(?<component>[\w-]+)-(?<version
 // the variant after the version, so that older releases that only use
 // archiveRE install them as VERSION+VARIANT, e.g.
 //
-// md-gateway-1.0.0-20261030.041812-1-asx-linux-x64.tar.gz
+// md-gateway-1.0.0-20261030.041812-1-EXCH-linux-x64.tar.gz
 var variantAfterVersionRE = regexp.MustCompile(`^(?<component>[\w-]+)-(?<version>\d+(?:\.\d+){0,2}(?:-SNAPSHOT)?(?:-\d{8}\.\d+(?:-\d+)?)?)-(?<platform>[a-z][a-z0-9]*)-(?<os>linux|windows)(?:-\w+)?\.(?<suffix>tar\.gz|zip)$`)
 
 // FilenameToComponentVersion transforms an archive filename and returns
@@ -64,7 +64,7 @@ func FilenameToComponentVersion(oct *Component, filename string) (ct *Component,
 
 	// prefer a match where the component is recognised, e.g. the
 	// md-gateway regexp over the default one for
-	// `md-gateway-asx-...`, otherwise fall back to the first match
+	// `md-gateway-EXCH-...`, otherwise fall back to the first match
 search:
 	for nct := range oct.OrList() {
 		res := []*regexp.Regexp{archiveRE}

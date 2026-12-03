@@ -409,8 +409,8 @@ func unarchive(h *Host, ct *Component, archive io.Reader, filename string, files
 }
 
 // ArchiveIsVariant returns true if the archive filename is for package
-// variant of component ct, e.g. `md-gateway-asx-1.0.0-linux-x64.tar.gz`
-// for variant `asx`
+// variant of component ct, e.g. `md-gateway-EXCH-1.0.0-linux-x64.tar.gz`
+// for variant `EXCH`
 func ArchiveIsVariant(ct *Component, filename, variant string) bool {
 	_, _, platform, _, err := FilenameToComponentVersion(ct, filename)
 	return err == nil && platform == variant
