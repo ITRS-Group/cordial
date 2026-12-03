@@ -431,18 +431,18 @@ func matchesGateway(h hostNamer, gw *pkggeneos.HotStandbyGateway, port int) bool
 // documentation the primary hostname is checked first, then the
 // secondary, and the first match determines the role. If hot standby is
 // not enabled or neither hostname matches then the gateway runs as
-// "standalone".
+// "Standalone".
 func hotStandbyRole(h hostNamer, hs *pkggeneos.HotStandby, port int) string {
 	if hs == nil || hs.Enabled == nil || !*hs.Enabled {
-		return "standalone"
+		return "Standalone"
 	}
 	if matchesGateway(h, hs.Primary, port) {
-		return "primary"
+		return "Primary"
 	}
 	if matchesGateway(h, hs.Secondary, port) {
-		return "secondary"
+		return "Secondary"
 	}
-	return "standalone"
+	return "Standalone"
 }
 
 // filterIgnored removes the instance names, as returned by

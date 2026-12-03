@@ -219,20 +219,20 @@ func TestHotStandbyRole(t *testing.T) {
 		port int
 		want string
 	}{
-		{"no hot standby", nil, 0, "standalone"},
-		{"enabled unset", hs(nil, "gw2", ""), 0, "standalone"},
-		{"disabled", hs(&disabled, "gw2", "gw1"), 0, "standalone"},
-		{"primary", hs(&enabled, "gw2.example.com", "gw1.example.com"), 0, "primary"},
-		{"secondary", hs(&enabled, "gw1.example.com", "gw2"), 0, "secondary"},
-		{"neither", hs(&enabled, "gw1", "gw3"), 0, "standalone"},
-		{"both match, primary first", hs(&enabled, "gw2", "gw2.example.com"), 0, "primary"},
+		{"no hot standby", nil, 0, "Standalone"},
+		{"enabled unset", hs(nil, "gw2", ""), 0, "Standalone"},
+		{"disabled", hs(&disabled, "gw2", "gw1"), 0, "Standalone"},
+		{"primary", hs(&enabled, "gw2.example.com", "gw1.example.com"), 0, "Primary"},
+		{"secondary", hs(&enabled, "gw1.example.com", "gw2"), 0, "Secondary"},
+		{"neither", hs(&enabled, "gw1", "gw3"), 0, "Standalone"},
+		{"both match, primary first", hs(&enabled, "gw2", "gw2.example.com"), 0, "Primary"},
 
 		// loopback names, used only for testing with both gateways on
 		// one host, match on the port
-		{"loopback primary port", hsPorts("localhost", 7039, "127.0.0.1", 7040), 7039, "primary"},
-		{"loopback secondary port", hsPorts("localhost", 7039, "127.0.0.1", 7040), 7040, "secondary"},
-		{"loopback other port", hsPorts("localhost", 7039, "127.0.0.1", 7040), 7041, "standalone"},
-		{"loopback unknown port", hsPorts("localhost", 7039, "127.0.0.1", 7040), 0, "standalone"},
+		{"loopback primary port", hsPorts("localhost", 7039, "127.0.0.1", 7040), 7039, "Primary"},
+		{"loopback secondary port", hsPorts("localhost", 7039, "127.0.0.1", 7040), 7040, "Secondary"},
+		{"loopback other port", hsPorts("localhost", 7039, "127.0.0.1", 7040), 7041, "Standalone"},
+		{"loopback unknown port", hsPorts("localhost", 7039, "127.0.0.1", 7040), 0, "Standalone"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
