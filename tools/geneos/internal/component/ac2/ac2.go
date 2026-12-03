@@ -73,7 +73,6 @@ var Component = geneos.Component{
 		`program={{join "${config:install}" "${config:version}" "${config:binary}"}}`,
 		`logfile=ActiveConsole.log`,
 		`libpaths={{join "${config:install}" "${config:version}" "lib64"}}`,
-		`config={{join .home "ActiveConsole.gci"}}`,
 		`options=-wsp {{.home}}`,
 		`autostart=false`,
 	},
