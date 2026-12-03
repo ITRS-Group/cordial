@@ -22,7 +22,7 @@ Use `geneos set profile NAME config.profiles=/path/to/custom.yaml` to change the
 
 The supplied configuration is [internal/profile/profiles.defaults.yaml](../../profile/profiles.defaults.yaml). Use it as an example. Put installation-specific changes in your selected profile file, not in the source file.
 
-Supplied Gateway profiles use `${site}` for configuration include paths. Choose a site name representing the company, customer, or client using the deployment, rather than a region or environment. For example, for Acme Corp, `geneos config set site=acme` resolves `../../${site}/${site}-config.layer1.server-health.xml` to `../../acme/acme-config.layer1.server-health.xml`.
+Supplied Gateway profiles use `${site}` for configuration include paths. Choose a site name representing the company, customer, or client using the deployment, rather than a region or environment. For example, for Acme Corp, `geneos config set site=acme` resolves `../../includes/${site}-config/${site}-config.layer1.server-health.xml` to `../../includes/acme-config/acme-config.layer1.server-health.xml`.
 
 > [!NOTE]
 > Please note the following when choosing and using a site name:

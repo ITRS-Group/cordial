@@ -2,18 +2,20 @@
 
 ## Overview
 
-`config.layer0.authentication.xml` is a Gateway setup template containing example authentication settings: two roles and two user groups with example users. It is a starting point for local configuration, not a functional include. Every user in the file is disabled.
+`config.layer0.authentication.xml` is a Gateway setup template containing the standard authentication starting point: user authentication is turned on, a catch-all user gives system-authenticated users the `Administrators` role, and there are two roles and two user groups with disabled example users. It is a starting point for local configuration, not a functional include.
+
+The Gateway setup created by `geneos` contains no authentication settings, so a Gateway without this file starts with the Geneos defaults and authentication off. The `all`, `demo` and `health-gateway` profiles add this file to their Gateways.
 
 >[!WARNING]
->The users in this file are examples. Review every identity and replace or remove them before enabling authentication. Never enable or use the example passwords; set new passwords, or use system or external authentication, for any account you keep.
+>The catch-all `generic` user is enabled and gives every system-authenticated user administrative access, as in earlier Gateway setups created by `geneos`. Restrict or remove it for production. The named users in this file are examples. Review every identity and replace or remove them before enabling authentication. Never enable or use the example passwords; set new passwords, or use system or external authentication, for any account you keep.
 
 For the example site name `acme`, the file is installed as:
 
 | File | Purpose |
 | ---- | ------- |
-| `gateway/acme/acme-config.layer0.authentication.xml` | Site authentication settings - copied once, never overwritten |
+| `gateway/includes/acme-config/acme-config.layer0.authentication.xml` | Site authentication settings - copied once, never overwritten |
 
-If no site name is set, the directory and prefix are `local`. Later installations do not overwrite the file, so your changes are kept. No `geneos` profile adds this file to a Gateway.
+If no site name is set, the directory and prefix are `local`. Later installations do not overwrite the file, so your changes are kept. There is intentionally no read-only versioned `itrs.layer0.authentication.xml`: authentication is site-specific, so this file is a template for new installations.
 
 ## Usage
 
@@ -26,18 +28,22 @@ If no site name is set, the directory and prefix are `local`. Later installation
        <include>
            <priority>4000</priority>
            <required>true</required>
-           <location>../../acme/acme-config.layer0.authentication.xml</location>
+           <location>../../includes/acme-config/acme-config.layer0.authentication.xml</location>
        </include>
    </includeGroup>
    ```
 
    Include priorities must be unique and must fit the Gateway's include hierarchy. Unlike the other layers, give the authentication file a low number so that it takes precedence. If the main setup file is priority `2` or higher, the authentication file can be priority `1`. With role permissions set up correctly, users who can edit the main setup cannot then override the settings in the authentication file.
 
-3. Enable authentication on the Gateway and test that administrators can still log in before relying on it.
+3. The file turns authentication on (`authenticateUsers`). Test that administrators can still log in before relying on it.
 
 Restrict access to the file, as it can contain user and password settings. If the Gateway uses an AES key file for encrypted passwords, use the same key file on all Gateways that share the file.
 
 ## Contents
+
+### Settings
+
+`authenticateUsers` is `true`. The enabled `generic` user, with the full name `Catch All User`, is a generic user allowed to log in with system authentication and has the `Administrators` role property.
 
 ### Roles
 
@@ -53,7 +59,7 @@ Restrict access to the file, as it can contain user and password settings. If th
 | `Administrators` | `Administrators` | Two example named domain users and one generic user |
 | `ReadOnly` | `ReadOnly` | One example Gateway sharing account |
 
-All users are disabled (`disabled="true"`).
+All users in the groups are disabled (`disabled="true"`). Only the catch-all `generic` user above is enabled.
 
 - The example named users in the `Administrators` group have full names, are allowed to log in and are allowed system authentication. They have no password in the file.
 

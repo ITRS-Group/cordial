@@ -144,10 +144,10 @@ func TestRestoreGatewaySiteShared(t *testing.T) {
 	previous := config.Get[string](config.Global(), "site")
 	t.Cleanup(func() { config.Set(config.Global(), "site", previous) })
 	for _, test := range []struct{ site, directory string }{
-		{"", "local"},
-		{"Acme Site", "Acme_Site"},
+		{"", "includes/local-config"},
+		{"Acme Site", "includes/Acme_Site-config"},
 	} {
-		t.Run(test.directory, func(t *testing.T) {
+		t.Run(filepath.Base(test.directory), func(t *testing.T) {
 			root := newTestRoot(t)
 			config.Set(config.Global(), "site", test.site)
 			name := "gateway/" + test.directory + "/site.xml"

@@ -6,6 +6,9 @@ Geneos Gateway includes package reusable monitoring definitions and editable con
 
 The `itrs.*.xml` files are functional includes. Treat them as read-only and upgrade them by installing a newer release. The `config.*.xml` files are local configuration templates; customize these or copy their settings into the Gateway setup. Installing files does not automatically add them to a Gateway's setup or enable monitoring.
 
+> [!NOTE]
+> There is intentionally no read-only, versioned `itrs.layer0.authentication.xml`. Authentication is specific to each site, so only the `config.layer0.authentication.xml` template is supplied. It is installed once as your site's `<site>-config.layer0.authentication.xml`, as a starting point for new installations, and is never overwritten. It turns user authentication on and includes an enabled catch-all administrator; the named example users are disabled. The Gateway setup template no longer contains authentication settings, so a bare Gateway starts with authentication off. The `all`, `demo` and `health-gateway` profiles add this file.
+
 ## Monitoring Layers
 
 The Geneos Best Practice layers describe the scope and depth of monitoring, from the monitoring platform itself through infrastructure and applications to services and business activity. Layer numbers are not file versions or include priorities.
@@ -54,7 +57,7 @@ flowchart LR
     classDef site fill:#e8f1fb,stroke:#5b8def,color:#111827
     classDef itrs fill:#f3f4f6,stroke:#9ca3af,color:#111827
 
-    subgraph siteg["Site files, editable (acme/)"]
+    subgraph siteg["Site files, editable (includes/acme-config/)"]
         C0("config.layer0.*")
         C1("config.layer1.*")
         C2("config.layer2.*")
@@ -92,17 +95,21 @@ gateway/
 ├── includes/
 │   ├── itrs.layer0.foundation.xml -> itrs-v2.0.0/itrs.layer0.foundation.xml
 │   ├── acme.trading.xml -> acme-v1.2.3/acme.trading.xml
+│   ├── holidays.layer0.eu.xml -> holidays-v2026.12.02/holidays.layer0.eu.xml
 │   ├── ...
 │   ├── itrs-v2.0.0/
 │   │   ├── itrs.layer0.foundation.xml
 │   │   └── ...
-│   └── acme-v1.2.3/
-│       ├── acme.trading.xml
+│   ├── holidays-v2026.12.02/
+│   │   ├── holidays.layer0.eu.xml
+│   │   └── ...
+│   ├── acme-v1.2.3/
+│   │   ├── acme.trading.xml
+│   │   └── ...
+│   └── acme-config/
+│       ├── acme-config.layer0.authentication.xml
+│       ├── acme-config.trading.xml
 │       └── ...
-└── acme/
-    ├── acme-config.layer0.authentication.xml
-    ├── acme-config.trading.xml
-    └── ...
 ```
 
 The links let Gateway setups use a stable path while the target version changes. Configuration templates are regular files named `<site>-config.*.xml`, copied only when absent and not overwritten by later installs. Keeping `-config` in the filename distinguishes a site override from a functional include even when source and site have the same name. The archive itself always uses the `config` names listed above. Templates from different sources share the site directory, so choose distinct template basenames unless they are deliberately shared.
@@ -121,8 +128,6 @@ The links let Gateway setups use a stable path while the target version changes.
 > - Use the same site name on all Geneos servers for consistent paths.
 >
 > - Changing the site name later does not rewrite existing Gateway setups. Review their paths and populate the new site directory before switching them.
-
-On installation, files from the older `gateway/includes/config` directory and the previous `<site>.*.xml` site naming are copied to `<site>-config.*.xml` before new templates are installed. Existing destination files are not replaced, and originals remain for previous Gateway setups. The script copies all legacy config files and does not inspect Gateway setup references.
 
 ## Installation
 
@@ -156,7 +161,7 @@ top-level files and links.
 
 ## How-To
 
-Installing include files only makes them available on disk. Use the Gateway Setup Editor (GSE) to add the include files to each Gateway setup and attach the provided types to the appropriate managed entities. Reference the stable top-level link for functional includes, for example `../../includes/itrs.layer1.server-health.xml`, and the site template, for example `../../acme/acme-config.layer1.server-health.xml`; adjust relative paths for the Gateway setup location and your site name. Prefer such relative paths over absolute paths so the Gateway deployment remains relocatable. Do not reference the version directory directly. Include priorities must be unique. For a functional include and its local config, give the config include a numerically lower priority so its settings take precedence. Review each template before enabling it.
+Installing include files only makes them available on disk. Use the Gateway Setup Editor (GSE) to add the include files to each Gateway setup and attach the provided types to the appropriate managed entities. Reference the stable top-level link for functional includes, for example `../../includes/itrs.layer1.server-health.xml`, and the site template, for example `../../includes/acme-config/acme-config.layer1.server-health.xml`; adjust relative paths for the Gateway setup location and your site name. Prefer such relative paths over absolute paths so the Gateway deployment remains relocatable. Do not reference the version directory directly. Include priorities must be unique. For a functional include and its local config, give the config include a numerically lower priority so its settings take precedence. Review each template before enabling it.
 
 ### Manage with shell tools
 

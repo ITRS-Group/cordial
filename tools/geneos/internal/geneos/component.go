@@ -170,8 +170,7 @@ type Component struct {
 	Directories []string
 
 	// Shared directories for each component
-	SharedDirectories           []string
-	AdditionalSharedDirectories func() []string
+	SharedDirectories []string
 
 	// Templates are any templates for the component. Each Template has
 	// a filename and default content
@@ -228,11 +227,7 @@ func (ct *Component) String() (name string) {
 }
 
 func (ct *Component) AllSharedDirectories() []string {
-	directories := slices.Clone(ct.SharedDirectories)
-	if ct.AdditionalSharedDirectories != nil {
-		directories = append(directories, ct.AdditionalSharedDirectories()...)
-	}
-	return directories
+	return slices.Clone(ct.SharedDirectories)
 }
 
 // MarshalJSON returns the JSON encoding of ct. If ct is nil then return

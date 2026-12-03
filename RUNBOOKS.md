@@ -180,7 +180,7 @@ These do not show up in a command, so check them against what you run and rely o
 
 - **Profiles:** `set` and `unset` on a profile now change its saved options and reapply it, and a saved `insecure` option is followed on reapply. [More details...](#profiles-and-monitoring-health)
 
-- **Include file locations:** configuration includes move to `gateway/<site>/<site>-config.*.xml`. [More details...](#site-layout-for-configuration-templates)
+- **Include file locations:** configuration includes move to `gateway/includes/<site>-config/<site>-config.*.xml`. [More details...](#site-layout-for-configuration-templates)
 
 - **Incident proxy and gateway** will not start without an authentication token, require a `correlation_id` on every request, and return errors the clients now act on. [More details...](#tighten-security-before-you-start)
 
@@ -591,7 +591,7 @@ Further reading: the v1.26 TLS rework introduced custom trust chains, `tls migra
 
 - The user-wide root and signing certificates and keys are **never** backed up. The `tls/` directory with public trust roots always is.
 
-- `--shared` now preserves shared-directory symlinks, including Gateway include links, without following them. Absolute targets inside the installation become portable relative links, and a target outside the installation is an error. Recreate older backups if you need include links that were previously omitted. For Gateways, `--shared` includes `gateway/<site>`.
+- `--shared` now preserves shared-directory symlinks, including Gateway include links, without following them. Absolute targets inside the installation become portable relative links, and a target outside the installation is an error. Recreate older backups if you need include links that were previously omitted. For Gateways, `--shared` includes the site configuration directory under `gateway/includes`.
 
 ### Restoring
 
@@ -664,11 +664,8 @@ Also:
 ### Site layout for configuration templates
 
 > [!WARNING]
-> **Behaviour change (v1.31.0).** Configuration includes (the files you edit, as opposed to the read-only functional includes) move to `gateway/<site>/<site>-config.*.xml`, replacing both `gateway/includes/config/config.*.xml` and the earlier `gateway/<site>/<site>.*.xml`. On install, files **in use by a Gateway** are copied and renamed without overwriting and the originals are left in place.
->
-> Existing Gateway setups and user profiles are **not rewritten**. Run `geneos includes fix` to update references whose old and new contents match, and check the rest by hand.
+> **Behaviour change (v1.31.0).** Configuration includes (the files you edit, as opposed to the read-only functional includes) move to `gateway/includes/<site>-config/<site>-config.*.xml`, replacing the preview location. Anyone who used the v1.30.1 preview should take care: site files in `gateway/<site>/<site>-config.*.xml` are not migrated, so move them by hand and update paths that refer to them. Existing Gateway setups and user profiles are **not rewritten**; check their paths by hand.
 
-If you use the standalone `scripts/install-includes.sh`, it cannot check Gateway usage and copies every file from the old directory for the `local` site.
 
 ### Profiles and Monitoring Health
 

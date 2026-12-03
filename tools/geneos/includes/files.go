@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/itrs-group/cordial/pkg/config"
@@ -103,7 +102,7 @@ func extractIncludeFiles(h *geneos.Host, sourceFS fs.FS, version string, overrid
 		}
 		fmt.Println("Extracted include file", p)
 	}
-	dir = h.PathTo(ct, site)
+	dir = h.PathTo(ct, "includes", geneos.SiteConfigDir())
 	st, statErr = h.Lstat(dir)
 	if statErr != nil && !errors.Is(statErr, fs.ErrNotExist) {
 		return fmt.Errorf("inspect site directory %q: %w", dir, statErr)
@@ -113,12 +112,6 @@ func extractIncludeFiles(h *geneos.Host, sourceFS fs.FS, version string, overrid
 	}
 	if err = h.MkdirAll(dir, 0755); err != nil {
 		return err
-	}
-	legacyDir := h.PathTo(ct, "includes", "config")
-	for _, source := range []string{legacyDir, dir} {
-		if err = copyLegacyConfig(h, source, dir, site); err != nil {
-			return err
-		}
 	}
 	confs, err := fs.Glob(sourceFS, ConfigPattern)
 	if err != nil {
@@ -141,113 +134,6 @@ func extractIncludeFiles(h *geneos.Host, sourceFS fs.FS, version string, overrid
 		} else {
 			return fmt.Errorf("failed to inspect config include path %q: %w", p, err)
 		}
-	}
-	return nil
-}
-
-// gatewayIncludePaths returns the set of cleaned local include file
-// paths referenced by the gateway setups on the host, as reported by
-// `geneos includes list --gateway`.
-func gatewayIncludePaths(h *geneos.Host) (used map[string]struct{}, err error) {
-	byGateway, _, err := getGatewayIncludes(h, nil)
-	if err != nil {
-		return nil, err
-	}
-	used = make(map[string]struct{})
-	for _, includes := range byGateway {
-		for _, inc := range includes {
-			if inc.Remote || inc.Path == "" {
-				continue
-			}
-			used[h.Join(inc.Path)] = struct{}{}
-		}
-	}
-	return used, nil
-}
-
-// copyLegacyConfig copies referenced files from the old config directory
-// or the previous site naming, keeping originals and existing destinations.
-func copyLegacyConfig(h *geneos.Host, source, destination, site string) error {
-	info, err := h.Lstat(source)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("inspect old config directory %q: %w", source, err)
-	}
-	if !info.IsDir() {
-		return fmt.Errorf("old config path %q is not a directory", source)
-	}
-	var used map[string]struct{}
-	err = h.WalkDir(source, func(name string, entry fs.DirEntry, walkErr error) (err error) {
-		if walkErr != nil {
-			return walkErr
-		}
-		if name == "." || entry.IsDir() {
-			return nil
-		}
-		sourcePath := h.Join(source, name)
-		targetName := h.Base(name)
-		if source == destination {
-			if !strings.HasPrefix(targetName, site+".") {
-				return nil
-			}
-			targetName = site + "-config" + strings.TrimPrefix(targetName, site)
-		} else if strings.HasPrefix(targetName, "config.") {
-			targetName = site + "-" + targetName
-		}
-		if used == nil {
-			used, err = gatewayIncludePaths(h)
-			if err != nil {
-				return fmt.Errorf("find include files in use by gateways: %w", err)
-			}
-		}
-		if _, ok := used[sourcePath]; !ok {
-			fmt.Println("Skipping unused legacy config file", sourcePath)
-			return nil
-		}
-		target := h.Join(destination, h.Dir(name), targetName)
-		if _, err := h.Lstat(target); err == nil {
-			fmt.Println("Skipping legacy config file", sourcePath, "->", target, "(destination exists)")
-			return nil
-		} else if !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
-		copied := false
-		defer func() {
-			if copied || err != nil {
-				auditIncludeFile(h, "copy", target, err, slog.String("source", sourcePath))
-			}
-		}()
-		if err := h.MkdirAll(h.Dir(target), 0755); err != nil {
-			return err
-		}
-		info, err := h.Stat(sourcePath)
-		if err != nil {
-			return err
-		}
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("config source %q is not a regular file", sourcePath)
-		}
-		input, err := h.Open(sourcePath)
-		if err != nil {
-			return err
-		}
-		defer input.Close()
-		err = copyToNewIncludeFile(h, target, input, info.Mode().Perm())
-		if errors.Is(err, fs.ErrExist) {
-			fmt.Println("Skipping legacy config file", sourcePath, "->", target, "(destination exists)")
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		copied = true
-		fmt.Println("Copied legacy config file", sourcePath, "->", target)
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("copy old config directory %q: %w", source, err)
 	}
 	return nil
 }

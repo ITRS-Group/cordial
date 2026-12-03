@@ -25,10 +25,10 @@ func TestInitialisePreservesExistingIncludes(t *testing.T) {
 	version := embeddedIncludeVersion()
 	const oldVersion = "itrs-v0.0.1"
 	files := map[string]string{
-		h.PathTo("gateway", "includes", version, "itrs.layer0.foundation.xml"):                    "restored bundled-version include",
-		h.PathTo("gateway", "includes", oldVersion, "itrs.layer0.foundation.xml"):                 "restored older-version include",
-		h.PathTo("gateway", "includes", "itrs.layer1.server-health.xml"):                          "restored flat include",
-		h.PathTo("gateway", geneos.SiteName(), geneos.SiteName()+"-config.layer0.foundation.xml"): "restored site config",
+		h.PathTo("gateway", "includes", version, "itrs.layer0.foundation.xml"):                                     "restored bundled-version include",
+		h.PathTo("gateway", "includes", oldVersion, "itrs.layer0.foundation.xml"):                                  "restored older-version include",
+		h.PathTo("gateway", "includes", "itrs.layer1.server-health.xml"):                                           "restored flat include",
+		h.PathTo("gateway", "includes", geneos.SiteConfigDir(), geneos.SiteName()+"-config.layer0.foundation.xml"): "restored site config",
 	}
 	for name, content := range files {
 		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
@@ -79,7 +79,7 @@ func TestExtractIncludesPreservesExistingConfig(t *testing.T) {
 	for _, symlink := range []bool{false, true} {
 		t.Run(fmt.Sprint(symlink), func(t *testing.T) {
 			h := newTestGatewayHost(t)
-			configDir := h.PathTo("gateway", "local")
+			configDir := h.PathTo("gateway", "includes", "local-config")
 			if err := os.MkdirAll(configDir, 0755); err != nil {
 				t.Fatal(err)
 			}
@@ -111,11 +111,11 @@ func TestExtractIncludesPreservesExistingConfig(t *testing.T) {
 
 func TestExtractIncludesRejectsSymlinkedSiteDirectory(t *testing.T) {
 	h := newTestGatewayHost(t)
-	parent := h.PathTo("gateway")
+	parent := h.PathTo("gateway", "includes")
 	if err := os.MkdirAll(parent, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(t.TempDir(), filepath.Join(parent, geneos.SiteName())); err != nil {
+	if err := os.Symlink(t.TempDir(), filepath.Join(parent, geneos.SiteConfigDir())); err != nil {
 		t.Fatal(err)
 	}
 	source := fstest.MapFS{

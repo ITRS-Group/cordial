@@ -10,7 +10,6 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/itrs-group/cordial/pkg/config"
 	holidaycontent "github.com/itrs-group/cordial/pkg/holidays"
@@ -154,7 +153,7 @@ func TestInstallReportsActions(t *testing.T) {
 		for _, action := range []string{"Extracted", "Skipping existing"} {
 			output := capture(t, func() error { return Install(h, "", true, false) })
 			for _, conf := range configs {
-				path := h.PathTo("gateway", geneos.SiteName(), geneos.SiteName()+"-"+filepath.Base(conf))
+				path := h.PathTo("gateway", "includes", geneos.SiteConfigDir(), geneos.SiteName()+"-"+filepath.Base(conf))
 				want := action + " site config file " + path + "\n"
 				if !strings.Contains(output, want) {
 					t.Errorf("missing %q in output:\n%s", want, output)
@@ -165,45 +164,6 @@ func TestInstallReportsActions(t *testing.T) {
 				if !strings.Contains(output, want) {
 					t.Errorf("missing %q in output:\n%s", want, output)
 				}
-			}
-		}
-	})
-
-	t.Run("legacy-config", func(t *testing.T) {
-		h := newTestGatewayHost(t)
-		site := geneos.SiteName()
-		legacy := h.PathTo("gateway", "includes", "config")
-		destination := h.PathTo("gateway", site)
-		for _, directory := range []string{legacy, destination} {
-			if err := os.MkdirAll(directory, 0755); err != nil {
-				t.Fatal(err)
-			}
-		}
-		for _, path := range []string{
-			filepath.Join(legacy, "config.used.xml"),
-			filepath.Join(legacy, "config.kept.xml"),
-			filepath.Join(legacy, "config.unused.xml"),
-			filepath.Join(destination, site+"-config.kept.xml"),
-			filepath.Join(destination, site+".previous.xml"),
-		} {
-			if err := os.WriteFile(path, []byte("custom"), 0644); err != nil {
-				t.Fatal(err)
-			}
-		}
-		writeTestGatewaySetup(t, h, `<gateway><includes>
-<include><location>../../includes/config/config.used.xml</location></include>
-<include><location>../../includes/config/config.kept.xml</location></include>
-<include><location>../../`+site+`/`+site+`.previous.xml</location></include>
-</includes></gateway>`)
-		output := capture(t, func() error { return Install(h, "", true, false) })
-		for _, want := range []string{
-			"Copied legacy config file " + filepath.Join(legacy, "config.used.xml") + " -> " + filepath.Join(destination, site+"-config.used.xml"),
-			"Skipping legacy config file " + filepath.Join(legacy, "config.kept.xml") + " -> " + filepath.Join(destination, site+"-config.kept.xml") + " (destination exists)",
-			"Skipping unused legacy config file " + filepath.Join(legacy, "config.unused.xml"),
-			"Copied legacy config file " + filepath.Join(destination, site+".previous.xml") + " -> " + filepath.Join(destination, site+"-config.previous.xml"),
-		} {
-			if !strings.Contains(output, want+"\n") {
-				t.Errorf("missing %q in output:\n%s", want, output)
 			}
 		}
 	})
@@ -294,7 +254,7 @@ func TestInstallEmbeddedCreatesVersionedAndConfigFiles(t *testing.T) {
 			t.Errorf("versioned file %q permissions = %04o, want 0444", entry.Name(), got)
 		}
 	}
-	configFiles, err := os.ReadDir(h.PathTo("gateway", "local"))
+	configFiles, err := os.ReadDir(h.PathTo("gateway", "includes", "local-config"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,14 +263,14 @@ func TestInstallEmbeddedCreatesVersionedAndConfigFiles(t *testing.T) {
 	}
 	for _, path := range []string{
 		h.PathTo("gateway", "includes", "itrs.layer0.foundation.xml"),
-		h.PathTo("gateway", "local", "local-config.layer0.authentication.xml"),
-		h.PathTo("gateway", "local", "local-config.layer0.foundation.xml"),
+		h.PathTo("gateway", "includes", "local-config", "local-config.layer0.authentication.xml"),
+		h.PathTo("gateway", "includes", "local-config", "local-config.layer0.foundation.xml"),
 		h.PathTo("gateway", "includes", "itrs.layer1.server-health.xml"),
-		h.PathTo("gateway", "local", "local-config.layer1.server-health.xml"),
+		h.PathTo("gateway", "includes", "local-config", "local-config.layer1.server-health.xml"),
 		h.PathTo("gateway", "includes", "itrs.layer2.programs-and-logs.xml"),
-		h.PathTo("gateway", "local", "local-config.layer2.programs-and-logs.xml"),
+		h.PathTo("gateway", "includes", "local-config", "local-config.layer2.programs-and-logs.xml"),
 		h.PathTo("gateway", "includes", "itrs.layer3.geneos.xml"),
-		h.PathTo("gateway", "local", "local-config.layer3.geneos.xml"),
+		h.PathTo("gateway", "includes", "local-config", "local-config.layer3.geneos.xml"),
 	} {
 		if _, err := os.Stat(path); err != nil {
 			t.Errorf("installed layer file %q: %v", path, err)
@@ -321,7 +281,7 @@ func TestInstallEmbeddedCreatesVersionedAndConfigFiles(t *testing.T) {
 		h.PathTo("gateway", "includes", "itrs.level1.server-health.xml"),
 		h.PathTo("gateway", "includes", "itrs.level2.programs-and-logs.xml"),
 		h.PathTo("gateway", "includes", "itrs.level3.geneos.xml"),
-		h.PathTo("gateway", "local", "local-config.level3.geneos.xml"),
+		h.PathTo("gateway", "includes", "local-config", "local-config.level3.geneos.xml"),
 	} {
 		if _, err := os.Lstat(path); !os.IsNotExist(err) {
 			t.Errorf("obsolete file %q was installed: %v", path, err)
@@ -467,7 +427,7 @@ func TestInstallCreatesVersionedIncludesAndConfig(t *testing.T) {
 		mode     os.FileMode
 	}{
 		{h.PathTo("gateway", "includes", version, "itrs.test.xml"), "managed", 0444},
-		{h.PathTo("gateway", "local", "local-config.test.xml"), "template", 0664},
+		{h.PathTo("gateway", "includes", "local-config", "local-config.test.xml"), "template", 0664},
 	} {
 		data, err := os.ReadFile(file.path)
 		if err != nil || string(data) != file.contents {
@@ -514,216 +474,11 @@ func TestInstallSourceVersions(t *testing.T) {
 			if data, err := os.ReadFile(link); err != nil || string(data) != "managed" {
 				t.Fatalf("functional include = %q, %v", data, err)
 			}
-			template := h.PathTo("gateway", source, source+"-config.test.xml")
+			template := h.PathTo("gateway", "includes", source+"-config", source+"-config.test.xml")
 			if data, err := os.ReadFile(template); err != nil || string(data) != "template" {
 				t.Fatalf("site template = %q, %v", data, err)
 			}
 		})
-	}
-}
-
-func TestInstallPreservesPreviousSiteConfig(t *testing.T) {
-	h := newTestGatewayHost(t)
-	site := geneos.SiteName()
-	directory := h.PathTo("gateway", site)
-	if err := os.MkdirAll(directory, 0755); err != nil {
-		t.Fatal(err)
-	}
-	legacy := filepath.Join(directory, site+".test.xml")
-	if err := os.WriteFile(legacy, []byte("custom"), 0640); err != nil {
-		t.Fatal(err)
-	}
-	location := "../../" + site + "/" + site + ".test.xml"
-	writeTestGatewaySetup(t, h, "<gateway><includes><include><location>"+location+"</location></include></includes></gateway>")
-	if err := os.WriteFile(h.PathTo("gateway", "gateways", "test", "gateway.json"), []byte(`{}`), 0644); err != nil {
-		t.Fatal(err)
-	}
-	source := fstest.MapFS{
-		"files/itrs.test.xml":   &fstest.MapFile{Data: []byte("include")},
-		"files/config.test.xml": &fstest.MapFile{Data: []byte("template")},
-	}
-	if err := extractIncludes(h, source, "itrs-v1.2.3", true); err != nil {
-		t.Fatal(err)
-	}
-	if data, err := os.ReadFile(filepath.Join(directory, site+"-config.test.xml")); err != nil || string(data) != "custom" {
-		t.Fatalf("migrated site config = %q, %v", data, err)
-	}
-	if err := Fix(h, false); err != nil {
-		t.Fatal(err)
-	}
-	setup, err := os.ReadFile(h.PathTo("gateway", "gateways", "test", "gateway.setup.xml"))
-	if err != nil || !strings.Contains(string(setup), "../../"+site+"/"+site+"-config.test.xml") {
-		t.Fatalf("migrated site reference = %s, %v", setup, err)
-	}
-	if data, err := os.ReadFile(legacy); err != nil || string(data) != "custom" {
-		t.Fatalf("legacy site config changed = %q, %v", data, err)
-	}
-}
-
-func TestInstallMigratesLegacyConfig(t *testing.T) {
-	for _, test := range []struct {
-		site   string
-		prefix string
-	}{
-		{"", "local"},
-		{"Acme Site", "Acme_Site"},
-	} {
-		t.Run(test.prefix, func(t *testing.T) {
-			previous := config.Get[string](config.Global(), "site")
-			config.Set(config.Global(), "site", test.site)
-			t.Cleanup(func() { config.Set(config.Global(), "site", previous) })
-
-			h := newTestGatewayHost(t)
-			legacy := h.PathTo("gateway", "includes", "config")
-			target := h.PathTo("gateway", test.prefix)
-			if err := os.MkdirAll(filepath.Join(legacy, "nested"), 0755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.MkdirAll(target, 0755); err != nil {
-				t.Fatal(err)
-			}
-			for name, contents := range map[string]string{
-				"config.test.xml":   "custom",
-				"config.kept.xml":   "legacy",
-				"config.unused.xml": "unused",
-				"nested/other.txt":  "nested",
-				"nested/unused.txt": "unused",
-			} {
-				if err := os.WriteFile(filepath.Join(legacy, name), []byte(contents), 0640); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if err := os.Symlink("config.test.xml", filepath.Join(legacy, "config.link.xml")); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(target, test.prefix+"-config.kept.xml"), []byte("existing"), 0644); err != nil {
-				t.Fatal(err)
-			}
-			var locations strings.Builder
-			for _, name := range []string{"config.test.xml", "config.kept.xml", "config.link.xml", "nested/other.txt"} {
-				locations.WriteString("<include><location>../../includes/config/" + name + "</location></include>")
-			}
-			writeTestGatewaySetup(t, h, "<gateway><includes>"+locations.String()+"</includes></gateway>")
-			archive := writeTestIncludeArchive(t,
-				includeArchiveEntry{name: "geneos-includes-v1.2.3/", kind: tar.TypeDir},
-				includeArchiveEntry{name: "geneos-includes-v1.2.3/v1.2.3/itrs.test.xml", contents: "managed"},
-				includeArchiveEntry{name: "geneos-includes-v1.2.3/config/config.test.xml", contents: "template"},
-				includeArchiveEntry{name: "geneos-includes-v1.2.3/config/config.new.xml", contents: "new template"},
-			)
-			if err := Install(h, archive, false, false); err != nil {
-				t.Fatal(err)
-			}
-			for name, want := range map[string]string{
-				test.prefix + "-config.test.xml": "custom",
-				test.prefix + "-config.link.xml": "custom",
-				test.prefix + "-config.kept.xml": "existing",
-				test.prefix + "-config.new.xml":  "new template",
-				"nested/other.txt":               "nested",
-			} {
-				filename := filepath.Join(target, name)
-				data, err := os.ReadFile(filename)
-				if err != nil || string(data) != want {
-					t.Errorf("file %q = %q, %v; want %q", filename, data, err, want)
-				}
-				info, err := os.Lstat(filename)
-				if err != nil || !info.Mode().IsRegular() {
-					t.Errorf("file %q is not regular: %v, %v", filename, info, err)
-				}
-			}
-			for _, name := range []string{test.prefix + "-config.unused.xml", "nested/unused.txt"} {
-				if _, err := os.Lstat(filepath.Join(target, name)); !os.IsNotExist(err) {
-					t.Errorf("unused legacy file %q was copied: %v", name, err)
-				}
-			}
-			if data, err := os.ReadFile(filepath.Join(legacy, "config.test.xml")); err != nil || string(data) != "custom" {
-				t.Errorf("legacy config changed: %q, %v", data, err)
-			}
-			shared, err := getSharedIncludes(h, h.PathTo("gateway"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			found := false
-			for _, file := range shared {
-				if file.Path == filepath.Join(target, test.prefix+"-config.test.xml") {
-					found = true
-				}
-			}
-			if !found {
-				t.Error("site configuration include not discovered")
-			}
-		})
-	}
-}
-
-func TestInstallRejectsBrokenLegacyConfigSymlink(t *testing.T) {
-	h := newTestGatewayHost(t)
-	legacy := h.PathTo("gateway", "includes", "config")
-	if err := os.MkdirAll(legacy, 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink("missing.xml", filepath.Join(legacy, "config.test.xml")); err != nil {
-		t.Fatal(err)
-	}
-	writeTestGatewaySetup(t, h, "<gateway><includes><include><location>../../includes/config/config.test.xml</location></include></includes></gateway>")
-	source := fstest.MapFS{
-		"files/itrs.test.xml":   &fstest.MapFile{Data: []byte("include")},
-		"files/config.test.xml": &fstest.MapFile{Data: []byte("template")},
-	}
-	if err := extractIncludes(h, source, "v1.2.3", true); err == nil {
-		t.Fatal("broken legacy symlink was silently ignored")
-	}
-}
-
-func TestStandaloneInstallerMigratesLegacyConfig(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("standalone installer requires Unix shell tools")
-	}
-	root, source := t.TempDir(), t.TempDir()
-	legacy := filepath.Join(root, "gateway", "includes", "config")
-	for _, directory := range []string{
-		filepath.Join(legacy, "nested"),
-		filepath.Join(source, "v1.2.3"),
-		filepath.Join(source, "config"),
-	} {
-		if err := os.MkdirAll(directory, 0755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for name, contents := range map[string]string{
-		filepath.Join(legacy, "config.test.xml"):            "custom",
-		filepath.Join(legacy, "nested", "config.extra.xml"): "nested",
-		filepath.Join(source, "v1.2.3", "itrs.test.xml"):    "managed",
-		filepath.Join(source, "config", "config.test.xml"):  "template",
-	} {
-		if err := os.WriteFile(name, []byte(contents), 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.Symlink("config.test.xml", filepath.Join(legacy, "config.link.xml")); err != nil {
-		t.Fatal(err)
-	}
-	command := exec.Command("sh", "../../../pkg/includes/scripts/install-includes.sh", filepath.Join(root, "gateway", "includes"))
-	command.Env = append(os.Environ(), "INCLUDES_SOURCE="+source)
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("standalone install failed: %v\n%s", err, output)
-	}
-	for name, want := range map[string]string{
-		"local-config.test.xml":         "custom",
-		"local-config.link.xml":         "custom",
-		"nested/local-config.extra.xml": "nested",
-	} {
-		filename := filepath.Join(root, "gateway", "local", name)
-		data, err := os.ReadFile(filename)
-		if err != nil || string(data) != want {
-			t.Errorf("%s = %q, %v; want %q", name, data, err, want)
-		}
-		info, err := os.Lstat(filename)
-		if err != nil || !info.Mode().IsRegular() {
-			t.Errorf("%s is not regular: %v, %v", name, info, err)
-		}
-	}
-	if data, err := os.ReadFile(filepath.Join(legacy, "config.test.xml")); err != nil || string(data) != "custom" {
-		t.Errorf("legacy config changed: %q, %v", data, err)
 	}
 }
 
@@ -748,13 +503,6 @@ func TestStandaloneInstallerSourceVersions(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			siteDir := filepath.Join(root, "gateway", "acme")
-			if err := os.MkdirAll(siteDir, 0755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(siteDir, "acme.test.xml"), []byte("custom"), 0644); err != nil {
-				t.Fatal(err)
-			}
 			command := exec.Command("sh", "../../../pkg/includes/scripts/install-includes.sh", filepath.Join(root, "gateway", "includes"), "acme")
 			command.Env = append(os.Environ(), "INCLUDES_SOURCE="+archive)
 			if output, err := command.CombinedOutput(); err != nil {
@@ -764,8 +512,8 @@ func TestStandaloneInstallerSourceVersions(t *testing.T) {
 			if target, err := os.Readlink(link); err != nil || target != version+"/"+source+".test.xml" {
 				t.Fatalf("standalone source link = %q, %v", target, err)
 			}
-			template := filepath.Join(root, "gateway", "acme", "acme-config.test.xml")
-			if data, err := os.ReadFile(template); err != nil || string(data) != "custom" {
+			template := filepath.Join(root, "gateway", "includes", "acme-config", "acme-config.test.xml")
+			if data, err := os.ReadFile(template); err != nil || string(data) != "template" {
 				t.Fatalf("standalone site template = %q, %v", data, err)
 			}
 		})
@@ -842,7 +590,7 @@ func TestStandaloneHolidayInstallerPreservesExistingFiles(t *testing.T) {
 	if info, err := os.Stat(link); err != nil || info.Mode().Perm() != 0444 {
 		t.Errorf("installed holiday permissions = %v, %v", info, err)
 	}
-	if _, err := os.Lstat(filepath.Join(root, "gateway", "local")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(root, "gateway", "includes", "local-config")); !os.IsNotExist(err) {
 		t.Errorf("holiday installer touched site configuration: %v", err)
 	}
 	if output, err := run(); err == nil || !strings.Contains(string(output), "Version already installed") {
@@ -1043,7 +791,7 @@ func TestInstallReinstallAndConfigPreservation(t *testing.T) {
 	if data, err := os.ReadFile(backups[0]); err != nil || string(data) != "first" {
 		t.Fatalf("include backup = %q, %v", data, err)
 	}
-	config := h.PathTo("gateway", "local", "local-config.test.xml")
+	config := h.PathTo("gateway", "includes", "local-config", "local-config.test.xml")
 	if data, err := os.ReadFile(config); err != nil || string(data) != "local" {
 		t.Fatalf("preserved config = %q, %v", data, err)
 	}

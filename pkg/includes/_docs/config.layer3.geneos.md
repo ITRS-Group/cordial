@@ -2,7 +2,7 @@
 
 `config.layer3.geneos.xml` contains an example Managed Entity hierarchy for the Types defined by `itrs.layer3.geneos.xml`. It is a configuration template, not a live monitoring definition.
 
-For the site name `acme`, the installed file is `gateway/acme/acme-config.layer3.geneos.xml`; if the site name is unset, it is `gateway/local/local-config.layer3.geneos.xml`. The file is copied only when absent and is never overwritten by later installations.
+For the site name `acme`, the installed file is `gateway/includes/acme-config/acme-config.layer3.geneos.xml`; if the site name is unset, it is `gateway/includes/local-config/local-config.layer3.geneos.xml`. The file is copied only when absent and is never overwritten by later installations.
 
 ## Example Hierarchy
 

@@ -46,10 +46,10 @@ func TestBackupGatewaySiteShared(t *testing.T) {
 		t.Fatalf("add: %v\n%s%s", res.Err, res.Stdout, res.Stderr)
 	}
 	for _, test := range []struct{ site, directory string }{
-		{"", "local"},
-		{"Acme Site", "Acme_Site"},
+		{"", "includes/local-config"},
+		{"Acme Site", "includes/Acme_Site-config"},
 	} {
-		t.Run(test.directory, func(t *testing.T) {
+		t.Run(filepath.Base(test.directory), func(t *testing.T) {
 			config.Set(config.Global(), "site", test.site)
 			file := filepath.Join(root, "gateway", test.directory, "site.xml")
 			if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {

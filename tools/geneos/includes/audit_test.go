@@ -98,14 +98,6 @@ func TestIncludesCommandAuditing(t *testing.T) {
 func TestIncludesFileAuditing(t *testing.T) {
 	output := captureIncludeAudit(t)
 	h := newTestGatewayHost(t)
-	legacy := h.PathTo("gateway", "includes", "config", "config.test.xml")
-	if err := os.MkdirAll(filepath.Dir(legacy), 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(legacy, []byte("custom"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	writeTestGatewaySetup(t, h, `<gateway><includes><include><location>../../includes/config/config.test.xml</location></include></includes></gateway>`)
 	archive := func(version, content string) string {
 		root := "geneos-includes-" + version
 		return writeTestIncludeArchive(t,
@@ -158,8 +150,8 @@ func TestIncludesFileAuditing(t *testing.T) {
 	}
 	for _, want := range []string{
 		"includes/extract " + filepath.Join(old, "itrs.test.xml"),
-		"includes/copy " + h.PathTo("gateway", geneos.SiteName(), geneos.SiteName()+"-config.test.xml"),
-		"includes/extract " + h.PathTo("gateway", geneos.SiteName(), geneos.SiteName()+"-config.new.xml"),
+		"includes/extract " + h.PathTo("gateway", "includes", geneos.SiteConfigDir(), geneos.SiteName()+"-config.test.xml"),
+		"includes/extract " + h.PathTo("gateway", "includes", geneos.SiteConfigDir(), geneos.SiteName()+"-config.new.xml"),
 		"includes/remove " + h.PathTo("gateway", "includes", "itrs.test.xml"),
 		"includes/symlink " + h.PathTo("gateway", "includes", "itrs.test.xml"),
 		"includes/delete " + filepath.Join(old, "itrs.test.xml"),

@@ -32,13 +32,13 @@ func TestSiteLookup(t *testing.T) {
 	t.Cleanup(func() { config.Set(config.Global(), "site", previous) })
 	host := geneos.NewHost("profile-lookup-test")
 	for _, test := range []struct{ site, want string }{
-		{"", "../../local/local-config.layer1.server-health.xml"},
-		{"Acme Site", "../../Acme_Site/Acme_Site-config.layer1.server-health.xml"},
+		{"", "../../includes/local-config/local-config.layer1.server-health.xml"},
+		{"Acme Site", "../../includes/Acme_Site-config/Acme_Site-config.layer1.server-health.xml"},
 	} {
 		config.Set(config.Global(), "site", test.site)
 		pf := config.New()
 		SetExpandOptions(host, pf, nil, nil)
-		got := config.Expand[string](pf, "../../${site}/${site}-config.layer1.server-health.xml")
+		got := config.Expand[string](pf, "../../includes/${site}-config/${site}-config.layer1.server-health.xml")
 		if got != test.want {
 			t.Errorf("expanded site %q = %q, want %q", test.site, got, test.want)
 		}

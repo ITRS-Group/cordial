@@ -318,7 +318,7 @@ flowchart LR
     subgraph Gateways
       direction LR
       gateway ----> gateway/gateways[gateways]
-      gateway ---> gateway/shared[shared] & gateway/config[config] & gateway/templates[templates]
+      gateway ---> gateway/shared[shared] & gateway/templates[templates]
       gateway ---> gatewayIncludes[includes]
       gatewayIncludes --> gatewayIncludeLink[itrs.layer1.server-health.xml symlink]
       gatewayIncludes --> gatewayIncludeVersion[v1.30.0]
