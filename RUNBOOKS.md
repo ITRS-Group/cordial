@@ -664,7 +664,7 @@ Also:
 ### Site layout for configuration templates
 
 > [!WARNING]
-> **Behaviour change (v1.31.0).** Configuration includes (the files you edit, as opposed to the read-only functional includes) move to `gateway/includes/<site>-config/<site>-config.*.xml`, replacing the preview location. Anyone who used the v1.30.1 preview should take care: site files in `gateway/<site>/<site>-config.*.xml` are not migrated, so move them by hand and update paths that refer to them. Existing Gateway setups and user profiles are **not rewritten**; check their paths by hand.
+> **Behaviour change (v1.31.0).** Configuration includes (the files you edit, as opposed to the read-only functional includes) move to `gateway/includes/<site>-config/<site>-config.*.xml`, replacing the preview location. Anyone who used the v1.30.1 preview should take care: site files in `gateway/<site>/<site>-config.*.xml` are not migrated, so move them by hand, then run `geneos includes fix` to repair Gateway setup references by file name, and check any user profile paths yourself. Existing Gateway setups and user profiles are **not rewritten**; check their paths by hand.
 
 
 ### Profiles and Monitoring Health

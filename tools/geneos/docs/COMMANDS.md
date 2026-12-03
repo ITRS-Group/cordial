@@ -3237,7 +3237,7 @@ geneos includes delete [VERSION_PATTERN...] [flags]
 
 Repair broken local include references in gateway setup files on the selected host. With no names, all gateways are checked. Optional instance names and shell-style glob patterns select gateways just as for `includes list --gateway`; quote patterns to prevent shell expansion. Only matching gateways are changed, but valid include references from all gateways remain available as repair candidates.
 
-Only references with exactly one valid same-basename replacement are changed. HTTP and HTTPS locations, valid files, unmatched names, and ambiguous matches are left unchanged. Candidates are installed shared and versioned includes and valid include references from gateway setups. A top-level active link in `gateway/includes` is preferred over archived version directories. Without an active link, multiple distinct versions of a file make the match ambiguous. Symlinks and paths resolving to the same file count as one candidate.
+Only references with exactly one valid same-basename replacement are changed. HTTP and HTTPS locations, valid files, unmatched names, and ambiguous matches are left unchanged. Candidates are installed shared and versioned includes, the files in every site configuration directory (`gateway/includes/<site>-config`), and valid include references from gateway setups. References to the previous preview location, `gateway/<site>/<site>-config.*`, are repaired in the same way once those files have been moved into the new directory. A top-level active link in `gateway/includes` is preferred over archived version directories. Without an active link, multiple distinct versions of a file make the match ambiguous. Symlinks and paths resolving to the same file count as one candidate.
 
 Each matching gateway reports its repairs or `no changes made`. Broken references without a unique replacement are reported with the number of matching files and left unchanged; these skips are not command errors.
 
@@ -3412,7 +3412,7 @@ Flags identify include properties:
 
 * `R` - Read-only file
 
-* `S` - Shared include
+* `S` - Shared include, including every file in a site configuration directory (`gateway/includes/<site>-config`)
 
 * `U` - HTTP or HTTPS URL include
 
@@ -3548,7 +3548,7 @@ Use `geneos init --restore PATH [DIRECTORY]` (`-R`) to initialise the installati
 Use `--start` to start instances successfully restored from the archive. `--log`/`-l` implies `--start` for restored instances and follows their primary and console logs. Profile members are started during profile initialization as before, and `--log` follows all requested profile members after all profiles have been deployed.
 
 > [!WARNING]
-> Set the site to the same name as the source installation, for example with `geneos init --site acme --restore PATH`. If the site differs, the source site directory in the backup is not restored, and bundled includes create configuration files for the destination site instead. Restored Gateway setups may still reference the source site files. If neither installation has a site set, both use `local`.
+> Set the site to the same name as the source installation, for example with `geneos init --site acme --restore PATH`. If the site differs, the source site directory is still restored with the rest of the includes, but bundled includes also create configuration files for the destination site. Restored Gateway setups continue to reference the source site files. If neither installation has a site set, both use `local`.
 
 After archive extraction, missing bundled templates and include files are populated before restored instances are rebuilt. Files from the backup take precedence: existing templates, restored shared configuration files, include files and include links are kept, including with `--force`. Initialization only fills missing files and links; it does not upgrade restored includes to the bundled version.
 
@@ -5542,7 +5542,7 @@ Existing instances will not be overwritten, similarly for shared directories. It
 
 With `--shared`, symlinks in shared directories are restored as links, including dangling links whose targets remain inside the installation. Existing files and links are kept. Link targets that escape the installation and archive entries that write through symlinked directories are rejected. `geneos init --restore` uses the same checks and preserves restored include links when filling missing bundled files.
 
-Gateway site files are restored as part of the shared `gateway/includes` directory, in the `<site>-config` directory (`local-config` when no site is configured). Set the same site as the backup before restoring, including when using `geneos init --restore`.
+Gateway site files are restored with the shared `gateway/includes` directory, in its `<site>-config` directory, whatever site is configured when restoring. Set the same site as the backup before restoring, including when using `geneos init --restore`, so that bundled templates are not also created for a different site.
 
 The command accepts a combination of filenames and instance name patterns, with optional renaming, and distinguishes them by validating the arguments. Any arguments that are not valid instance names (or wildcard or rename patterns) are treated as archive files. In case your archive file matches a valid instance name you should either use an absolute path to the file or a `./` prefix.
 

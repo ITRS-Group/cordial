@@ -1079,3 +1079,41 @@ func TestIncludeDirectoryDiscovery(t *testing.T) {
 		t.Fatalf("shared include discovery = %#v, want one shared include", shared)
 	}
 }
+
+// every site configuration directory in the includes directory is
+// shared, not only the one for the current site, and version
+// directories and other directories are not
+func TestSharedIncludesSiteConfigDirs(t *testing.T) {
+	previous := config.Get[string](config.Global(), "site")
+	config.Set(config.Global(), "site", "acme")
+	t.Cleanup(func() { config.Set(config.Global(), "site", previous) })
+
+	h := newTestGatewayHost(t)
+	includes := h.PathTo("gateway", "includes")
+	for _, name := range []string{
+		"acme-config/acme-config.one.xml",
+		"old-config/old-config.two.xml",
+		"itrs-v1.0.0/itrs.three.xml",
+		"other/other.four.xml",
+	} {
+		file := filepath.Join(includes, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte("<gateway/>"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	shared, err := getSharedIncludes(h, h.PathTo("gateway"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, inc := range shared {
+		got = append(got, filepath.Base(inc.Path))
+	}
+	slices.Sort(got)
+	if want := []string{"acme-config.one.xml", "old-config.two.xml"}; !slices.Equal(got, want) {
+		t.Errorf("shared includes = %v, want %v", got, want)
+	}
+}
