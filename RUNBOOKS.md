@@ -162,7 +162,6 @@ Details: [Running services in the background](#running-services-in-the-backgroun
 
 ```shell
 geneos set netprobe NP1 cpus=0-3,5                 # v1.28: CPU affinity on Linux
-geneos logs -g ERROR --no-headers                  # v1.27: --no-headers/-X drops the per-file headers
 geneos aes decode --raw ...                        # v1.27: --raw/-r prints only the value
 geneos package list --instances                    # v1.27: --instances/-I (Toolkit output) shows the instances using each package
 geneos package uninstall --base active_dev         # v1.27: --base/-b removes unused base links
@@ -706,10 +705,10 @@ Changing a profile:
 ### Logs
 
 ```bash
-geneos logs -g 'ERROR' --no-headers gateway 'prod-*'
+geneos logs -g 'ERROR' gateway 'prod-*'
 ```
 
-`--no-headers` (`-X`, since v1.27.0) drops the per-file header lines, which makes `--match`/`-g` searches across many instances easy to pipe. There is also an `--audit` view for the new audit logs.
+The `--match`/`-g` and `--ignore`/`-v` options filter the lines shown, which makes searches across many instances easy. Each log file's lines follow a header line starting with `===>`, so filter those out if you pipe the output. There is also an `--audit`/`-A` option to show the audit logs instead of the instance logs.
 
 > [!WARNING]
 > **Audit retention now takes effect (v1.31.0).** Previously ignored rotation settings are honoured: 10 MiB per file, 30 days, 5 backups, gzip compression. If your procedures or compliance rely on older audit logs, set instance or global `audit` settings to retain them longer.

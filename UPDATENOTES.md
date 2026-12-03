@@ -43,6 +43,8 @@ This records breaking and other upgrade-sensitive changes in Cordial. When updat
 
 * **TLS inventory output:** `geneos tls info` now names its first column `Source` in all output formats, replacing `FileAndIndex` or `PathAndIndex`. With `--leaf-only`, numeric certificate indexes are omitted, but keystore aliases are retained. Update CSV, Toolkit and other output consumers.
 
+* **Log headers option:** `geneos logs --no-headers`/`-X` is removed. It was added in v1.27.0 but has had no effect since v1.30.0, when the log code moved to a shared package, so the file header lines were always shown. Remove it from scripts, where it is now an error. Each file's lines follow a header line that starts with `===>`, which you can filter out when piping the output.
+
 ### `geneos` guardrails
 
 These changes stop commands that act on many instances, such as a `geneos tls renew` with no names, from changing more than intended. Scripts that relied on the previous behaviour need the options shown.
