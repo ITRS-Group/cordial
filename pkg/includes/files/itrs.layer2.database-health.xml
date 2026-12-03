@@ -135,7 +135,7 @@ attached more than once to one entity.-->
 							<queries>
 								<query>
 									<name>
-										<data>System information</data>
+										<data>System Information</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL VARIABLES
@@ -146,7 +146,7 @@ WHERE Variable_name IN
 								</query>
 								<query>
 									<name>
-										<data>Connections and failures</data>
+										<data>Connections</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL STATUS
@@ -157,7 +157,7 @@ WHERE Variable_name IN
 								</query>
 								<query>
 									<name>
-										<data>Connection limit</data>
+										<data>Connection Limits</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL VARIABLES
@@ -166,7 +166,7 @@ WHERE Variable_name IN (&apos;max_connections&apos;)</data>
 								</query>
 								<query>
 									<name>
-										<data>InnoDB contention</data>
+										<data>Lock Contention</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL STATUS
@@ -178,12 +178,26 @@ WHERE Variable_name IN
 								</query>
 								<query>
 									<name>
-										<data>Schema inventory</data>
+										<data>Database Inventory</data>
 									</name>
 									<sql>
 										<data>SELECT SCHEMA_NAME, DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME
 FROM information_schema.SCHEMATA
 ORDER BY SCHEMA_NAME</data>
+									</sql>
+								</query>
+								<query>
+									<name>
+										<data>Database Size</data>
+									</name>
+									<sql>
+										<data>SELECT TABLE_SCHEMA AS database_name,
+       SUM(DATA_LENGTH) AS data_bytes,
+       SUM(INDEX_LENGTH) AS index_bytes,
+       SUM(DATA_LENGTH + INDEX_LENGTH) AS total_bytes
+FROM information_schema.TABLES
+GROUP BY TABLE_SCHEMA
+ORDER BY TABLE_SCHEMA</data>
 									</sql>
 								</query>
 							</queries>
@@ -196,6 +210,38 @@ ORDER BY SCHEMA_NAME</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="System Information">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Connections">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Connection Limits">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Lock Contention">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+						<dataview name="Database Inventory">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Database Size">
+							<var-group>
+								<data>Storage</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 				<sampler name="MySQL-Extended">
 					<var-group>
@@ -209,7 +255,7 @@ ORDER BY SCHEMA_NAME</data>
 							<queries>
 								<query>
 									<name>
-										<data>Group replication members</data>
+										<data>Cluster Members</data>
 									</name>
 									<sql>
 										<data>SELECT MEMBER_ID, MEMBER_HOST, MEMBER_PORT, MEMBER_ROLE, MEMBER_STATE
@@ -218,7 +264,7 @@ FROM performance_schema.replication_group_members</data>
 								</query>
 								<query>
 									<name>
-										<data>Replica status</data>
+										<data>Replication Status</data>
 									</name>
 									<sql>
 										<data>SHOW REPLICA STATUS</data>
@@ -226,7 +272,7 @@ FROM performance_schema.replication_group_members</data>
 								</query>
 								<query>
 									<name>
-										<data>Lock waits</data>
+										<data>Lock Waits</data>
 									</name>
 									<sql>
 										<data>SELECT REQUESTING_ENGINE_LOCK_ID,
@@ -246,6 +292,23 @@ ORDER BY waiters DESC</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="Cluster Members">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Replication Status">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Lock Waits">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 			</samplerGroup>
 			<samplerGroup name="MariaDB">
@@ -261,7 +324,7 @@ ORDER BY waiters DESC</data>
 							<queries>
 								<query>
 									<name>
-										<data>System information</data>
+										<data>System Information</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL VARIABLES
@@ -272,7 +335,7 @@ WHERE Variable_name IN
 								</query>
 								<query>
 									<name>
-										<data>Connections and failures</data>
+										<data>Connections</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL STATUS
@@ -283,7 +346,7 @@ WHERE Variable_name IN
 								</query>
 								<query>
 									<name>
-										<data>Connection limit</data>
+										<data>Connection Limits</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL VARIABLES
@@ -292,7 +355,7 @@ WHERE Variable_name IN (&apos;max_connections&apos;)</data>
 								</query>
 								<query>
 									<name>
-										<data>InnoDB contention</data>
+										<data>Lock Contention</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL STATUS
@@ -304,13 +367,27 @@ WHERE Variable_name IN
 								</query>
 								<query>
 									<name>
-										<data>Galera status</data>
+										<data>Cluster Status</data>
 									</name>
 									<sql>
 										<data>SHOW GLOBAL STATUS
 WHERE Variable_name IN
   (&apos;wsrep_cluster_status&apos;, &apos;wsrep_cluster_size&apos;, &apos;wsrep_connected&apos;,
    &apos;wsrep_ready&apos;, &apos;wsrep_local_state_comment&apos;)</data>
+									</sql>
+								</query>
+								<query>
+									<name>
+										<data>Database Size</data>
+									</name>
+									<sql>
+										<data>SELECT TABLE_SCHEMA AS database_name,
+       SUM(DATA_LENGTH) AS data_bytes,
+       SUM(INDEX_LENGTH) AS index_bytes,
+       SUM(DATA_LENGTH + INDEX_LENGTH) AS total_bytes
+FROM information_schema.TABLES
+GROUP BY TABLE_SCHEMA
+ORDER BY TABLE_SCHEMA</data>
 									</sql>
 								</query>
 							</queries>
@@ -323,6 +400,38 @@ WHERE Variable_name IN
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="System Information">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Connections">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Connection Limits">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Lock Contention">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+						<dataview name="Cluster Status">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Database Size">
+							<var-group>
+								<data>Storage</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 				<sampler name="MariaDB-Extended">
 					<var-group>
@@ -336,7 +445,7 @@ WHERE Variable_name IN
 							<queries>
 								<query>
 									<name>
-										<data>Replica status</data>
+										<data>Replication Status</data>
 									</name>
 									<sql>
 										<data>SHOW SLAVE STATUS</data>
@@ -344,7 +453,7 @@ WHERE Variable_name IN
 								</query>
 								<query>
 									<name>
-										<data>Wait summary</data>
+										<data>Wait Statistics</data>
 									</name>
 									<sql>
 										<data>SELECT EVENT_NAME, COUNT_STAR, SUM_TIMER_WAIT
@@ -364,6 +473,18 @@ LIMIT 20</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="Replication Status">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Wait Statistics">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 			</samplerGroup>
 			<samplerGroup name="Oracle">
@@ -379,7 +500,7 @@ LIMIT 20</data>
 							<queries>
 								<query>
 									<name>
-										<data>System information</data>
+										<data>System Information</data>
 									</name>
 									<sql>
 										<data>SELECT &apos;instance_name&apos; AS name, instance_name AS value FROM v$instance
@@ -400,7 +521,7 @@ SELECT &apos;status&apos;, status FROM v$instance</data>
 								</query>
 								<query>
 									<name>
-										<data>Instance state</data>
+										<data>Instance State</data>
 									</name>
 									<sql>
 										<data>SELECT instance_name, host_name, status, database_status, active_state,
@@ -410,7 +531,7 @@ FROM v$instance</data>
 								</query>
 								<query>
 									<name>
-										<data>Resource headroom</data>
+										<data>Connection Limits</data>
 									</name>
 									<sql>
 										<data>SELECT resource_name, current_utilization, max_utilization, limit_value
@@ -420,7 +541,7 @@ WHERE resource_name IN (&apos;processes&apos;, &apos;sessions&apos;)</data>
 								</query>
 								<query>
 									<name>
-										<data>Tablespace capacity</data>
+										<data>Storage Capacity</data>
 									</name>
 									<sql>
 										<data>SELECT tablespace_name, used_space, tablespace_size, used_percent
@@ -429,7 +550,7 @@ FROM dba_tablespace_usage_metrics</data>
 								</query>
 								<query>
 									<name>
-										<data>Session contention</data>
+										<data>Sessions and Blocking</data>
 									</name>
 									<sql>
 										<data>SELECT &apos;user_sessions&apos; AS metric,
@@ -450,6 +571,33 @@ WHERE type = &apos;USER&apos;</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="System Information">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Instance State">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Connection Limits">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Storage Capacity">
+							<var-group>
+								<data>Storage</data>
+							</var-group>
+						</dataview>
+						<dataview name="Sessions and Blocking">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 				<sampler name="Oracle-Extended">
 					<var-group>
@@ -463,7 +611,7 @@ WHERE type = &apos;USER&apos;</data>
 							<queries>
 								<query>
 									<name>
-										<data>Pluggable database state</data>
+										<data>Database State</data>
 									</name>
 									<sql>
 										<data>SELECT name, open_mode, restricted, recovery_status
@@ -472,7 +620,7 @@ FROM v$pdbs</data>
 								</query>
 								<query>
 									<name>
-										<data>RAC instances</data>
+										<data>Cluster Members</data>
 									</name>
 									<sql>
 										<data>SELECT inst_id, instance_name, host_name, status, database_status,
@@ -483,7 +631,7 @@ ORDER BY inst_id</data>
 								</query>
 								<query>
 									<name>
-										<data>Data Guard transport and apply</data>
+										<data>Replication Status</data>
 									</name>
 									<sql>
 										<data>SELECT inst_id, process, status, thread#, sequence#, delay_mins
@@ -502,6 +650,23 @@ ORDER BY inst_id, process</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="Database State">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Cluster Members">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Replication Status">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 			</samplerGroup>
 			<samplerGroup name="PostgreSQL">
@@ -517,7 +682,7 @@ ORDER BY inst_id, process</data>
 							<queries>
 								<query>
 									<name>
-										<data>System information</data>
+										<data>System Information</data>
 									</name>
 									<sql>
 										<data>SELECT &apos;version&apos; AS name, current_setting(&apos;server_version&apos;) AS value
@@ -538,7 +703,7 @@ SELECT &apos;wal_level&apos;, current_setting(&apos;wal_level&apos;)</data>
 								</query>
 								<query>
 									<name>
-										<data>Database activity and errors</data>
+										<data>Database Activity</data>
 									</name>
 									<sql>
 										<data>SELECT datname, numbackends, xact_commit, xact_rollback,
@@ -550,7 +715,7 @@ ORDER BY datname</data>
 								</query>
 								<query>
 									<name>
-										<data>Activity and contention</data>
+										<data>Sessions and Blocking</data>
 									</name>
 									<sql>
 										<data>SELECT &apos;client_backends&apos; AS metric,
@@ -567,11 +732,24 @@ WHERE backend_type = &apos;client backend&apos;
 								</query>
 								<query>
 									<name>
-										<data>Connection limit</data>
+										<data>Connection Limits</data>
 									</name>
 									<sql>
 										<data>SELECT &apos;connection_limit&apos; AS metric,
        current_setting(&apos;max_connections&apos;)::integer AS max_connections</data>
+									</sql>
+								</query>
+								<query>
+									<name>
+										<data>Database Size</data>
+									</name>
+									<sql>
+										<data>SELECT datname AS database_name,
+       pg_database_size(datname) AS size_bytes
+FROM pg_database
+WHERE NOT datistemplate
+  AND has_database_privilege(datname, &apos;CONNECT&apos;)
+ORDER BY datname</data>
 									</sql>
 								</query>
 							</queries>
@@ -584,6 +762,33 @@ WHERE backend_type = &apos;client backend&apos;
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="System Information">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Database Activity">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+						<dataview name="Sessions and Blocking">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Connection Limits">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Database Size">
+							<var-group>
+								<data>Storage</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 				<sampler name="PostgreSQL-Extended">
 					<var-group>
@@ -597,7 +802,7 @@ WHERE backend_type = &apos;client backend&apos;
 							<queries>
 								<query>
 									<name>
-										<data>Streaming replicas</data>
+										<data>Replication Status - Streaming</data>
 									</name>
 									<sql>
 										<data>SELECT application_name, client_addr, state, sync_state,
@@ -608,7 +813,7 @@ ORDER BY application_name</data>
 								</query>
 								<query>
 									<name>
-										<data>WAL receiver</data>
+										<data>Replication Status - WAL Receiver</data>
 									</name>
 									<sql>
 										<data>SELECT status, sender_host, sender_port, received_tli,
@@ -618,7 +823,7 @@ FROM pg_stat_wal_receiver</data>
 								</query>
 								<query>
 									<name>
-										<data>Statement statistics</data>
+										<data>Statement Statistics</data>
 									</name>
 									<sql>
 										<data>SELECT queryid, calls, total_exec_time, mean_exec_time
@@ -637,6 +842,23 @@ LIMIT 20</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="Replication Status - Streaming">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Replication Status - WAL Receiver">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Statement Statistics">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 			</samplerGroup>
 			<samplerGroup name="SQL Server">
@@ -652,7 +874,7 @@ LIMIT 20</data>
 							<queries>
 								<query>
 									<name>
-										<data>System information</data>
+										<data>System Information</data>
 									</name>
 									<sql>
 										<data>SELECT info.name, info.value
@@ -665,16 +887,10 @@ FROM (VALUES
   (&apos;failover_clustered&apos;, CONVERT(nvarchar(128), SERVERPROPERTY(&apos;IsClustered&apos;))),
   (&apos;availability_groups_enabled&apos;, CONVERT(nvarchar(128), SERVERPROPERTY(&apos;IsHadrEnabled&apos;))),
   (&apos;hadr_manager_status&apos;, CONVERT(nvarchar(128), SERVERPROPERTY(&apos;HadrManagerStatus&apos;)))
-) AS info(name, value)</data>
-									</sql>
-								</query>
-								<query>
-									<name>
-										<data>Startup and uptime</data>
-									</name>
-									<sql>
-										<data>SELECT &apos;startup_time&apos; AS name,
-       CONVERT(nvarchar(128), sqlserver_start_time, 126) AS value
+) AS info(name, value)
+UNION ALL
+SELECT &apos;startup_time&apos;,
+       CONVERT(nvarchar(128), sqlserver_start_time, 126)
 FROM sys.dm_os_sys_info
 UNION ALL
 SELECT &apos;uptime_seconds&apos;,
@@ -684,7 +900,7 @@ FROM sys.dm_os_sys_info</data>
 								</query>
 								<query>
 									<name>
-										<data>Database state</data>
+										<data>Database State</data>
 									</name>
 									<sql>
 										<data>SELECT name, state_desc, user_access_desc, is_read_only,
@@ -694,7 +910,7 @@ FROM sys.databases</data>
 								</query>
 								<query>
 									<name>
-										<data>Transaction log capacity</data>
+										<data>Transaction Log Capacity</data>
 									</name>
 									<sql>
 										<data>SELECT DB_NAME() AS database_name, total_log_size_in_bytes,
@@ -704,7 +920,7 @@ FROM sys.dm_db_log_space_usage</data>
 								</query>
 								<query>
 									<name>
-										<data>Running and blocked requests</data>
+										<data>Sessions and Blocking</data>
 									</name>
 									<sql>
 										<data>SELECT &apos;requests&apos; AS metric,
@@ -726,6 +942,28 @@ WHERE session_id &lt;&gt; @@SPID
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="System Information">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Database State">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Transaction Log Capacity">
+							<var-group>
+								<data>Storage</data>
+							</var-group>
+						</dataview>
+						<dataview name="Sessions and Blocking">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 				<sampler name="SQL-Server-Extended">
 					<var-group>
@@ -739,7 +977,7 @@ WHERE session_id &lt;&gt; @@SPID
 							<queries>
 								<query>
 									<name>
-										<data>Availability replica state</data>
+										<data>Replication Status - Replicas</data>
 									</name>
 									<sql>
 										<data>SELECT ag.name AS availability_group,
@@ -753,7 +991,7 @@ WHERE ars.is_local = 1</data>
 								</query>
 								<query>
 									<name>
-										<data>Availability database state</data>
+										<data>Replication Status - Databases</data>
 									</name>
 									<sql>
 										<data>SELECT ag.name AS availability_group,
@@ -769,7 +1007,7 @@ WHERE drs.is_local = 1</data>
 								</query>
 								<query>
 									<name>
-										<data>Wait statistics</data>
+										<data>Wait Statistics</data>
 									</name>
 									<sql>
 										<data>SELECT wait_type, waiting_tasks_count, wait_time_ms
@@ -788,6 +1026,23 @@ ORDER BY wait_time_ms DESC</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="Replication Status - Replicas">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Replication Status - Databases">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+						<dataview name="Wait Statistics">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 			</samplerGroup>
 			<samplerGroup name="SAP ASE">
@@ -803,7 +1058,7 @@ ORDER BY wait_time_ms DESC</data>
 							<queries>
 								<query>
 									<name>
-										<data>System information</data>
+										<data>System Information</data>
 									</name>
 									<sql>
 										<data>SELECT &apos;server_name&apos; AS name, @@servername AS value
@@ -815,7 +1070,7 @@ SELECT &apos;maximum_connections&apos;, CONVERT(varchar(20), @@max_connections)<
 								</query>
 								<query>
 									<name>
-										<data>Database inventory</data>
+										<data>Database Inventory</data>
 									</name>
 									<sql>
 										<data>SELECT name, dbid, status, status2, status3, crdate
@@ -825,7 +1080,7 @@ ORDER BY dbid</data>
 								</query>
 								<query>
 									<name>
-										<data>Connection pressure</data>
+										<data>Sessions and Blocking</data>
 									</name>
 									<sql>
 										<data>SELECT COUNT(*) AS connections,
@@ -836,7 +1091,7 @@ WHERE spid &lt;&gt; @@spid</data>
 								</query>
 								<query>
 									<name>
-										<data>Database space</data>
+										<data>Storage Capacity</data>
 									</name>
 									<sql>
 										<data>EXEC master..sp_spaceused</data>
@@ -852,6 +1107,28 @@ WHERE spid &lt;&gt; @@spid</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="System Information">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Database Inventory">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Sessions and Blocking">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Storage Capacity">
+							<var-group>
+								<data>Storage</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 				<sampler name="SAP-ASE-Extended">
 					<var-group>
@@ -865,7 +1142,7 @@ WHERE spid &lt;&gt; @@spid</data>
 							<queries>
 								<query>
 									<name>
-										<data>Process waits</data>
+										<data>Wait Statistics</data>
 									</name>
 									<sql>
 										<data>SELECT w.WaitEventID, e.Description,
@@ -888,6 +1165,13 @@ ORDER BY SUM(w.WaitTime) DESC</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="Wait Statistics">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 			</samplerGroup>
 			<samplerGroup name="IBM Db2">
@@ -903,7 +1187,7 @@ ORDER BY SUM(w.WaitTime) DESC</data>
 							<queries>
 								<query>
 									<name>
-										<data>System information</data>
+										<data>System Information</data>
 									</name>
 									<sql>
 										<data>SELECT INST_NAME, SERVICE_LEVEL, BLD_LEVEL, FIXPACK_NUM
@@ -912,7 +1196,7 @@ FROM TABLE(SYSPROC.ENV_GET_INST_INFO()) AS instance_info</data>
 								</query>
 								<query>
 									<name>
-										<data>Member and database state</data>
+										<data>Database State</data>
 									</name>
 									<sql>
 										<data>SELECT MEMBER, DB_STATUS, DB_ACTIVATION_STATE, DB_CONN_TIME,
@@ -923,7 +1207,7 @@ ORDER BY MEMBER</data>
 								</query>
 								<query>
 									<name>
-										<data>Connection states</data>
+										<data>Connections</data>
 									</name>
 									<sql>
 										<data>SELECT COORD_MEMBER, APPLICATION_STATE, COUNT(*) AS connections
@@ -934,7 +1218,7 @@ ORDER BY COORD_MEMBER, APPLICATION_STATE</data>
 								</query>
 								<query>
 									<name>
-										<data>Tablespace capacity</data>
+										<data>Storage Capacity</data>
 									</name>
 									<sql>
 										<data>SELECT MEMBER, TBSP_NAME, TBSP_STATE, TBSP_TYPE,
@@ -953,6 +1237,28 @@ ORDER BY MEMBER, TBSP_NAME</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="System Information">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Database State">
+							<var-group>
+								<data>Information</data>
+							</var-group>
+						</dataview>
+						<dataview name="Connections">
+							<var-group>
+								<data>Connections</data>
+							</var-group>
+						</dataview>
+						<dataview name="Storage Capacity">
+							<var-group>
+								<data>Storage</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 				<sampler name="IBM-Db2-Extended">
 					<var-group>
@@ -966,7 +1272,7 @@ ORDER BY MEMBER, TBSP_NAME</data>
 							<queries>
 								<query>
 									<name>
-										<data>Transaction log</data>
+										<data>Transaction Log Capacity</data>
 									</name>
 									<sql>
 										<data>SELECT MEMBER, TOTAL_LOG_USED_KB, TOTAL_LOG_AVAILABLE_KB
@@ -976,7 +1282,7 @@ ORDER BY MEMBER</data>
 								</query>
 								<query>
 									<name>
-										<data>Buffer pools</data>
+										<data>Buffer Pools</data>
 									</name>
 									<sql>
 										<data>SELECT MEMBER, BP_NAME, POOL_DATA_P_READS,
@@ -987,7 +1293,7 @@ ORDER BY MEMBER, BP_NAME</data>
 								</query>
 								<query>
 									<name>
-										<data>HADR state</data>
+										<data>Replication Status</data>
 									</name>
 									<sql>
 										<data>SELECT STANDBY_ID, HADR_ROLE, HADR_STATE, HADR_CONNECT_STATUS,
@@ -1006,6 +1312,23 @@ ORDER BY STANDBY_ID</data>
 							</queryTimeout>
 						</sql-toolkit>
 					</plugin>
+					<dataviews>
+						<dataview name="Transaction Log Capacity">
+							<var-group>
+								<data>Storage</data>
+							</var-group>
+						</dataview>
+						<dataview name="Buffer Pools">
+							<var-group>
+								<data>Performance</data>
+							</var-group>
+						</dataview>
+						<dataview name="Replication Status">
+							<var-group>
+								<data>Clustering</data>
+							</var-group>
+						</dataview>
+					</dataviews>
 				</sampler>
 			</samplerGroup>
 		</samplerGroup>
