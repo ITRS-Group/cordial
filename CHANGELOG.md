@@ -25,7 +25,7 @@
 
 * **Release contents:** Includes now ship separately; the original `servicenow`, `pagerduty` and `san-config` are no longer shipped.
 
-See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [update notes](UPDATENOTES.md#v1310-in-development) for all breaking and upgrade-sensitive changes.
+See [highlights](HIGHLIGHTS.md#v1310) for more context and [update notes](UPDATENOTES.md#v1310) for all breaking and upgrade-sensitive changes.
 
 ## Version v1.31.0 New Features
 
@@ -59,7 +59,7 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **GDNA and reporting:** Stricter configuration and report error handling, corrected filtering and source identification, and consistent log settings. Email reports are withheld if an included report fails.
 
-* **Release and compatibility:** Includes move out of the main archive, and the original `servicenow`, `pagerduty` and `san-config` leave release distributions. Built with Go 1.27.4 and updated dependencies. Command-output, flag, configuration and Go API compatibility changes are detailed in the [update notes](UPDATENOTES.md#v1310-in-development).
+* **Release and compatibility:** Includes move out of the main archive, and the original `servicenow`, `pagerduty` and `san-config` leave release distributions. Built with Go 1.27.4 and updated dependencies. Command-output, flag, configuration and Go API compatibility changes are detailed in the [update notes](UPDATENOTES.md#v1310).
 
 ## Version v1.31.0 Fixes
 
