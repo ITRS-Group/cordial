@@ -4,7 +4,7 @@ A task-oriented guide for the people who run `geneos`, `gdna`, `servicenow2`, `i
 
 The [UPDATENOTES](UPDATENOTES.md) are complete, but they are organised by component and version. This guide is organised by the **job you are doing**: renew a certificate, take a backup, restart a service. Each section shows what has changed in the command line and, where a new option lets you drop steps from an existing procedure, how.
 
-It covers v1.31.0 (in development) and the releases back to v1.26.1, where the TLS rework landed. Where a change is older than v1.31.0 the section says which release introduced it.
+It covers v1.31.0 and the releases back to v1.26.1, where the TLS rework landed. Where a change is older than v1.31.0 the section says which release introduced it.
 
 This guide is a companion to, not a replacement for, the [UPDATENOTES](UPDATENOTES.md), [HIGHLIGHTS](HIGHLIGHTS.md) and [CHANGELOG](CHANGELOG.md). When in doubt, the generated command reference (`geneos help COMMAND`, or the `docs` directory for each program) is authoritative for flags.
 

@@ -3,7 +3,7 @@
 ## Version v1.31.0
 
 > [!NOTE]
-> **In development** - Please report issues via [github](https://github.com/ITRS-Group/cordial/issues) or the [ITRS Community Forum](https://community.itrsgroup.com/)
+> **Released 2026-12-03** - Please report issues via [github](https://github.com/ITRS-Group/cordial/issues) or the [ITRS Community Forum](https://community.itrsgroup.com/)
 
 ## Version v1.31.0 At A Glance
 
