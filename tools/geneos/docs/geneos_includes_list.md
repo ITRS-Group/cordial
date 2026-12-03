@@ -34,7 +34,7 @@ Flags identify include properties:
 
 * `R` - Read-only file
 
-* `S` - Shared include
+* `S` - Shared include, including every file in a site configuration directory (`gateway/includes/<site>-config`)
 
 * `U` - HTTP or HTTPS URL include
 

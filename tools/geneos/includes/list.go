@@ -1039,6 +1039,27 @@ var includeDirs = []string{
 	"gateway_shared",
 }
 
+// siteConfigDirs returns the site configuration directories in the
+// includes directory, relative to the top-level `gateway` directory.
+// Every directory with the site configuration suffix is returned, not
+// only the one for the current site, so that files from a previous site
+// name or a restored installation are still recognised. The directory
+// for the current site is always included.
+func siteConfigDirs(h *geneos.Host, gwDir string) (dirs []string) {
+	current := geneos.SiteConfigDir()
+	dirs = []string{path.Join("includes", current)}
+	entries, err := h.ReadDir(h.Join(gwDir, "includes"))
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if entry.IsDir() && entry.Name() != current && strings.HasSuffix(entry.Name(), geneos.SiteConfigSuffix) {
+			dirs = append(dirs, path.Join("includes", entry.Name()))
+		}
+	}
+	return
+}
+
 // getSharedIncludes searches for shared include files within the
 // specified gateway directory on the given host. It traverses the
 // predefined include directories and collects all XML files, returning
@@ -1048,7 +1069,7 @@ func getSharedIncludes(h *geneos.Host, gwDir string) (includes []includeFile, er
 		return nil, err
 	}
 	dirs := slices.Clone(includeDirs)
-	dirs = append(dirs, path.Join("includes", geneos.SiteConfigDir()))
+	dirs = append(dirs, siteConfigDirs(h, gwDir)...)
 	for _, dir := range dirs {
 		root := h.Join(gwDir, dir)
 		err = h.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
