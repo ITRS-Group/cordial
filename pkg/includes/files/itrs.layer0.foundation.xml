@@ -72,8 +72,8 @@ system settings for the gateway.-->
 details(current_time_utc, current_time_epoch, local_offset_seconds) AS (
     SELECT current_time_utc,
            strftime(&apos;%s&apos;, current_time_utc),
-           unixepoch(datetime(current_time_utc, &apos;localtime&apos;)) -
-               unixepoch(datetime(current_time_utc))
+           CAST(strftime(&apos;%s&apos;, current_time_utc, &apos;localtime&apos;) AS INTEGER) -
+               CAST(strftime(&apos;%s&apos;, current_time_utc) AS INTEGER)
     FROM captured
 ),
 formats(name, utc, localtime) AS (
