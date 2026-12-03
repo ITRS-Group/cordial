@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -211,6 +212,15 @@ func TestDeployProfileImportsOnce(t *testing.T) {
 func TestDeployProfileInsecureJavaComponents(t *testing.T) {
 	for _, component := range []string{"webserver", "sso-agent"} {
 		t.Run(component, func(t *testing.T) {
+			if component == "webserver" {
+				// the insecure webserver prefers port 8080, and the test
+				// asserts that no "port in use" warning is logged
+				l, err := net.Listen("tcp", ":8080")
+				if err != nil {
+					t.Skipf("port 8080 is in use on this host: %v", err)
+				}
+				_ = l.Close()
+			}
 			root := newProfileTestRoot(t)
 			ct := geneos.ParseComponent(component)
 			profileName := "insecure-java-" + component

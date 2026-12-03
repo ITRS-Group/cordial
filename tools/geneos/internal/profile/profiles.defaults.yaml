@@ -17,6 +17,31 @@ profiles:
       and can be used to quickly set up a complete Geneos environment.
     gateway:
       - name: ${hostname}
+        includes:
+          1000: >
+            ITRS Geneos Best Practice |
+            Layer 0 - Foundation |
+            ../../includes/itrs.layer0.foundation.xml
+          500: >
+            ITRS Geneos Best Practice |
+            Configuration |
+            ../../${site}/${site}-config.layer0.foundation.xml
+          1010: >
+            ITRS Geneos Best Practice |
+            Layer 1 - Server Health |
+            ../../includes/itrs.layer1.server-health.xml
+          510: >
+            ITRS Geneos Best Practice |
+            Configuration |
+            ../../${site}/${site}-config.layer1.server-health.xml
+          1020: >
+            ITRS Geneos Best Practice |
+            Layer 2 - Application Baseline |
+            ../../includes/itrs.layer2.programs-and-logs.xml
+          520: >
+            ITRS Geneos Best Practice |
+            Configuration |
+            ../../${site}/${site}-config.layer2.programs-and-logs.xml
     licd:
       - name: perm
         params:
@@ -101,17 +126,25 @@ profiles:
       includes:
         1000: >
           ITRS Geneos Best Practice |
-          Layer 1 - Server Health |
-          ../../includes/itrs.layer1.server-health.xml
+          Layer 0 - Foundation |
+          ../../includes/itrs.layer0.foundation.xml
         500: >
           ITRS Geneos Best Practice |
           Configuration |
-          ../../${site}/${site}-config.layer1.server-health.xml
+          ../../${site}/${site}-config.layer0.foundation.xml
         1010: >
+          ITRS Geneos Best Practice |
+          Layer 1 - Server Health |
+          ../../includes/itrs.layer1.server-health.xml
+        510: >
+          ITRS Geneos Best Practice |
+          Configuration |
+          ../../${site}/${site}-config.layer1.server-health.xml
+        1020: >
           ITRS Geneos Best Practice |
           Layer 2 - Application Baseline |
           ../../includes/itrs.layer2.programs-and-logs.xml
-        510: >
+        520: >
           ITRS Geneos Best Practice |
           Configuration |
           ../../${site}/${site}-config.layer2.programs-and-logs.xml
