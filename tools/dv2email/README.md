@@ -47,8 +47,8 @@ sudo mv dv2email geneos /usr/local/bin
 
 Now create `dv2email.yaml` configuration file(s). You will need at least one file for the program to locate your Gateway and SMTP servers.
 
-The release archive includes `etc/geneos/dv2email.example.yaml`, a copy of the
-documented built-in defaults, as a reference when creating your configuration.
+The release archive includes an `etc/geneos/dv2email/` directory containing `dv2email.defaults.yaml`, a copy of the
+documented built-in defaults, as a reference when creating your configuration, along with the example templates described in [Example Templates](#example-templates) below.
 
 In normal operation you should use these files:
 
@@ -132,6 +132,42 @@ If the program returns with no output then it has succeeded in sending an email,
 ### Update Templates
 
 Update your templates to suite your needs. The built-in template produces output which state clearly that they are for testing and should be edited for local requirements. The templates (there is both an HTML and a plain text template) embedded into the binary are identical to the ones in the example configuration file included alongside the binary. See the `text-template` and `html-template` settings below.
+
+Ready-made alternatives are included in the release archive, see [Example Templates](#example-templates) below.
+
+#### Example Templates
+
+The release archive contains these templates in the `etc/geneos/dv2email/` directory. Each style has a matching pair of HTML and plain text templates:
+
+* `ac2-style.html.gotmpl` and `ac2-style.text.gotmpl`
+
+  A close approximation of an Active Console 2 dataview: a title and sample line, the headlines, and a grey striped table with severity coloured cells.
+
+* `material.html.gotmpl` and `material.text.gotmpl`
+
+  A Material Design look with cards, a coloured alert bar, headline chips and tinted severity cells.
+
+Both styles show a heading for the alert, starting with the `_MANAGED_ENTITY` so it is clear which entity the email is about, followed by a path built from `_GATEWAY`, `_PROBE`, `_MANAGED_ENTITY`, `_SAMPLER`, `_DATAVIEW` and the headline or row and column. The alert type, severity, value and, when set, the repeat count, creation, clear, suspend, resume and delete details are included. A trailing section lists the rule and the Knowledge Base Article URLs from `_KBA_URLS`, each as a link. Anything the Gateway has not set, for example when run from an Action rather than an Alert, is left out.
+
+The dataview cell or headline that triggered the email, identified by `_ROWNAME` and `_COLUMN` or by `_HEADLINE`, is outlined in blue. All CSS is inside the HTML templates, so there are no other files to deploy.
+
+To use them, copy the files to a location the user running the Gateway can read and refer to them from your `dv2email.yaml`:
+
+```yaml
+html:
+  template: ${file:/path/to/material.html.gotmpl}
+
+text:
+  template: ${file:/path/to/material.text.gotmpl}
+```
+
+Templates can use a `split` function, which splits a string on a separator and drops any blank items. This is used to turn the newline separated `_KBA_URLS` into a list:
+
+```gotmpl
+{{range split .Env._KBA_URLS "\n"}}<a href="{{.}}">{{.}}</a><br>{{end}}
+```
+
+> 💡 Not all email clients support all CSS. The outline on the triggering cell, rounded corners, shadows and alternate row shading in particular may not be shown in clients such as Outlook for Windows, which renders HTML using Word. The severity colours are widely supported. Test with the clients you need to support.
 
 ### Set-up For Gateway Use
 
