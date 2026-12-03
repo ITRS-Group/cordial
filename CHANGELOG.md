@@ -31,7 +31,7 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **`geneos includes` (preview):** Install versioned includes independently of the program, with separate sources, site-specific configuration and a separate release archive. New `install`, `delete`/`remove` and `fix` commands complement improved listing, updates and file-action auditing; `extract` is now an alias for `install`.
 
-* **`geneos` configuration and profiles:** Improved saved profile options, secure-value handling and member rebuild/reload reporting. `set` and `unset` can explicitly rebuild and reload after changes. TLS import and inspection handle more certificate sources, package installation accepts multiple archive sources, and Active Dashboard tools gain XPath/URL inspection, URL editing and an `adb edit` alias.
+* **`geneos` configuration and profiles:** Improved saved profile options, secure-value handling and member rebuild/reload reporting. `set` and `unset` keep their automatic rebuild and reload, and gain `--rebuild` to reload even when nothing changed and `--force` to also regenerate Gateway setup files with `config.rebuild=initial`. TLS import and inspection handle more certificate sources, package installation accepts multiple archive sources, and Active Dashboard tools gain XPath/URL inspection, URL editing and an `adb edit` alias.
 
 * **Background services:** `servicenow2 proxy`, `ims-gateway` and `gdna` support `stop`, `restart`, `reload` and `status`, with locked PID files, startup checks and configuration reloads that preserve work in progress.
 
@@ -39,7 +39,7 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **`geneos` guardrails:** `--dry-run`/`-n` on `stop`, `restart`, `delete`, `clean`, `reset`, `rebuild`, `set`, `unset`, `disable`, `tls renew`, `tls import` and `tls migrate`; `--protected` on all commands that change protected instances; `tls renew --within DAYS`; `reset --restart`; an `Origin` column in `tls list --long`; and `--force` for `tls import`.
 
-* **Release documentation:** Versioned highlights and update notes are included in Markdown and PDF.
+* **Release documentation:** Versioned highlights, update notes and a new task-oriented [runbook update guide](RUNBOOKS.md) are included in Markdown and PDF. These, with the `README` and `CHANGELOG`, are now at the top of the release archive and in the release directory next to the programs, rather than in `docs/`.
 
 ## Version v1.31.0 Changes
 
