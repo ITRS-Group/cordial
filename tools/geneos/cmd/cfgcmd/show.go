@@ -73,6 +73,7 @@ var showCmd = &cobra.Command{
 			values := make(map[string]any)
 			var unset error
 			for _, k := range args {
+				k = cf.NormalizeKey(k)
 				v := config.Get[any](cf, k)
 				if v != nil {
 					values[k] = v

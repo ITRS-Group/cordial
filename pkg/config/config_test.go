@@ -467,3 +467,57 @@ func TestNewDoesNotShareState(t *testing.T) {
 		t.Error("settings shared between Config objects")
 	}
 }
+
+func TestSetKeyValuePairsLegacyDelimiter(t *testing.T) {
+	cf := New()
+	if err := cf.SetKeyValuePairs("config::rebuild=always", "download::nexus::url=x", "tls.verify=false"); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"config.rebuild":     "always",
+		"download.nexus.url": "x",
+		"tls.verify":         "false",
+	} {
+		if got := Get[string](cf, key); got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+	for _, key := range []string{"config::rebuild", "download::nexus::url"} {
+		if cf.IsSet(key) {
+			t.Errorf("literal key %q should not be set", key)
+		}
+	}
+}
+
+func TestSetKeyValuePairsLegacyDelimiterNotUsedWithColonConfig(t *testing.T) {
+	// configurations that use "::" for real, like hosts and
+	// credentials, must not be changed
+	cf := New(KeyDelimiter("::"))
+	if err := cf.SetKeyValuePairs("a::b=1"); err != nil {
+		t.Fatal(err)
+	}
+	if got := Get[string](cf, "a::b"); got != "1" {
+		t.Errorf("a::b = %q, want 1", got)
+	}
+}
+
+func TestNormalizeKey(t *testing.T) {
+	cf := New()
+	for in, want := range map[string]string{
+		"config::rebuild": "config.rebuild",
+		"a::b::c":         "a.b.c",
+		"my-type::ports":  "my-type.ports",
+		"config.rebuild":  "config.rebuild",
+		"::1":             "::1",
+		"a::":             "a::",
+		"a::::b":          "a::::b",
+		"":                "",
+	} {
+		if got := cf.NormalizeKey(in); got != want {
+			t.Errorf("NormalizeKey(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := New(KeyDelimiter("::")).NormalizeKey("a::b"); got != "a::b" {
+		t.Errorf("NormalizeKey with :: delimiter changed key to %q", got)
+	}
+}

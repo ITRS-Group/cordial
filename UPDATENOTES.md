@@ -15,6 +15,8 @@ This records breaking and other upgrade-sensitive changes in Cordial. When updat
 
 * **Configuration files and output:** `geneos config set`, `unset` and `show` use the file selected with `--config`/`-G`. Empty JSON results are `[]`, not `null`, and `tls list` reports instance certificate `remaining` as a duration. Check output consumers.
 
+* **Deprecated `::` key delimiter:** v1.30.1 changed the delimiter for nested keys from `::` to `.`, but a key such as `config::rebuild` given to `geneos set`, `unset -k`, `config set`, `config unset` or `config show` created or looked up a literal key of that name, which did nothing, without an error. v1.31.0 accepts `::` again for these as a temporary aid: the key is treated as `config.rebuild` and a warning is shown. This does not apply to remote host and credential keys, which still use `::` because their names contain dots, and it does not change a key already saved with `::` in a configuration file. Change scripts and runbooks to use `.` now, as support for `::` will be removed in a future release.
+
 * **Initialization and trust:** `geneos init`, including with `--force`, keeps existing user-wide root and signing certificates and creates only missing ones. Use `geneos tls init --force` to replace them deliberately; the replaced files are kept with a `.old` suffix. Root certificates that are expired or not valid root CAs are rejected by commands that read them.
 
 * **Profile updates:** `set profile` and `unset profile` now change saved options and reapply the profile, rather than modifying members directly. Update the profile YAML or saved options for lasting member changes. Reapplying a profile also removes environment entries no longer defined by it, for all component types.
@@ -255,7 +257,7 @@ These changes stop commands that act on many instances, such as a `geneos tls re
 
 v1.30.1 replaces v1.30.0.
 
-* **Configuration keys:** Change nested-key references from `::` to `.`, for example `tls::verify` to `tls.verify`, in configurations and scripts. Special cases include domain-name and IP keys in remote-host configuration.
+* **Configuration keys:** Change nested-key references from `::` to `.`, for example `tls::verify` to `tls.verify`, in configurations and scripts. From v1.31.0 the old form is accepted again by the `geneos` set, unset and config commands, with a warning, but this is temporary; see the v1.31.0 notes. Special cases include domain-name and IP keys in remote-host configuration.
 
 * **SAN and Floating Netprobe gateways:** The `gateways` configuration changed from an object to an array. Review and manually update affected instance configurations; when adding or removing gateways with `geneos set` or `unset`, supply the complete gateway list because the original list is replaced entirely on change.
 

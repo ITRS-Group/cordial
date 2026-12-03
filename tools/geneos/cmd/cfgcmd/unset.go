@@ -70,7 +70,7 @@ var unsetCmd = &cobra.Command{
 
 		for _, a := range args {
 			b, _, _ := strings.Cut(a, "=")
-			config.Delete(cf, b)
+			config.Delete(cf, cf.NormalizeKey(b))
 		}
 
 		return cf.Write(cordial.ExecutableName(), config.FilePath(cmd.ConfigFile()))

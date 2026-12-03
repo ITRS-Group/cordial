@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"maps"
 	"net/http"
 	"os"
@@ -630,6 +631,7 @@ func (c *Config) setKeyValuePairs(items ...string) (err error) {
 		if len(fields) == 0 {
 			return fmt.Errorf("item %q is not a valid setting", item)
 		}
+		fields[1] = c.normalizeKey(fields[1])
 
 		switch fields[2] {
 		case "=":
@@ -950,3 +952,45 @@ func isEmpty(n any) bool {
 		return isZero(n)
 	}
 }
+
+// legacyDelimiter is the nested key delimiter that was used by some
+// releases of cordial and is still accepted, with a warning, as an
+// alias for "." in configurations that use "." as their delimiter.
+const legacyDelimiter = "::"
+
+// legacyKeyWarned records the legacy keys that have already been warned
+// about, so that a command acting on many instances warns once.
+var legacyKeyWarned sync.Map
+
+// normalizeKey returns key with any legacy "::" nested key delimiters
+// replaced by the configuration's delimiter, and logs a warning, once
+// per key, asking for the new form to be used. Keys are only changed
+// if the configuration's delimiter is ".", so configurations that use
+// "::" for real, such as remote hosts and credentials where the keys
+// are domain names or IP addresses, are never touched. A "::" is only
+// treated as a delimiter if it has a word or hyphen character on both
+// sides, so an IPv6 style name such as "::1" is left alone.
+func (c *Config) normalizeKey(key string) string {
+	if c.delimiter != "." || !strings.Contains(key, legacyDelimiter) {
+		return key
+	}
+	parts := strings.Split(key, legacyDelimiter)
+	for n := 0; n < len(parts)-1; n++ {
+		if !endsWithWord(parts[n]) || !startsWithWord(parts[n+1]) {
+			return key
+		}
+	}
+	newKey := strings.Join(parts, c.delimiter)
+	if _, warned := legacyKeyWarned.LoadOrStore(key, true); !warned {
+		slog.Warn("configuration key uses the deprecated '::' delimiter, use '.' instead; support for '::' will be removed in a future release",
+			slog.String("key", key), slog.String("use", newKey))
+	}
+	return newKey
+}
+
+func isWordByte(b byte) bool {
+	return b == '_' || b == '-' || b >= '0' && b <= '9' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
+}
+
+func endsWithWord(s string) bool   { return s != "" && isWordByte(s[len(s)-1]) }
+func startsWithWord(s string) bool { return s != "" && isWordByte(s[0]) }

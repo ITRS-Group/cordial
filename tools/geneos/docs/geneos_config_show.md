@@ -6,6 +6,9 @@ Using the `--all`/`-a` options then the output is the full running configuration
 
 If any arguments are given then they are treated as a list of keys to limit the output to just those keys that match and have a non-nil value.
 
+> [!WARNING]
+> **Deprecated: the `::` key delimiter.** Releases before v1.30.1 used `::` as the delimiter for keys in a hierarchy, for example `config::rebuild`. Keys written this way are still accepted, as a temporary aid to moving scripts, and are treated as `config.rebuild`, but a warning is shown and support will be removed in a future release. Change them to use a dot (`.`).
+
 No values that are encrypted are shown decrypted.
 
 ## Usage
