@@ -55,6 +55,8 @@ See [highlights](HIGHLIGHTS.md#v1310-in-development) for more context and [updat
 
 * **Guardrails:** `tls renew` skips certificates that are not expiring or not issued by the local root, `tls import` keeps certificates and signing chains from other roots, certificates never outlive their signer, and replaced certificates, signing keys and backup archives are kept. Protection now covers configuration, file, move, TLS and AES changes. `reset` no longer restarts instances by default, `clean --full` is replaced by `reset`, `import` needs a target, `set` rejects arguments that are neither names nor settings, and `host delete --all` is renamed `--instances`.
 
+* **Logs:** Remove the `geneos logs --no-headers`/`-X` option, which has had no effect since v1.30.0.
+
 * **GDNA and reporting:** Stricter configuration and report error handling, corrected filtering and source identification, and consistent log settings. Email reports are withheld if an included report fails.
 
 * **Release and compatibility:** Includes move out of the main archive, and the original `servicenow`, `pagerduty` and `san-config` leave release distributions. Built with Go 1.27.4 and updated dependencies. Command-output, flag, configuration and Go API compatibility changes are detailed in the [update notes](UPDATENOTES.md#v1310-in-development).

@@ -3913,7 +3913,6 @@ geneos logs [flags] [TYPE] [NAME...]
   -c, --cat[=true|false]          Output whole file
   -E, --console[=true|false]      Show console (stdout/stderr) output files
   -N, --no-normal[=true|false]    Do NOT show normal instance log files
-  -X, --no-headers[=true|false]   Do not show log file headers, useful for --match/-g output
   -C, --ca[=true|false]           Include Collection Agent log for Netprobe instances
   -A, --audit[=true|false]        Show only audit log files
   -g, --match string              Match lines with STRING

@@ -32,7 +32,6 @@ import (
 var logCmdLines int
 var logCmdStderr, logCmdNoNormal, logCmdCALog, logCmdFollow, logCmdCat, logCmdAudit bool
 var logCmdMatch, logCmdIgnore string
-var logCmdNoHeaders bool
 
 // TODO: Revisit unused declaration files; restore it only when needed.
 // type files struct {
@@ -55,7 +54,6 @@ func init() {
 	logsCmd.Flags().BoolVarP(&logCmdStderr, "console", "E", false, "Show console (stdout/stderr) output files")
 	logsCmd.Flags().BoolVarP(&logCmdNoNormal, "no-normal", "N", false, "Do NOT show normal instance log files")
 
-	logsCmd.Flags().BoolVarP(&logCmdNoHeaders, "no-headers", "X", false, "Do not show log file headers, useful for --match/-g output")
 	logsCmd.Flags().BoolVarP(&logCmdCALog, "ca", "C", false, "Include Collection Agent log for Netprobe instances")
 
 	logsCmd.Flags().BoolVarP(&logCmdAudit, "audit", "A", false, "Show only audit log files")
