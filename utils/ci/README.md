@@ -84,16 +84,25 @@ then follow steps 1 and 2 on that branch. Record the fix in `main`'s
 ## Prerequisites and assumptions
 
 - **Agents:** `JENKINS_SWARM_NODE` agents must be `linux/amd64` and have Docker
-  with BuildKit. The docs image adds an amd64-only Chrome apt repository, so
-  `make package` fails on arm64 Docker hosts.
+  with BuildKit and GNU make 4.2 or later. The docs image adds an amd64-only
+  Chrome apt repository, so `make package` fails on arm64 Docker hosts.
 
 - **Apple Silicon:** run `make package` locally with
   `DOCKER_DEFAULT_PLATFORM=linux/amd64`.
 
-- **Images:** agents can pull `golang`, `redhat/ubi8`, `node:24`, `alpine` and
-  `debian`, and fetch Chrome from `dl.google.com`.
+- **Network:** agents can pull `golang`, `redhat/ubi8`, `node:24`, `alpine` and
+  `debian`, fetch Chrome from `dl.google.com`, and reach npm and Maven Central
+  (directly or through mirrors).
 
-- **Job:** a multibranch job for `ITRS-Group/cordial` points at `Jenkinsfile`.
+- **Job:** a multibranch job for `ITRS-Group/cordial` points at `Jenkinsfile`,
+  and Jenkins has GitHub access to the repository so PRs and pushes trigger
+  builds.
+
+- **Job scope:** the job can see the `ITRS-shared-pipelines` library, the
+  `c2-maven-settings` Maven settings and the git credential below. If it
+  cannot, use equivalent IDs and update the `Jenkinsfile`.
+
+- **Maven tool:** Jenkins has a Maven installation named `MAVEN_3.9.x`.
 
 - **Nexus:** `c2-maven-settings` can deploy `com.itrsgroup.cordial` to both
   `nexus-snapshots` and `nexus-releases`.
