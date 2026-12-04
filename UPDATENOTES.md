@@ -2,6 +2,11 @@
 
 This records breaking and other upgrade-sensitive changes in Cordial. When updating across multiple versions, review every relevant section between your installed version and the version you are installing. Versions without selected update notes are omitted; their omission does not guarantee that an update needs no attention. See the [CHANGELOG](CHANGELOG.md) for notable changes and fixes, and [HIGHLIGHTS](HIGHLIGHTS.md) for release highlights.
 
+## [v1.32.0](CHANGELOG.md#version-v1320)
+
+> [!NOTE]
+> Built with Go 1.27.4.
+
 ## [v1.31.0](CHANGELOG.md#version-v1310)
 
 > [!NOTE]

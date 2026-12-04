@@ -1,5 +1,20 @@
 # Change Log
 
+## Version v1.32.0
+
+> [!NOTE]
+> **In development** - Please report issues via [github](https://github.com/ITRS-Group/cordial/issues) or the [ITRS Community Forum](https://community.itrsgroup.com/)
+
+## Version v1.32.0 New Features
+
+## Version v1.32.0 Changes
+
+* **Gateway includes v2.1.0:** The Logs sampler (`fkm`) in the `itrs.layer2.programs-and-logs` include now uses the `MULTIPLE` trigger mode instead of `MULTIPLE_GROUPED_TRIGGER`. Previously, multiple matching lines in one sample were combined into a single grouped trigger; now each match triggers separately. Review any Gateway rules or actions that depend on the trigger mode, then update the include with `geneos includes update`.
+
+## Version v1.32.0 Fixes
+
+---
+
 ## Version v1.31.0
 
 > [!NOTE]

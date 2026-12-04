@@ -120,7 +120,7 @@ All samplers are in the `Layer 2 - Application Baseline` sampler group and use t
 
 | Sampler | Plugin | Settings |
 | ------- | ------ | -------- |
-| Logs | `fkm` | No files; PCRE regular expressions; `MULTIPLE_GROUPED_TRIGGER` trigger mode, last trigger not shown in status; default file active time `LOGS_ACTIVE`; extended Windows event log output; persistent data saved to `fkm` |
+| Logs | `fkm` | No files; PCRE regular expressions; `MULTIPLE` trigger mode, last trigger not shown in status; default file active time `LOGS_ACTIVE`; extended Windows event log output; persistent data saved to `fkm` |
 | Processes | `processes` | No processes; PCRE regular expressions; sampler active time `PROCESSES_ACTIVE` |
 | Services | `win-services` | Default settings; for Windows Netprobes |
 

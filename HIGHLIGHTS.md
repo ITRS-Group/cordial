@@ -5,6 +5,11 @@ New features and notable capabilities, grouped by version, newest first. Version
 > [!NOTE]
 > This is a short list of the most significant changes only. The [CHANGELOG](CHANGELOG.md) records notable features, changes and fixes; the [update notes](UPDATENOTES.md) cover breaking and upgrade-sensitive changes.
 
+## [v1.32.0](CHANGELOG.md#version-v1320)
+
+> [!NOTE]
+> Built with Go 1.27.4.
+
 ## [v1.31.0](CHANGELOG.md#version-v1310)
 
 > [!NOTE]

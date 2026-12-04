@@ -44,7 +44,7 @@ Netprobe restart.-->
 								<column>fileOwner</column>
 								<column>absolutePath</column>
 							</columns>
-							<triggerMode>MULTIPLE_GROUPED_TRIGGER</triggerMode>
+							<triggerMode>MULTIPLE</triggerMode>
 							<lastTriggerInStatus>
 								<data>false</data>
 							</lastTriggerInStatus>

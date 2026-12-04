@@ -6,7 +6,7 @@
 # provide a convenient way to pre-configure common deployment scenarios
 # and can be extended or overridden as needed.
 #
-version: v1.31.0
+version: v1.32.0-dev
 
 profiles:
   all:
