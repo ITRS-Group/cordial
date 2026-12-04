@@ -26,7 +26,8 @@ build:
 	# Build in Docker container for environment control
 	docker build --tag cordial-build:$(VERSION) --target cordial-build .
 
-release: build gdna include holidays docs package
+release: build gdna include holidays docs
+	$(MAKE) package
 	$(MAKE) base
 
 # assemble release-$(VERSION)/ with Docker only; no host Go or credentials needed, used by CI
