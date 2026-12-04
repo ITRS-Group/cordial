@@ -32,7 +32,8 @@ pipeline {
   options {
     ansiColor('xterm')
     timestamps()
-    buildDiscarder(logRotator(numToKeepStr: '10'))
+    buildDiscarder(logRotator(numToKeepStr: '10', artifactNumToKeepStr: '3'))
+    timeout(time: 90, unit: 'MINUTES')
     disableConcurrentBuilds()
   }
 
@@ -66,7 +67,14 @@ pipeline {
           env.PUBLISH = (env.RELEASE_STATE != 'released') ? 'true' : 'false'
 
           if (env.RELEASE_STATE == 'released') {
-            unstable("${env.CORDIAL_VERSION} is already released at ${env.TAG_COMMIT}; bump VERSION to the next -dev to resume publishing")
+            def releasedMsg = "${env.CORDIAL_VERSION} is already released at ${env.TAG_COMMIT}; bump VERSION to the next -dev to resume publishing"
+            // Only publishing branches go UNSTABLE; PR builds just log it so
+            // they do not report a failing status after every release.
+            if (env.BRANCH_NAME == 'main' || env.BRANCH_NAME.startsWith('support/')) {
+              unstable(releasedMsg)
+            } else {
+              echo releasedMsg
+            }
           }
           currentBuild.description = "${env.CORDIAL_VERSION} (${env.KIND})"
         }
@@ -87,6 +95,8 @@ pipeline {
         }
       }
       steps {
+        // stale files from an earlier build would otherwise survive docker cp
+        sh 'rm -rf release-*'
         sh 'make package'
         archiveArtifacts artifacts: "release-${CORDIAL_VERSION}/**", fingerprint: true
       }
@@ -123,8 +133,10 @@ pipeline {
         }
       }
       steps {
-        script {
-          binary.upload("release-${CORDIAL_VERSION}/cordial-${CORDIAL_VERSION}.tar.gz", "itrs-geneos", "cordial", "${MAVEN_VERSION}", true)
+        withMaven(maven: 'MAVEN_3.9.x', mavenSettingsConfig: 'c2-maven-settings') {
+          script {
+            binary.upload("release-${CORDIAL_VERSION}/cordial-${CORDIAL_VERSION}.tar.gz", "itrs-geneos", "cordial", "${MAVEN_VERSION}", true)
+          }
         }
       }
     }
@@ -143,7 +155,7 @@ pipeline {
       }
       steps {
         withCredentials([gitUsernamePassword(credentialsId: '4740e5bf-cf36-4dd4-a107-e885dbe91805')]) {
-          sh "git tag ${CORDIAL_VERSION} && git push origin refs/tags/${CORDIAL_VERSION}"
+          sh "git push origin \"HEAD:refs/tags/${CORDIAL_VERSION}\""
         }
       }
     }
@@ -174,8 +186,8 @@ pipeline {
         message: "FAILURE: " + buildMessage()
       )
     }
-    always {
-      sh 'make clean'
+    cleanup {
+      sh 'make clean || true'
     }
   }
 }

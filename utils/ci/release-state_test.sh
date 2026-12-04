@@ -11,7 +11,7 @@ git_ci() {
     git -c user.name=ci -c user.email=ci@example.invalid "$@"
 }
 
-# setup_repo: fresh bare remote.git plus clone "work" with commit 1 pushed.
+# setup_repo: fresh bare remote.git plus clone "work" with commit 1 (not pushed).
 setup_repo() {
     rm -rf "$TMP/remote.git" "$TMP/work"
     git init -q --bare -b main "$TMP/remote.git" 2>/dev/null

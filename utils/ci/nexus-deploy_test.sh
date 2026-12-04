@@ -74,8 +74,7 @@ test_release_layout() {
 
 test_missing_file() {
     setup
-    MVN_BIN="$FAKE_MVN"
-    run_deploy "$TMP/in/nope.tar.gz" 1.32.0
+    MVN_BIN="$FAKE_MVN" run_deploy "$TMP/in/nope.tar.gz" 1.32.0
     if [ "$CODE" -ne 2 ]; then fail test_missing_file "exit $CODE, want 2"; return; fi
     if ! grep -q 'no such file' "$LOG"; then fail test_missing_file "stderr lacks 'no such file'"; return; fi
     if [ -e "$MARKER" ]; then fail test_missing_file "mvn ran"; return; fi
@@ -84,8 +83,7 @@ test_missing_file() {
 
 test_wrong_args() {
     setup
-    MVN_BIN="$FAKE_MVN"
-    run_deploy
+    MVN_BIN="$FAKE_MVN" run_deploy
     if [ "$CODE" -ne 2 ]; then fail test_wrong_args "exit $CODE, want 2"; return; fi
     if ! grep -q 'usage' "$LOG"; then fail test_wrong_args "stderr lacks 'usage'"; return; fi
     if [ -e "$MARKER" ]; then fail test_wrong_args "mvn ran"; return; fi
