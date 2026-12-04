@@ -74,7 +74,7 @@ COPY --chown=build . .
 # su without "-" keeps the environment, including PATH and the ENV values above
 RUN --mount=type=cache,target=/home/build/go/pkg/mod,uid=1000,gid=1000 \
     --mount=type=cache,target=/home/build/.cache/go-build,uid=1000,gid=1000 \
-    su build -s /bin/sh -c 'go vet ./... && go test ./... && sh utils/ci/release-state_test.sh'
+    su build -s /bin/sh -c 'go vet ./... && go test ./... && sh utils/ci/release-state_test.sh && sh utils/ci/release_test.sh'
 
 # build non-static binaries (shared libs) with UBI8 for GLIBC backward compatibility
 FROM redhat/ubi8 AS build-ubi8

@@ -20,18 +20,45 @@ run `Init` and `Test` only.
 
 ## Release procedure
 
-1. **Release PR.** Set `VERSION` to `vX.Y.Z` and finish the `CHANGELOG.md`
-   section. Merge it. Jenkins publishes to Nexus and the resources website, then
-   tags `vX.Y.Z`.
+There are two ways to release. Either way, finish with the next-dev bump, and
+only after Jenkins has built the release commit.
 
-2. **Next-dev PR.** Set `VERSION` to `vX.Y.(Z+1)-dev` and add a
+- **Release script (recommended):** prepare the release commit locally. Set
+  `VERSION` to `vX.Y.Z`, date the `CHANGELOG.md` section and update the other
+  version strings, with a subject such as "Prepare release vX.Y.Z". Then run the
+  script from the repository root on `main` or a `support/*` branch:
+
+  ```bash
+  sh utils/ci/release.sh --dry-run vX.Y.Z
+  sh utils/ci/release.sh vX.Y.Z
+  ```
+
+  The script checks the commit, tags it `vX.Y.Z` with a lightweight tag and pushes
+  the branch and the tag in one atomic push. Jenkins sees `tag-at-head`,
+  publishes to Nexus and the resources website, and skips its own `Tag` stage.
+  The script edits no files and does not bump to the next `-dev`.
+
+- **Version PR:** merge a PR that sets `VERSION` to `vX.Y.Z` and finishes the
+  `CHANGELOG.md` section. Jenkins publishes to Nexus and the resources website,
+  then tags `vX.Y.Z`. Merge the next-dev PR only after Jenkins has pushed the tag.
+
+With the script, the tag exists immediately, so it is not a signal that Jenkins
+has published. Wait for the Jenkins build of the release commit to succeed
+(Slack SUCCESSFUL).
+
+Do not run the script on a release commit that has already been pushed or
+merged. It refuses to, because Jenkins may already be building or tagging that
+commit.
+
+Then:
+
+1. **Next-dev bump.** Set `VERSION` to `vX.Y.(Z+1)-dev` and add a
    `## Version vX.Y.(Z+1)` section to `CHANGELOG.md`, which `version_test.go`
-   requires. Merge it only after Jenkins has pushed the `vX.Y.Z` tag. Jenkins
-   coalesces queued builds of one branch, so if the release commit and the
-   next-dev commit both land while a `main` build is running, the release
-   commit may never be built. Snapshots resume once it merges.
+   requires. Jenkins coalesces queued builds of one branch, so if the release
+   commit and the next-dev commit both land while a `main` build is running, the
+   release commit may never be built. Snapshots resume once it merges.
 
-3. **GitHub Release (optional, manual).** Create it from the tag, using the
+2. **GitHub Release (optional, manual).** Create it from the tag, using the
    Jenkins build artifacts.
 
 Builds are UNSTABLE between the release and the next `-dev` bump. Once `vX.Y.Z`
@@ -44,7 +71,7 @@ concerned. Keep tagging and GitHub pre-releasing betas by hand if they are
 wanted.
 
 Patch releases from an older line: create `support/X.Y.x` from the `vX.Y.Z` tag,
-then follow steps 1 and 2 on that branch. Record the fix in `main`'s
+then release from that branch as above. Record the fix in `main`'s
 `CHANGELOG.md` separately.
 
 ## Failure handling
@@ -115,8 +142,9 @@ then follow steps 1 and 2 on that branch. Record the fix in `main`'s
 
 - **Resources website:** a `cordial` product exists under `itrs-geneos`.
 
-- **Git credential:** `4740e5bf-cf36-4dd4-a107-e885dbe91805` can read tags from,
-  and push tags to, `ITRS-Group/cordial`.
+- **Git credential:** `4740e5bf-cf36-4dd4-a107-e885dbe91805` can read tags from
+  `ITRS-Group/cordial`. Tag-push rights are only needed for the version-PR path,
+  because the release script pushes the tag from the maintainer's machine.
 
 - **Slack:** `#collection2-ci` is the right channel.
 
@@ -132,6 +160,12 @@ then follow steps 1 and 2 on that branch. Record the fix in `main`'s
 
   ```bash
   sh utils/ci/release-state_test.sh
+  ```
+
+- **Release script:**
+
+  ```bash
+  sh utils/ci/release_test.sh
   ```
 
 - **Nexus deploy script:**
