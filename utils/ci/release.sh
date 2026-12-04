@@ -64,7 +64,7 @@ if git rev-parse -q --verify "refs/tags/$V" >/dev/null; then
 fi
 
 # 6. Release commit not yet pushed.
-git fetch -q "$REMOTE" "$branch" || die "cannot fetch $branch from $REMOTE"
+git fetch -q "$REMOTE" "refs/heads/$branch" || die "cannot fetch $branch from $REMOTE"
 remote_tip="$(git rev-parse FETCH_HEAD)"
 git merge-base --is-ancestor "$remote_tip" HEAD ||
     die "local $branch is behind or has diverged from $REMOTE/$branch; rebase it first"
@@ -77,7 +77,7 @@ released="$(awk -v h="## Version $V" '
     $0 == h { found = 1; next }
     found && /^## / { exit }
     found && index($0, "**Released ") { print; exit }' CHANGELOG.md 2>/dev/null)"
-if ! printf '%s\n' "$released" | grep -Eq '[0-9]{4}-[0-9]{2}-[0-9]{2}'; then
+if ! printf '%s\n' "$released" | grep -Eq '\*\*Released [0-9]{4}-[0-9]{2}-[0-9]{2}'; then
     die "CHANGELOG.md needs a \"## Version $V\" section with a dated \"**Released YYYY-MM-DD**\" line"
 fi
 
@@ -87,7 +87,7 @@ if [ "$dry_run" -eq 1 ]; then
     exit 0
 fi
 
-git tag "$V" || die "cannot create tag $V"
+git -c tag.gpgSign=false tag "$V" || die "cannot create tag $V"
 if ! git push --atomic "$REMOTE" "HEAD:refs/heads/$branch" "refs/tags/$V"; then
     git tag -d "$V" >/dev/null
     die "push failed; local tag removed, nothing was published"

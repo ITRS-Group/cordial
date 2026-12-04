@@ -8,7 +8,7 @@ trap 'rm -rf "$TMP"' EXIT INT TERM
 FAILS=0
 
 git_ci() {
-    git -c user.name=ci -c user.email=ci@example.invalid -c advice.detachedHead=false "$@"
+    git -c user.name=ci -c user.email=ci@example.invalid -c advice.detachedHead=false -c commit.gpgsign=false -c tag.gpgSign=false "$@"
 }
 
 pass() { echo "ok $1"; }
@@ -167,9 +167,11 @@ test_dirty_tree() {
 test_local_tag_exists() {
     start_case
     git tag v1.32.0 HEAD~1
+    want_tag=$(git rev-parse HEAD~1)
     run_script
     expect_code test_local_tag_exists 1 || return
     expect_eq test_local_tag_exists "remote tag" "$(remote_tag)" "" || return
+    expect_eq test_local_tag_exists "local tag" "$(local_tag)" "$want_tag" || return
     pass test_local_tag_exists
 }
 
@@ -221,6 +223,15 @@ test_changelog_undated() {
     pass test_changelog_undated
 }
 
+test_changelog_placeholder_with_other_date() {
+    start_case
+    printf '# Changelog\n\n## Version v1.32.0\n\n> [!NOTE]\n> **Released 2026-xx-xx** - see 2026-12-01\n\n## Version v1.31.0\n\n> **Released 2026-12-03** - x\n' > CHANGELOG.md
+    git_ci commit -q -am changelog
+    run_script
+    expect_failed_clean test_changelog_placeholder_with_other_date || return
+    pass test_changelog_placeholder_with_other_date
+}
+
 test_push_rejected_cleans_up() {
     start_case
     printf '#!/bin/sh\nexit 1\n' > "$TMP/remote.git/hooks/pre-receive"
@@ -248,6 +259,7 @@ test_already_pushed
 test_behind_remote
 test_changelog_missing_section
 test_changelog_undated
+test_changelog_placeholder_with_other_date
 test_push_rejected_cleans_up
 
 [ "$FAILS" -eq 0 ]

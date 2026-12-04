@@ -38,6 +38,10 @@ only after Jenkins has built the release commit.
   publishes to Nexus and the resources website, and skips its own `Tag` stage.
   The script edits no files and does not bump to the next `-dev`.
 
+  The script pushes directly to `main` or `support/*`. If branch protection
+  forbids direct pushes, the push is rejected safely and nothing is published; in
+  that case, use the version-PR path.
+
 - **Version PR:** merge a PR that sets `VERSION` to `vX.Y.Z` and finishes the
   `CHANGELOG.md` section. Jenkins publishes to Nexus and the resources website,
   then tags `vX.Y.Z`. Merge the next-dev PR only after Jenkins has pushed the tag.
@@ -71,7 +75,8 @@ concerned. Keep tagging and GitHub pre-releasing betas by hand if they are
 wanted.
 
 Patch releases from an older line: create `support/X.Y.x` from the `vX.Y.Z` tag,
-then release from that branch as above. Record the fix in `main`'s
+push it to the remote, then release from that branch as above. The release
+script must see the pushed branch, so push `support/X.Y.x` before running it. Record the fix in `main`'s
 `CHANGELOG.md` separately.
 
 ## Failure handling
