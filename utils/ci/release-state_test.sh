@@ -147,6 +147,12 @@ test_trailing_newline_rejected() {
     rejected_case test_trailing_newline_rejected 2
 }
 
+test_multiline_rejected() {
+    start_case v1.32.0
+    printf 'v1.32.0\nfoo' > VERSION
+    rejected_case test_multiline_rejected 2
+}
+
 test_missing_v_rejected() {
     start_case 1.32.0
     rejected_case test_missing_v_rejected 2
@@ -173,6 +179,7 @@ test_annotated_tag_at_head
 test_tag_on_older_commit_is_released
 test_prefix_tag_not_matched
 test_trailing_newline_rejected
+test_multiline_rejected
 test_missing_v_rejected
 test_two_part_rejected
 test_remote_unreachable_fails

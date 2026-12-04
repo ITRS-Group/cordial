@@ -13,6 +13,9 @@ REMOTE="${REMOTE:-origin}"
 # $(cat) strips trailing newlines, so compare byte counts to reject them.
 value="$(cat VERSION)"
 bytes="$(wc -c < VERSION | tr -d ' ')"
+nl='
+'
+case "$value" in *"$nl"*) bytes=-1 ;; esac
 if [ "$bytes" != "${#value}" ] ||
     ! printf '%s\n' "$value" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
     echo "release-state: VERSION \"$value\" is not vX.Y.Z or vX.Y.Z-<suffix>" >&2
