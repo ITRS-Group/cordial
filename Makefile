@@ -105,7 +105,7 @@ docs: last-docs-build
 	docker build --tag cordial-docs:$(VERSION) --tag cordial-docs --target cordial-docs .
 
 # Diagnostic and cleanup targets - all using Docker containers for environment control
-.PHONY: check-version check-cross check-examples test-images clean force-rebuild build-all
+.PHONY: check-version check-cross check-examples test test-images clean force-rebuild build-all
 
 check-version:
 	@if ! tr -d '[:space:]' < VERSION | cmp -s - VERSION; then \
@@ -131,6 +131,10 @@ force-rebuild:
 	# Clean all build artifacts and perform a full rebuild using Docker containers
 	$(MAKE) clean
 	docker build --tag cordial-build:$(VERSION) --target cordial-build .
+
+# vet and test in a container; --progress=plain keeps test output in the CI log
+test:
+	docker build --progress=plain --tag cordial-test:$(VERSION) --target cordial-test .
 
 build-all: check-cross
 	@echo "Running cross-platform build checks..."
