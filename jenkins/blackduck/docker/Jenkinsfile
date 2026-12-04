@@ -1,3 +1,25 @@
+// Nightly Black Duck container scan of the cordial images (gdna). VERSION lists
+// the newest Nexus version tags (newest first = default); the scan runs in the
+// shared BlackDuckScans/docker-scans job and its failure fails this job too.
+
+import groovy.transform.Field
+
+@Field List   DOCKER_IMAGES    = ['gdna'] // VERSION choices come from the first image
+@Field String DOCKER_REPO_NAME = 'itrs-docker'
+@Field String NEXUS_REPO_URL   = 'nexus.itrsgroup.com'
+@Field int    VERSION_CHOICES  = 10
+
+// Job-load: fill the VERSION dropdown; '--' on failure (the run then asks Nexus again).
+def nexusVersions = ['--']
+node('JENKINS_SWARM_NODE') {
+    try {
+        nexusVersions = listVersionTags(DOCKER_IMAGES[0])
+        echo "INFO: Nexus version tags: ${nexusVersions.join(', ')}"
+    } catch (Exception e) {
+        echo "WARNING: Failed to fetch Nexus version tags: ${e.message}. Using fallback list."
+    }
+}
+
 pipeline {
     agent {
         label 'JENKINS_SWARM_NODE'
@@ -6,15 +28,11 @@ pipeline {
         cron('H 21 * * *')
     }
     environment {
-        DOCKER_IMAGES = "gdna" // Comma-separated Docker images string
-        DOCKER_REPO_NAME = "itrs-docker"
         GROUP_PROJECT = "Cordial-Containers"
-        NEXUS_REPO_URL = "nexus.itrsgroup.com"
-        NEXUS = credentials('nexus-mirror')
         REPORTS_TO = "pgalbavy@itrsgroup.com"
     }
     parameters {
-        string(name: 'VERSION', defaultValue: '', description: 'Docker image version. If not supplied, the latest version will be retrieved from Nexus.')
+        choice(name: 'VERSION', choices: nexusVersions, description: 'Docker image version to scan. Newest version tags in Nexus, newest first; the first entry is the default. "--" means the lookup failed and the newest tag is fetched again at run time.')
         booleanParam(name: 'RELOAD_PARAMS', defaultValue: false, description: 'If set to true, all stages will be skipped.')
     }
     stages {
@@ -24,22 +42,39 @@ pipeline {
             }
             steps {
                 script {
-                    // Split the DOCKER_IMAGES string into an array
-                    def dockerImagesArray = env.DOCKER_IMAGES.split(',')
+                    def failedScans = []
 
-                    dockerImagesArray.each { image ->
-                        def version = fetchVersionForImage(image)
-                        echo "Processing Docker image: ${image}:${version}"
-                        build(
-                            propagate: false,
-                            job: 'BlackDuckScans/docker-scans',
-                            parameters: [
-                                string(name: 'imageName', value: "${image}:${version}"),
-                                string(name: 'groupName', value: "${GROUP_PROJECT}"),
-                                string(name: 'emailNotification', value: "${REPORTS_TO}"),
-                                string(name: 'versionName', value: "${version}")
-                            ]
-                        )
+                    DOCKER_IMAGES.each { image ->
+                        def version = null
+                        try {
+                            // '--' means the dropdown lookup failed: ask Nexus again.
+                            def chosen = params.VERSION?.trim()
+                            version = (chosen && chosen != '--') ? chosen : listVersionTags(image)[0]
+                            echo "Processing Docker image: ${image}:${version}"
+
+                            // propagate: false: scan every image, report failures below.
+                            def scan = build(
+                                propagate: false,
+                                job: 'BlackDuckScans/docker-scans',
+                                parameters: [
+                                    string(name: 'imageName', value: "${image}:${version}"),
+                                    string(name: 'groupName', value: "${GROUP_PROJECT}"),
+                                    string(name: 'emailNotification', value: "${REPORTS_TO}"),
+                                    string(name: 'versionName', value: "${version}")
+                                ]
+                            )
+                            if (scan.result != 'SUCCESS') {
+                                failedScans << "${image}:${version} (${scan.result}, ${scan.absoluteUrl})"
+                            }
+                        } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {
+                            throw e // aborted by a user: stop, do not continue
+                        } catch (Exception e) {
+                            failedScans << "${image}${version ? ':' + version : ''} (${e.message})"
+                        }
+                    }
+
+                    if (failedScans) {
+                        error("Black Duck container scan failed for: ${failedScans.join('; ')}")
                     }
                 }
             }
@@ -47,31 +82,32 @@ pipeline {
     }
 }
 
-def fetchVersionForImage(imageName) {
-    if (params.VERSION?.trim()) {
-        return params.VERSION
-    } else {
-        def latestTag = sh(script: """
-            #!/bin/bash
-            set +xe
-
-            repo_url="${NEXUS_REPO_URL}"
-            repo_name="${DOCKER_REPO_NAME}"
-            image_name="${imageName}"
-            curl_flags="-u ${NEXUS_USR}:${NEXUS_PSW}"
-
-            response=\$(curl -s \$curl_flags "https://\$repo_url/service/rest/v1/search?repository=\$repo_name&name=\$image_name")
-            tags_with_dates=\$(echo \$response | jq -r '.items[] | "\\(.version) \\(.assets[].lastModified)"')
-
-            if [ -z "\$tags_with_dates" ]; then
-                echo "No tags found for image \$image_name in repository \$repo_name"
-                exit 1
-            fi
-
-            latest_tag=\$(echo "\$tags_with_dates" | sort -k2 -r | head -n 1 | awk '{print \$1}')
-            echo "\$latest_tag"
-        """, returnStdout: true).trim()
-
-        return latestTag
+// Newest version tags (vX.Y.Z, incl. pre-releases) of the image, newest first;
+// moving tags like "release" are skipped. Authenticated: Nexus returns an empty
+// result, not an error, to anonymous requests.
+def listVersionTags(imageName) {
+    def found = [] // newest VERSION_CHOICES [version, modified] entries so far
+    def token = ''
+    while (true) {
+        def url = "https://${NEXUS_REPO_URL}/service/rest/v1/search?repository=${DOCKER_REPO_NAME}&name=${imageName}"
+        if (token) url += "&continuationToken=${java.net.URLEncoder.encode(token, 'UTF-8')}"
+        def json = readJSON(text: httpRequest(authentication: 'nexus-mirror', url: url, validResponseCodes: '200').content)
+        found = newestVersionTags(found, json.items)
+        // readJSON turns JSON null into a truthy value whose String is "null".
+        token = json.continuationToken?.toString()
+        if (!token || token == 'null') break
     }
+    if (!found) error("No version tags found for image ${imageName} in repository ${DOCKER_REPO_NAME}")
+    return found.collect { it.version }
+}
+
+// Merges a Nexus result page into the running list, keeping the newest VERSION_CHOICES.
+// modified = newest lastModified over the tag's assets; undated tags are skipped.
+@NonCPS
+def newestVersionTags(found, items) {
+    def tags = items.findAll { it.version.toString() ==~ /^v[0-9]+\.[0-9]+.*/ }.collect { item ->
+        def modified = (item.assets instanceof List ? item.assets : []).collect { it.lastModified.toString() }.findAll { it != 'null' }
+        modified ? [version: item.version.toString(), modified: modified.max()] : null
+    }.findAll { it }
+    return (found + tags).sort { a, b -> b.modified <=> a.modified }.unique { it.version }.take(VERSION_CHOICES)
 }
