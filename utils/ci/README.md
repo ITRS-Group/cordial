@@ -26,15 +26,18 @@ run `Init` and `Test` only.
 
 2. **Next-dev PR.** Set `VERSION` to `vX.Y.(Z+1)-dev` and add a
    `## Version vX.Y.(Z+1)` section to `CHANGELOG.md`, which `version_test.go`
-   requires. Merge it. Snapshots resume.
+   requires. Merge it only after Jenkins has pushed the `vX.Y.Z` tag. Jenkins
+   coalesces queued builds of one branch, so if the release commit and the
+   next-dev commit both land while a `main` build is running, the release
+   commit may never be built. Snapshots resume once it merges.
 
 3. **GitHub Release (optional, manual).** Create it from the tag, using the
    Jenkins build artifacts.
 
 Builds are UNSTABLE between the release and the next `-dev` bump. Once `vX.Y.Z`
-is tagged, any later build of the same `VERSION` on a different commit is marked
-UNSTABLE and publishes nothing, so `main` shows UNSTABLE until the next-dev PR
-merges.
+is tagged, any later build of the same `VERSION` on a different commit publishes
+nothing. `main` and `support/*` builds go UNSTABLE until the next-dev PR merges.
+PR builds just log the message, so they keep reporting their normal status.
 
 Betas are snapshots. `vX.Y.Z-beta` maps to `X.Y.Z-SNAPSHOT` as far as Nexus is
 concerned. Keep tagging and GitHub pre-releasing betas by hand if they are
@@ -66,8 +69,12 @@ then follow steps 1 and 2 on that branch. Record the fix in `main`'s
   binary.upload("release-vX.Y.Z/cordial-vX.Y.Z.tar.gz", "itrs-geneos", "cordial", "X.Y.Z", true)
   ```
 
-- **Tag push fails:** push the tag by hand with a lightweight tag. A re-run would
-  try to publish again, and Nexus would reject it.
+- **Re-running a tagged release build:** it finds the tag at `HEAD`, tries to
+  publish again, and fails at Nexus by design, because the releases repository
+  rejects redeploys and nothing is overwritten.
+
+- **Tag push fails:** push the tag by hand with a lightweight tag, rather than
+  re-running. A re-run would try to publish again, and Nexus would reject it.
 
   ```bash
   git tag vX.Y.Z <commit>
@@ -90,6 +97,12 @@ then follow steps 1 and 2 on that branch. Record the fix in `main`'s
 
 - **Nexus:** `c2-maven-settings` can deploy `com.itrsgroup.cordial` to both
   `nexus-snapshots` and `nexus-releases`.
+
+- **Nexus redeploys:** `nexus-releases` has redeploy disabled.
+
+- **Executors:** agents run one executor per Docker daemon. Container and image
+  names are scoped only by `VERSION`, so concurrent builds on one daemon can
+  collide in `make package` and `make clean`.
 
 - **Resources website:** a `cordial` product exists under `itrs-geneos`.
 
