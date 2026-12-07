@@ -7,6 +7,8 @@
 
 ## Version v1.32.0 New Features
 
+* **`geneos` root guard:** The global `allow-root` configuration option, as documented in the source, now works. Set it with `geneos config set allow-root=true` to allow commands to run as root without passing `--allow-root` each time. Until now only the command line flag was checked. The error message names both ways to allow root.
+
 ## Version v1.32.0 Changes
 
 * **Gateway includes v2.1.0:** The Logs sampler (`fkm`) in the `itrs.layer2.programs-and-logs` include now uses the `MULTIPLE` trigger mode instead of `MULTIPLE_GROUPED_TRIGGER`. Previously, multiple matching lines in one sample were combined into a single grouped trigger; now each match triggers separately. Review any Gateway rules or actions that depend on the trigger mode, then update the include with `geneos includes update`.
