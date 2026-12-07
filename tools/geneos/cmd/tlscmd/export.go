@@ -298,10 +298,14 @@ func writeExportFile(path string, output []byte) (err error) {
 }
 
 // keepExistingFile renames the regular file path, which has the file
-// information st, without changing its contents or mode, by adding its
+// information st, without changing its contents, by adding its
 // modification time before the file extension, in the same format as
 // `geneos backup --datetime`. A further "-N" is added if that name is
 // already in use. The new name is returned.
+//
+// The old file may hold a private key, so group and other access is
+// removed before it is renamed. This is best effort, as only the owner
+// can change the mode, and a failure is reported but is not an error.
 func keepExistingFile(path string, st os.FileInfo) (kept string, err error) {
 	ext := filepath.Ext(path)
 	stem := strings.TrimSuffix(path, ext) + "-" + st.ModTime().Local().Format("20060102150405")
@@ -314,6 +318,11 @@ func keepExistingFile(path string, st os.FileInfo) (kept string, err error) {
 			return "", err
 		}
 		kept = fmt.Sprintf("%s-%d%s", stem, n, ext)
+	}
+	if perm := st.Mode().Perm(); perm&0o077 != 0 {
+		if cerr := os.Chmod(path, perm&^0o077); cerr != nil {
+			fmt.Fprintf(os.Stderr, "warning: cannot restrict permissions on existing file %s: %v\n", path, cerr)
+		}
 	}
 	if err = os.Rename(path, kept); err != nil {
 		return "", err

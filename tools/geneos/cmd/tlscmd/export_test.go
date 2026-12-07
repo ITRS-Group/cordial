@@ -64,8 +64,8 @@ func TestWriteExportFileExistingIsKeptAndReplacedPrivately(t *testing.T) {
 	if b, _ := os.ReadFile(kept); string(b) != "original" {
 		t.Errorf("kept file = %q, want original contents", b)
 	}
-	if got := mode(t, kept); got != 0644 {
-		t.Errorf("kept file mode = %o, want unchanged 644", got)
+	if got := mode(t, kept); got != 0600 {
+		t.Errorf("kept file mode = %o, want 600 (group and other access removed)", got)
 	}
 	if b, _ := os.ReadFile(clash); string(b) != "other" {
 		t.Errorf("clashing file changed: %q", b)

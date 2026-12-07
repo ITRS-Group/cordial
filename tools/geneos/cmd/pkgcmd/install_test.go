@@ -106,7 +106,7 @@ func TestInstallExplicitArchiveReportsMissingVersion(t *testing.T) {
 	}
 }
 
-func TestInstallDownloadRejectsLocalArchive(t *testing.T) {
+func TestInstallDownloadRejectsArchive(t *testing.T) {
 	previousDownload, previousArchives := installCmdDownloadOnly, installCmdArchives
 	previousLocal, previousBase := installCmdLocal, installCmdBase
 	previousUpdate, previousNoSave, previousOverride := installCmdUpdate, installCmdNoSave, installCmdOverride
@@ -115,11 +115,16 @@ func TestInstallDownloadRejectsLocalArchive(t *testing.T) {
 		installCmdLocal, installCmdBase = previousLocal, previousBase
 		installCmdUpdate, installCmdNoSave, installCmdOverride = previousUpdate, previousNoSave, previousOverride
 	})
-	installCmdDownloadOnly, installCmdArchives = true, []string{t.TempDir()}
+	installCmdDownloadOnly = true
 	installCmdLocal, installCmdBase = false, "active_prod"
 	installCmdUpdate, installCmdNoSave, installCmdOverride = false, false, ""
-	if err := installCmd.RunE(installCmd, nil); err == nil || !strings.Contains(err.Error(), "local --archive") {
-		t.Fatalf("install error = %v, want incompatible local archive error", err)
+	// a local archive and a URL are both rejected: neither is used as the
+	// download source or destination
+	for _, archive := range []string{t.TempDir(), "https://example.com/geneos.tar.gz"} {
+		installCmdArchives = []string{archive}
+		if err := installCmd.RunE(installCmd, nil); err == nil || !strings.Contains(err.Error(), "--archive/-A cannot be combined with --download") {
+			t.Fatalf("install error with %q = %v, want archive error", archive, err)
+		}
 	}
 }
 

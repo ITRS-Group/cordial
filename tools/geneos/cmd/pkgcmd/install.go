@@ -53,7 +53,7 @@ func init() {
 
 	installCmd.Flags().BoolVarP(&installCmdLocal, "local", "L", false, "Install from local files only.\n* Implied if files or directories are given on command line.")
 	installCmd.Flags().BoolVarP(&installCmdNoSave, "nosave", "n", false, "Do not save a local copy of any downloads.\n* Implied if files or directories are given on command line.")
-	installCmd.Flags().BoolVarP(&installCmdDownloadOnly, "download", "D", false, "Download only, to the current directory.\nCannot be combined with --nosave")
+	installCmd.Flags().BoolVarP(&installCmdDownloadOnly, "download", "D", false, "Download only, to the current directory or to a single DIRECTORY given on the command line.\nCannot be combined with --nosave, --local or --archive")
 
 	// note that "local" and "nosave" together are fine. illogical, but fine.
 	installCmd.MarkFlagsMutuallyExclusive("nosave", "download")
@@ -104,10 +104,8 @@ geneos package install -N md-gateway-EXCH --update
 			if installCmdLocal || installCmdBase != "active_prod" || installCmdUpdate || installCmdNoSave || installCmdOverride != "" {
 				return errors.New("flag --download/-D set with other incompatible options")
 			}
-			for _, archive := range installCmdArchives {
-				if !geneos.IsURL(archive) {
-					return errors.New("a local --archive cannot be combined with --download")
-				}
+			if len(installCmdArchives) > 0 {
+				return errors.New("--archive/-A cannot be combined with --download")
 			}
 			// force localhost
 			cmd.Hostname = geneos.LOCALHOST
@@ -126,6 +124,9 @@ geneos package install -N md-gateway-EXCH --update
 
 		log.Debug("args and params", slog.Any("args", args), slog.Any("params", params))
 		params = append(args, params...)
+		if installCmdDownloadOnly && len(params) > 1 {
+			return errors.New("--download/-D accepts at most one destination directory")
+		}
 		params = append(params, installCmdArchives...)
 		for _, p := range params {
 			if p == "" {
