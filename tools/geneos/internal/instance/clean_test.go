@@ -51,7 +51,7 @@ func TestCleanUsesLegacySettingAndNoAliasPattern(t *testing.T) {
 	})
 
 	i := &cleanTestInstance{newRollTestInstance(t)}
-	for _, name := range []string{"a.junk", "keep.txt.keep", "cleantestpurgelist", "cleantestcleanlist", "x.log", "old.old"} {
+	for _, name := range []string{"a.junk", "keep.txt.keep", "cleantestpurgelist", "cleantestcleanlist", "x.log", "x.pid", "old.old"} {
 		writeRollTestFile(t, i.rollTestInstance, name, "x")
 	}
 	file := func(name string) string { return filepath.Join(i.home, name) }
@@ -65,7 +65,7 @@ func TestCleanUsesLegacySettingAndNoAliasPattern(t *testing.T) {
 	if exists(t, file("old.old")) {
 		t.Error("the default clean list for all components was not used")
 	}
-	for _, name := range []string{"cleantestcleanlist", "cleantestpurgelist", "x.log", "keep.txt.keep"} {
+	for _, name := range []string{"cleantestcleanlist", "cleantestpurgelist", "x.log", "x.pid", "keep.txt.keep"} {
 		if !exists(t, file(name)) {
 			t.Errorf("%s was removed by a clean", name)
 		}
@@ -78,6 +78,9 @@ func TestCleanUsesLegacySettingAndNoAliasPattern(t *testing.T) {
 	}
 	if exists(t, file("x.log")) {
 		t.Error("the default purge list for all components was not used")
+	}
+	if exists(t, file("x.pid")) {
+		t.Error("PID files are not in the default purge list for all components")
 	}
 	for _, name := range []string{"cleantestcleanlist", "cleantestpurgelist", "keep.txt.keep"} {
 		if !exists(t, file(name)) {

@@ -1,10 +1,10 @@
-# Updating Your Runbooks for Cordial v1.31
+# Updating Your Runbooks for Cordial v1.32
 
 A task-oriented guide for the people who run `geneos`, `gdna`, `servicenow2`, `ims-gateway` and `dv2email` day to day, and who maintain the scripts, runbooks and procedures around them.
 
 The [UPDATENOTES](UPDATENOTES.md) are complete, but they are organised by component and version. This guide is organised by the **job you are doing**: renew a certificate, take a backup, restart a service. Each section shows what has changed in the command line and, where a new option lets you drop steps from an existing procedure, how.
 
-It covers v1.31.0 and the releases back to v1.26.1, where the TLS rework landed. Where a change is older than v1.31.0 the section says which release introduced it.
+It covers v1.32.0 and the releases back to v1.26.1, where the TLS rework landed. Where a change is older than v1.32.0 the section says which release introduced it.
 
 This guide is a companion to, not a replacement for, the [UPDATENOTES](UPDATENOTES.md), [HIGHLIGHTS](HIGHLIGHTS.md) and [CHANGELOG](CHANGELOG.md). When in doubt, the generated command reference (`geneos help COMMAND`, or the `docs` directory for each program) is authoritative for flags.
 
@@ -58,6 +58,9 @@ Details: [Initialising a new installation](#initialising-a-new-installation), [D
 geneos reset netprobe --restart                    # BREAKING: reset now leaves instances stopped, --restart/-R starts them
 geneos clean --full                                # BREAKING: now fails, use geneos reset
 geneos import all ./file                           # BREAKING: needs TYPE, NAMEs or all (was: geneos import ./file)
+sudo -E geneos start netprobe N1 --allow-root      # NEW (v1.32.0): other users now see it in ps, and reset refuses to touch it;
+                                                   #      writes netprobe.pid, which reset removes and backup skips
+geneos config set allow-root=true                  # CHANGED (v1.32.0): now works, as an alternative to --allow-root every time
 ```
 
 Details: [`reset` replaces `clean --full`](#reset-replaces-clean---full), [Other behaviour you may notice](#other-behaviour-you-may-notice).
@@ -314,7 +317,7 @@ geneos package install gateway --archive /path/to/geneos-gateway-7.2.0.tar.gz
 
 New and changed behaviour:
 
-- **`--archive`/`-A` can be repeated.** Install several local archives, directories or URLs in one command instead of a loop. A local `--archive` implies `--local`, so it never silently falls back to a download, and it cannot be combined with `--download`.
+- **`--archive`/`-A` can be repeated.** Install several local archives, directories or URLs in one command instead of a loop. A local `--archive` implies `--local`, so it never silently falls back to a download. No `--archive` can be combined with `--download` (v1.32.0); to download into a directory, give it as the last argument.
 
 - **Downloads have stall timeouts, not total timeouts.** A slow but progressing download is no longer cut off; a connection that stalls or never starts is. Non-file ZIP input is staged locally and capped at 8 GiB by default (`download.max-archive-size`).
 
@@ -366,7 +369,35 @@ geneos restart gateway GW1
 
 - Protected instances need `--protected` or, for `stop`, `restart` and `reset`, `--force` (see [Previewing and protecting changes](#previewing-and-protecting-changes)).
 
-- Remote process detection now only sees processes owned by the configured user (v1.27.0). A process owned by someone else may not be listed by `ps`, or found by `start` and `stop`.
+- Remote process detection now only sees processes owned by the configured user (v1.27.0). A process owned by someone else may not be listed by `ps`, or found by `start` and `stop`. On the local host, processes started as root are an exception: see [Instances started as root](#instances-started-as-root-v1320).
+
+### Instances started as root (v1.32.0)
+
+Some instances are started as root on purpose, for example `sudo -E geneos start my_special_probe --allow-root`.
+
+> [!WARNING]
+> **Behaviour change (v1.32.0).** Before, a `geneos` run by an ordinary user could not see such an instance, because only the owner of a process can read its `/proc/PID/exe` link. `ps` showed it as stopped, a second `start` could clash with its ports, and `reset` could delete its logs while it ran. Now it is found, so those commands behave as they do for any running instance.
+
+What to expect when you run the commands as an ordinary user:
+
+```bash
+geneos ps netprobe my_special_probe        # shows it running; working directory, open files and sockets are not available to you
+geneos stop netprobe my_special_probe      # fails with a permission error, as only root can signal it
+geneos reset netprobe my_special_probe     # fails the same way, before anything is removed
+sudo -E geneos stop netprobe my_special_probe --allow-root   # stop it as root instead
+```
+
+- **How it is found.** `geneos` takes the program name from the command line, which every user can read. It also writes a PID file, `COMPONENT.pid` such as `netprobe.pid`, in the instance directory when it starts the instance, and checks it only if scanning `/proc` finds nothing. This covers systems where `/proc` is mounted with `hidepid`.
+
+- **The PID file is readable by everyone.** It is always mode `0644`, whatever the umask of the user that started the instance, and records only the PID, start time, program, and the boot and start time that identify the process. It has no arguments or environment, so it holds nothing secret.
+
+- **A stale file is harmless.** A file whose process has gone, or whose PID now belongs to another program or another boot, is ignored and removed if possible. If root created the instance directory, an ordinary user cannot remove it, so it stays and is ignored.
+
+- **Housekeeping.** `*.pid` is in the default `purge` list: `geneos reset` removes it, `geneos backup` leaves it out and a plain `geneos clean` leaves it alone. `geneos stop` removes it.
+
+- **Local host only.** The file is not used for instances on remote hosts over SSH.
+
+- **Always allowing root.** Instead of `--allow-root` on every command, set it once with `geneos config set allow-root=true`. This applies to every command run as root by anyone who reads that configuration file, so do not set it in a shared `/etc/geneos/geneos.json`.
 
 ### CPU affinity and core files
 
@@ -562,6 +593,9 @@ Earlier output changes (v1.27.0) already reordered and renamed `tls info` column
 
 - `geneos tls init --force` keeps the replaced files with a `.old` suffix.
 
+> [!WARNING]
+> **Behaviour change (v1.32.0): `geneos tls export -o FILE`.** Before, a file that already existed was overwritten in place and kept its old mode, for example `0644`, even though it held a private key. Now the new file is always `0600`, and an existing file is first renamed by adding its modification time, for example `FILE-20261207093000.pem`, with its group and other access removed. A script that exports repeatedly to the same name will accumulate the old files, so add your own pruning.
+
 - Certificates and URLs given to `tls import` as `https` are not followed through a redirect to `http` and are limited to 16 MiB.
 
 Further reading: the v1.26 TLS rework introduced custom trust chains, `tls migrate`, and `tls export` for sharing signing material between installations. Read [TLS](tools/geneos/TLS.md) if you manage more than one server.
@@ -590,6 +624,8 @@ Further reading: the v1.26 TLS rework introduced custom trust chains, `tls migra
 - Instance certificates, private keys and AES files are **not** in a backup unless you add `--tls` or `--aes`. Use `geneos backup --shared --aes --tls` for a complete rollback point (the CHANGELOG recommends this after a major upgrade).
 
 - The user-wide root and signing certificates and keys are **never** backed up. The `tls/` directory with public trust roots always is.
+
+- PID files (`*.pid`, v1.32.0) are not backed up, as they are in the `purge` list with logs.
 
 - `--shared` now preserves shared-directory symlinks, including Gateway include links, without following them. Absolute targets inside the installation become portable relative links, and a target outside the installation is an error. Recreate older backups if you need include links that were previously omitted. For Gateways, `--shared` includes the site configuration directory under `gateway/includes`.
 
@@ -693,7 +729,7 @@ Changing a profile:
 
 ### Seeing what is running
 
-- **`geneos ps`** shows the version actually running (v1.7.0), open files with `--files` and network connections with `--network`, which are mutually exclusive (v1.30.1). `-n` means `--network`, not "no lookup" (v1.21.0). `--long` adds CPU affinity, and managed Collection Agent processes show as `netprobe/ca` (v1.27.0).
+- **`geneos ps`** shows the version actually running (v1.7.0), open files with `--files` and network connections with `--network`, which are mutually exclusive (v1.30.1). `-n` means `--network`, not "no lookup" (v1.21.0). `--long` adds CPU affinity, and managed Collection Agent processes show as `netprobe/ca` (v1.27.0). An instance started as root is shown as running to other users (v1.32.0), but its working directory, open files and sockets are not available to them.
 
 - **Toolkit output** is available for `ps`, `list`, `package list`, `tls list`, `tls info` and `version`, so these can feed a Toolkit sampler directly instead of a wrapper script.
 

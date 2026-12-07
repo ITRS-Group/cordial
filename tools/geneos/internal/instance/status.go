@@ -189,9 +189,20 @@ func LiveVersion(i geneos.Instance, pi *ProcessInfo) (base string, version strin
 //
 // The process is identified by checking the conventions used to start
 // Geneos processes. If a component type defines it's own GetPID()
-// custom check then that is used instead.
+// custom check then that is used instead. If no process is found then
+// the PID file written by `geneos start` is checked, which finds
+// processes that cannot be seen by this user, such as those started as
+// root.
 func GetPID(i geneos.Instance) (pid int, err error) {
-	return process.PID(i.Host(), config.Get[string](i.Config(), "binary"), []string{i.Name()}, process.CustomChecker(i.Type().GetPID, i))
+	pid, err = process.PID(i.Host(), config.Get[string](i.Config(), "binary"), []string{i.Name()}, process.CustomChecker(i.Type().GetPID, i))
+	if errors.Is(err, os.ErrProcessDone) {
+		// not found by scanning, so check the PID file, for processes
+		// started by another user, such as root
+		if p, ok := pidFromFile(i); ok {
+			return p, nil
+		}
+	}
+	return
 }
 
 // GetLivePID returns the PID of the process running for the instance i.
@@ -202,7 +213,13 @@ func GetPID(i geneos.Instance) (pid int, err error) {
 // Geneos processes. If a component type defines it's own GetPID()
 // custom check then that is used instead.
 func GetLivePID(i geneos.Instance) (pid int, err error) {
-	return process.PID(i.Host(), config.Get[string](i.Config(), "binary"), []string{i.Name()}, process.CustomChecker(i.Type().GetPID, i), process.RefreshCache())
+	pid, err = process.PID(i.Host(), config.Get[string](i.Config(), "binary"), []string{i.Name()}, process.CustomChecker(i.Type().GetPID, i), process.RefreshCache())
+	if errors.Is(err, os.ErrProcessDone) {
+		if p, ok := pidFromFile(i); ok {
+			return p, nil
+		}
+	}
+	return
 }
 
 // GetProcessInfo returns process information for the instance i. If the
@@ -216,7 +233,18 @@ func GetProcessInfo(i geneos.Instance) (pi *ProcessInfo, err error) {
 		return
 	}
 
-	return process.GetProcessInfo[*ProcessInfo](i.Host(), pid, process.FetchLazyFields())
+	pi, err = process.GetProcessInfo[*ProcessInfo](i.Host(), pid, process.FetchLazyFields())
+	if errors.Is(err, os.ErrProcessDone) {
+		// the PID is known, from the PID file, but the process is not
+		// in the list of processes, for example because /proc hides
+		// the processes of other users. If it exists then return just
+		// the PID, as that is all there is.
+		serr := i.Host().Signal(pid, 0)
+		if serr == nil || errors.Is(serr, syscall.EPERM) || errors.Is(serr, os.ErrPermission) {
+			return &ProcessInfo{PID: pid}, nil
+		}
+	}
+	return
 }
 
 // GetChildPIDs returns a list of child processes for the instance

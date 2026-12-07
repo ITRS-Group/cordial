@@ -138,6 +138,8 @@ func Start(i geneos.Instance, options ...any) error {
 		return err
 	}
 
+	writePIDFile(i, pid, cmd)
+
 	fmt.Printf("%s started with PID %d\n", i, pid)
 	if !so.skipAudit {
 		args := []any{

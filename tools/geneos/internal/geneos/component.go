@@ -70,6 +70,7 @@ var RootComponent = Component{
 	PurgeList: strings.Join([]string{
 		"*.log",
 		"*.txt",
+		"*.pid",
 	}, ":"),
 }
 

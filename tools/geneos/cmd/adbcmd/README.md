@@ -314,7 +314,7 @@ The following options are inherited from `geneos` and appear in ADB command help
 | `--config FILE`, `-G FILE` | Normal user or system Geneos configuration | Select the main `geneos` configuration file. It is not an ADB input. |
 | `--host HOSTNAME`, `-H HOSTNAME` | `all` | Host selection for instance operations. It does not make ADB commands process remote files. |
 | `--profiles FILE` | Normal user or system profile configuration | Select profile configuration. ADB commands do not apply profiles. |
-| `--allow-root` | `false` | General permission to run as root. Both ADB subcommands already permit root; ordinary file permissions still apply. |
+| `--allow-root` | `false` | General permission to run as root, which can also be set with `geneos config set allow-root=true`. Both ADB subcommands already permit root; ordinary file permissions still apply. |
 
 Use a local readable input path and a writable output location. There is no ADB-specific configuration file.
 

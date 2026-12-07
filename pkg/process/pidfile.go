@@ -36,6 +36,8 @@ type PIDInfo struct {
 	Dir        string    `json:"dir,omitempty"`  // working directory
 	ConfigFile string    `json:"config_file,omitempty"`
 	Started    time.Time `json:"started,omitzero"`
+	// Identity identifies the process for the life of the host boot, see [Identity]
+	Identity string `json:"identity,omitempty"`
 }
 
 // PIDFileStatus is the state of a PID file

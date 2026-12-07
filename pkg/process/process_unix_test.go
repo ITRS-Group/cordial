@@ -3,6 +3,7 @@
 package process
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"reflect"
@@ -277,6 +278,46 @@ func TestPIDMatchesAllArgs(t *testing.T) {
 		if (err != nil) != tt.wantErr || got != tt.want {
 			t.Errorf("%s: PID(%q, %q) = %d, %v, want %d, error %v", tt.name, tt.exe, tt.args, got, err, tt.want, tt.wantErr)
 		}
+	}
+}
+
+// A process of another user, for example one started as root, has no
+// readable exe link, but its command line can be read.
+func TestPIDUsesCommandLineWhenExeUnreadable(t *testing.T) {
+	h := newFakeHost()
+	addFakeProcess(h, 31, "netprobe.linux_", "", 1, "/opt/geneos/netprobe/netprobe.linux_64", "my_probe", "-port", "7036")
+	addFakeProcess(h, 32, "netprobe.linux_", "", 1, "/opt/geneos/netprobe/netprobe.linux_64", "other_probe")
+	t.Cleanup(ClearCache)
+
+	if got, err := PID(h, "netprobe.linux_64", []string{"my_probe"}); err != nil || got != 31 {
+		t.Errorf("PID() = %d, %v, want 31", got, err)
+	}
+	if got, err := PID(h, "netprobe.linux_64", []string{"other_probe"}); err != nil || got != 32 {
+		t.Errorf("PID() = %d, %v, want 32", got, err)
+	}
+	if _, err := PID(h, "gateway2.linux_64", []string{"my_probe"}); !errors.Is(err, os.ErrProcessDone) {
+		t.Errorf("PID() error = %v, want os.ErrProcessDone", err)
+	}
+}
+
+func TestIdentity(t *testing.T) {
+	h := newFakeHost()
+	h.files["/proc/sys/kernel/random/boot_id"] = "abc-123\n"
+	// the command name can contain spaces and brackets
+	h.files["/proc/41/stat"] = "41 (a (odd) name) S 1 41 41 0 -1 4194560 8347 0 14 0 66 70 0 0 20 0 1 0 987654 1 2 3\n"
+
+	if got := StartTicks(h, 41); got != "987654" {
+		t.Errorf("StartTicks() = %q, want 987654", got)
+	}
+	if got := Identity(h, 41); got != "abc-123:987654" {
+		t.Errorf("Identity() = %q", got)
+	}
+	// a process that cannot be read, as with hidepid, still has the boot
+	if got := Identity(h, 42); got != "abc-123:" {
+		t.Errorf("Identity() of unreadable process = %q", got)
+	}
+	if got := Identity(newFakeHost(), 41); got != ":" {
+		t.Errorf("Identity() without /proc = %q", got)
 	}
 }
 
