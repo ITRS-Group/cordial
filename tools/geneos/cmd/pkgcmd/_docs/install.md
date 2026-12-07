@@ -1,6 +1,6 @@
 The `install` command will, with no other options, download and unarchive the latest releases of each currently installed Geneos component from the official ITRS download servers.
 
-If given directories or file paths on the command line then the install command will only use these as the sources for installation and will not try to download any release. Any values that are not directory paths have symlinks resolved before the underlying filename is checked for component type and version (see `--override` below). This allows, for example, a fixed symlink to the latest version of a local release.
+If given directories or file paths on the command line then the install command will only use these as the sources for installation and will not try to download any release, except with `--download`/`-D`, where a single directory is the destination for the downloads. Any values that are not directory paths have symlinks resolved before the underlying filename is checked for component type and version (see `--override` below). This allows, for example, a fixed symlink to the latest version of a local release.
 
 Archive files, URLs and directories can also be supplied with `--archive`/`-A`. This option can be repeated, and its values are added to any positional sources on the command line. A local file or directory implies `--local`: the command does not fall back to downloading if no matching archive is found. A URL is fetched directly. A local `--archive` cannot be combined with `--download`.
 
@@ -32,7 +32,7 @@ For internal ITRS users there are the `--nexus`/`-N` and `--snapshot`/`-S` optio
 
 Installations can be limited to a specific host with the global `--host`/`-H` option otherwise the installation is done to all configured hosts.
 
-Finally, if you just want to download releases and not install them - so you can put them on a shred drive for example - then you can use the `--download`/`-D` option. This will download the selected releases to the current directory, or if you give a directory on the command line then to that directory. Note that this option makes no sense with a number of other command line options and will error if those are given, e.g. `--local/-L` and so on.
+Finally, if you just want to download releases and not install them - so you can put them on a shred drive for example - then you can use the `--download`/`-D` option. This will download the selected releases to the current directory, or if you give a single directory on the command line then to that directory, which is created if it does not exist. More than one directory is an error. Downloads come from the download site only, so `--archive`/`-A` cannot be used with this option. Note that this option makes no sense with a number of other command line options and will error if those are given, e.g. `--local/-L` and so on.
 
 To use a proxy, when direct connectivity from your server may not be available, set the appropriate environment variables as detailed in the Go documentation: <https://pkg.go.dev/net/http#ProxyFromEnvironment>. The values of these variables are the same as for the industry-standard examples you will find on the web.
 

@@ -13,6 +13,10 @@
 
 ## Version v1.32.0 Fixes
 
+* **`geneos tls export -o`:** The output file is now always written with mode `0600`, whatever the umask or the mode of any existing file. An existing file is kept under a name with its modification time added, and group and other access is removed from it, as it may hold a private key.
+
+* **`geneos package install --download`:** The help and documentation now say that a single destination directory can be given. A `--archive`/`-A` value was wrongly used as the destination, which created a directory named after the URL. `--archive` with `--download`, and more than one destination directory, are now errors.
+
 ---
 
 ## Version v1.31.0
