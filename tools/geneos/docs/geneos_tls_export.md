@@ -2,7 +2,7 @@
 
 Exports either the local signer private key, certificate and root certificate suitable for importing into another cordial `geneos` installation or, if you specify either component TYPE or instance NAMEs then the private key, instance certificate and other certificates up to and including the trust root for matching instances is output instead.
 
-The default output is to the console but you can specify a file destination using the `--output`/`-o` option. For instance certificates a file destination can only be used if a single instance matches, as the certificates of every instance would otherwise be written to the same file.
+The default output is to the console but you can specify a file destination using the `--output`/`-o` option. For instance certificates a file destination can only be used if a single instance matches, as the certificates of every instance would otherwise be written to the same file. The file is always written with mode `0600`, whatever the umask. If the file already exists it is not changed: it is renamed first, by adding its modification time to the name (for example `file-20260102030405.pem`), and the new name is reported. Anything that is not a regular file, such as `/dev/stdout`, is written to directly.
 
 ## Usage
 

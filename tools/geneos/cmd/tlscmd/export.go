@@ -22,8 +22,11 @@ import (
 	"crypto/x509"
 	_ "embed"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -137,7 +140,7 @@ geneos tls export gateway mygateway
 		output = append(output, pemRoot...)
 
 		if exportCmdOutput != "" {
-			return os.WriteFile(exportCmdOutput, output, 0600)
+			return writeExportFile(exportCmdOutput, output)
 		}
 
 		fmt.Println(string(output))
@@ -203,14 +206,117 @@ func exportInstanceCert(i geneos.Instance, _ ...any) (resp *responses.General) {
 	output = append(output, b.Bytes()...)
 
 	if exportCmdOutput != "" {
-		err = os.WriteFile(exportCmdOutput, output, 0600)
-		if err != nil {
+		if err = writeExportFile(exportCmdOutput, output); err != nil {
 			resp.Err = err
-			return
 		}
 		return
 	}
 
 	resp.ResultText = []string{"\n", string(output)}
 	return
+}
+
+// writeExportFile writes output, which contains private keys, to the
+// file path with mode 0600, whatever the umask or the mode of any
+// existing file.
+//
+// The data is written to a new file in the same directory, which is
+// created with mode 0600, and then renamed to path, so the file never
+// has wider permissions than 0600 and a failure leaves any existing file
+// untouched. If a regular file already exists then it is not changed,
+// but renamed first, as `geneos backup` does for an existing archive, by
+// adding its modification time to the name, e.g. "file-20260102030405.pem",
+// and the new name is reported. A symbolic link to a regular file is
+// followed, so the link is kept and the file it points to is written.
+//
+// Anything other than a regular file, such as /dev/stdout, is written
+// to directly.
+func writeExportFile(path string, output []byte) (err error) {
+	st, err := os.Stat(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return
+	}
+	if err == nil && !st.Mode().IsRegular() {
+		return os.WriteFile(path, output, 0600)
+	}
+	exists := err == nil
+	if exists {
+		// follow any symbolic link, to replace the target and not the link
+		if path, err = filepath.EvalSymlinks(path); err != nil {
+			return
+		}
+	}
+
+	dir, base := filepath.Split(path)
+	if dir == "" {
+		dir = "."
+	}
+	tmp, err := os.CreateTemp(dir, "."+base+".*")
+	if err != nil {
+		return
+	}
+	defer func() {
+		if err != nil {
+			os.Remove(tmp.Name())
+		}
+	}()
+	if err = tmp.Chmod(0600); err != nil {
+		tmp.Close()
+		return
+	}
+	if _, err = tmp.Write(output); err != nil {
+		tmp.Close()
+		return
+	}
+	if err = tmp.Sync(); err != nil {
+		tmp.Close()
+		return
+	}
+	if err = tmp.Close(); err != nil {
+		return
+	}
+
+	var kept string
+	if exists {
+		if kept, err = keepExistingFile(path, st); err != nil {
+			return
+		}
+	}
+	if err = os.Rename(tmp.Name(), path); err != nil {
+		if kept != "" {
+			// put the original back
+			if rerr := os.Rename(kept, path); rerr != nil {
+				err = errors.Join(err, rerr)
+			}
+		}
+		return
+	}
+	if kept != "" {
+		fmt.Fprintln(os.Stderr, "existing file renamed to", kept)
+	}
+	return
+}
+
+// keepExistingFile renames the regular file path, which has the file
+// information st, without changing its contents or mode, by adding its
+// modification time before the file extension, in the same format as
+// `geneos backup --datetime`. A further "-N" is added if that name is
+// already in use. The new name is returned.
+func keepExistingFile(path string, st os.FileInfo) (kept string, err error) {
+	ext := filepath.Ext(path)
+	stem := strings.TrimSuffix(path, ext) + "-" + st.ModTime().Local().Format("20060102150405")
+
+	kept = stem + ext
+	for n := 1; ; n++ {
+		if _, err = os.Lstat(kept); errors.Is(err, os.ErrNotExist) {
+			break
+		} else if err != nil {
+			return "", err
+		}
+		kept = fmt.Sprintf("%s-%d%s", stem, n, ext)
+	}
+	if err = os.Rename(path, kept); err != nil {
+		return "", err
+	}
+	return kept, nil
 }
