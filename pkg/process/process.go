@@ -74,6 +74,13 @@ func PID(h host.Host, executable string, args []string, options ...ProcessOption
 		// remove Linux specific suffixes
 		exe := strings.TrimSuffix(pc.Exe, " (deleted)")
 
+		// the exe link cannot be read for processes owned by another
+		// user, for example a process started as root, but the command
+		// line can, so use that for the name of the program instead
+		if exe == "" && len(pc.Cmdline) > 0 {
+			exe = pc.Cmdline[0]
+		}
+
 		if filepath.Base(exe) != executable {
 			continue
 		}

@@ -174,6 +174,10 @@ func TestBackup(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, "extra.json"), []byte("hello"), 0o664); err != nil {
 		t.Fatal(err)
 	}
+	// PID files, like logs, are not backed up
+	if err := os.WriteFile(filepath.Join(home, "gateway.pid"), []byte(`{"pid":1}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	// special files must not stop the backup
 	if err := os.Symlink("extra.json", filepath.Join(home, "link")); err != nil {
 		t.Fatal(err)
@@ -188,6 +192,9 @@ func TestBackup(t *testing.T) {
 		names := tarNames(t, strings.NewReader(res.Stdout))
 		if names["gateway/gateways/gw1/extra.json"] != "hello" {
 			t.Errorf("archive entries = %v", slices.Sorted(maps.Keys(names)))
+		}
+		if _, found := names["gateway/gateways/gw1/gateway.pid"]; found {
+			t.Errorf("PID file was backed up: %v", slices.Sorted(maps.Keys(names)))
 		}
 		if !strings.Contains(res.Stderr, "matching shared directories also included") {
 			t.Errorf("stderr = %q, want shared message", res.Stderr)

@@ -67,6 +67,12 @@ func Stop(i geneos.Instance, options ...any) (err error) {
 		return os.ErrProcessDone
 	}
 
+	defer func() {
+		if err == nil {
+			removePIDFile(i)
+		}
+	}()
+
 	if !opts.kill {
 		if err = Signal(i, syscall.SIGTERM); errors.Is(err, os.ErrProcessDone) {
 			return nil

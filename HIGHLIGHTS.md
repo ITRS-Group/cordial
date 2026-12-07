@@ -10,6 +10,12 @@ New features and notable capabilities, grouped by version, newest first. Version
 > [!NOTE]
 > Built with Go 1.27.4.
 
+### New capabilities and business value
+
+* **See and protect instances that run as root:** `geneos` run by an ordinary user now recognises an instance that was deliberately started as root. It no longer reports it as stopped, and `reset` refuses to remove files from under it. A world-readable PID file in the instance directory, which `reset` removes and `backup` ignores, makes this work even when `/proc` hides other users' processes. The global `allow-root` setting, which was documented but ignored, now works.
+
+* **Safer certificate exports:** `geneos tls export -o` always writes its file with mode `0600` and keeps any existing file under a timestamped name with group and other access removed, instead of overwriting it.
+
 ## [v1.31.0](CHANGELOG.md#version-v1310)
 
 > [!NOTE]
