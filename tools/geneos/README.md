@@ -187,7 +187,7 @@ New deployments use TLS by default unless you choose `--insecure` during initial
 Use `geneos login` to store credentials for supported operations, such as package downloads. `geneos aes` can encode sensitive configuration values. Selected command invocations and instance actions are recorded in global and per-instance audit logs. Recognized sensitive values are redacted from logged command details; protect the logs and configuration files as operationally sensitive data.
 
 > [!WARNING]
-> Some commands block root execution by default. If a task genuinely requires elevated privileges, pass the global `--allow-root` flag, for example `sudo geneos --allow-root COMMAND`. This overrides the root guard for that invocation and may create root-owned files. Run the command as the Geneos service account whenever possible.
+> Some commands block root execution by default. If a task genuinely requires elevated privileges, pass the global `--allow-root` flag, for example `sudo geneos --allow-root COMMAND`. This overrides the root guard for that invocation and may create root-owned files. To allow root for every invocation, set the global option with `geneos config set allow-root=true`; in that case the setting applies to every user of that configuration file, so avoid it in a shared `/etc/geneos` file. Run the command as the Geneos service account whenever possible.
 
 ## Diagnostics
 

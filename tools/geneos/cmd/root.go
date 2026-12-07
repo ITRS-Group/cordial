@@ -163,7 +163,7 @@ func init() {
 	Cmd.PersistentFlags().StringVar(&profilesFile, "profile", "", "profiles configuration")
 	Cmd.PersistentFlags().MarkHidden("profile")
 
-	Cmd.PersistentFlags().BoolVar(&AllowRoot, "allow-root", false, "allow running as root (not recommended)")
+	Cmd.PersistentFlags().BoolVar(&AllowRoot, "allow-root", false, "allow running as root (not recommended)\nCan also be set with `geneos config set allow-root=true`")
 	Cmd.PersistentFlags().StringVarP(&Hostname, "host", "H", "all", "Limit actions to `HOSTNAME` (not for commands given instance@host parameters)")
 	Cmd.PersistentFlags().BoolVarP(&debug, "debug", "d", false, "enable extra debug output")
 	Cmd.PersistentFlags().MarkHidden("debug")
@@ -525,11 +525,12 @@ geneos restart
 		// check if user is root, and only proceed if conditions are met:
 		// * the command has the `allow-root` annotation set to "true", or
 		// * the command is `help`, or
-		// * the global `allow-root` flag is set to true (which sets the
-		//   `allow-root` annotation to "true" for all commands)
+		// * the `--allow-root` flag is set, or
+		// * the global configuration option `allow-root` is true, set
+		//   with `geneos config set allow-root=true`
 		// otherwise return an error
-		if os.Geteuid() == 0 && !AllowRoot && command.Annotations[CmdAllowRoot] != "true" && command.Name() != "help" {
-			return fmt.Errorf("running as root is not allowed, use --allow-root to override")
+		if os.Geteuid() == 0 && !rootAllowed(command) {
+			return fmt.Errorf("running as root is not allowed, use --allow-root or `geneos config set allow-root=true` to override")
 		}
 
 		if realcmd != nil {
@@ -679,4 +680,15 @@ func initGlobalConfig() (cf *config.Config, err error) {
 	log.Debug("hosts loaded")
 
 	return
+}
+
+// rootAllowed returns true if command may run as root: the command has
+// the CmdAllowRoot annotation set to "true", the command is `help`, the
+// `--allow-root` flag is set or the global configuration option
+// `allow-root` is true.
+func rootAllowed(command *cobra.Command) bool {
+	return AllowRoot ||
+		command.Annotations[CmdAllowRoot] == "true" ||
+		command.Name() == "help" ||
+		config.Get[bool](config.Global(), "allow-root")
 }
