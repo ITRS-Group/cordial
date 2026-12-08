@@ -20,7 +20,6 @@ package cmd
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/xuri/excelize/v2"
@@ -40,7 +39,7 @@ const minColWidth = 10.0
 var topHeading, leftHeading, rightAlign, dateStyle, dataColumnStyle int
 
 func outputXLSX(cf *config.Config, gateway string, entities []Entity, probes map[string]geneos.Probe) (err error) {
-	dir := config.Get[string](cf, "output.directory")
+	dir := config.ResolveHome(config.Get[string](cf, "output.directory"))
 	_ = os.MkdirAll(dir, 0775) // ignore errors for now
 
 	conftable := config.LookupTable(map[string]string{
@@ -145,10 +144,7 @@ func outputXLSX(cf *config.Config, gateway string, entities []Entity, probes map
 		}
 	}
 
-	filename := config.Get[string](cf, "output.formats.xlsx", conftable)
-	if !filepath.IsAbs(filename) {
-		filename = filepath.Join(dir, filename)
-	}
+	filename := outputPath(dir, config.Get[string](cf, "output.formats.xlsx", conftable))
 	return xlsx.SaveAs(filename, excelize.Options{Password: config.Get[string](cf, "output.xlsx-password")})
 }
 

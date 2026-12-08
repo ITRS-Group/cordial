@@ -20,13 +20,12 @@ package cmd
 import (
 	"bytes"
 	"os"
-	"path/filepath"
 
 	"github.com/itrs-group/cordial/pkg/config"
 )
 
 func outputXML(cf *config.Config, gateway string, savedXML *bytes.Buffer) (err error) {
-	dir := config.Get[string](cf, "output.directory")
+	dir := config.ResolveHome(config.Get[string](cf, "output.directory"))
 	_ = os.MkdirAll(dir, 0775)
 
 	conftable := config.LookupTable(map[string]string{
@@ -34,10 +33,7 @@ func outputXML(cf *config.Config, gateway string, savedXML *bytes.Buffer) (err e
 		"datetime": startTimestamp,
 	})
 
-	filename := config.Get[string](cf, "output.formats.xml", conftable)
-	if !filepath.IsAbs(filename) {
-		filename = filepath.Join(dir, filename)
-	}
+	filename := outputPath(dir, config.Get[string](cf, "output.formats.xml", conftable))
 
 	f, err := os.Create(filename)
 	if err != nil {

@@ -20,7 +20,6 @@ package cmd
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/itrs-group/cordial"
@@ -46,7 +45,7 @@ type reportJSON struct {
 
 // outputJSON writes the slice of Entity structs to w
 func outputJSON(cf *config.Config, gateway string, entities []Entity, probes map[string]geneos.Probe) (err error) {
-	dir := config.Get[string](cf, "output.directory")
+	dir := config.ResolveHome(config.Get[string](cf, "output.directory"))
 	_ = os.MkdirAll(dir, 0775)
 
 	conftable := config.LookupTable(map[string]string{
@@ -54,10 +53,7 @@ func outputJSON(cf *config.Config, gateway string, entities []Entity, probes map
 		"datetime": startTimestamp,
 	})
 
-	filename := config.Get[string](cf, "output.formats.json", conftable)
-	if !filepath.IsAbs(filename) {
-		filename = filepath.Join(dir, filename)
-	}
+	filename := outputPath(dir, config.Get[string](cf, "output.formats.json", conftable))
 
 	w, err := os.Create(filename)
 	if err != nil {

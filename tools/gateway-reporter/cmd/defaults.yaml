@@ -1,6 +1,8 @@
 site: ITRS
 
 output:
+  # The directory that reports are written to. A leading `~/` is
+  # replaced with the home directory of the user running the program.
   directory: /tmp/gateway-reporter
 
   # if true and there are no entries for any of the single-column or
@@ -15,8 +17,10 @@ output:
   
   # The names for the different report formats. Set to an empty string
   # to disable, i.e. "". If an absolute path then output directory above
-  # is ignored. To put each Gateway into it's own directory use a
-  # relative path and repeat `${gateway}`
+  # is ignored. A leading `~/` is replaced with the home directory of the
+  # user running the program, and so is also an absolute path. To put
+  # each Gateway into it's own directory use a relative path and repeat
+  # `${gateway}`
   #
   # `${gateway}` and `${datetime}` are replaced with the Gateway name
   # and the time of the report (`YYYYMMDDhhmmss`) respectively.
@@ -57,7 +61,8 @@ output:
     # `formats` above.
     #
     # if `include-file` is relative then it is resolved relative to
-    # `csvdir`, not the working directory
+    # `csvdir`, not the working directory. A leading `~/` is replaced
+    # with the home directory of the user running the program
     include-file: ${gateway}-report.setup.xml
     probe-name: localhost
     entity-name: ${gateway} Report

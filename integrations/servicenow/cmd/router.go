@@ -140,7 +140,7 @@ func router() {
 		certstr := config.Get[string](cf, cf.Join("api", "tls", "certificate"))
 		certpem, _ := pem.Decode([]byte(certstr))
 		if certpem == nil {
-			cert = certstr
+			cert = config.ResolveHome(certstr)
 		} else {
 			cert = []byte(certstr)
 		}
@@ -149,7 +149,7 @@ func router() {
 		keystr := config.Get[string](cf, cf.Join("api", "tls", "key"))
 		keypem, _ := pem.Decode([]byte(keystr))
 		if keypem == nil {
-			key = keystr
+			key = config.ResolveHome(keystr)
 		} else {
 			key = []byte(keystr)
 		}

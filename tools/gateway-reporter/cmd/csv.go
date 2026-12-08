@@ -44,7 +44,7 @@ import (
 // - file plugins (fkm, ftm, stateTracker)
 // - processes.csv
 func outputCSVZip(cf *config.Config, gateway string, Entities []Entity, probes map[string]geneos.Probe) (err error) {
-	dir := config.Get[string](cf, "output.directory")
+	dir := config.ResolveHome(config.Get[string](cf, "output.directory"))
 	_ = os.MkdirAll(dir, 0775)
 
 	conftable := config.LookupTable(map[string]string{
@@ -52,10 +52,7 @@ func outputCSVZip(cf *config.Config, gateway string, Entities []Entity, probes m
 		"datetime": startTimestamp,
 	})
 
-	filename := config.Get[string](cf, "output.formats.csv", conftable)
-	if !filepath.IsAbs(filename) {
-		filename = filepath.Join(dir, filename)
-	}
+	filename := outputPath(dir, config.Get[string](cf, "output.formats.csv", conftable))
 
 	zipfile, err := os.Create(filename)
 	if err != nil {
@@ -169,11 +166,8 @@ func outputCSVDir(cf *config.Config, gateway string, Entities []Entity, probes m
 		"datetime": startTimestamp,
 	})
 
-	dir := config.Get[string](cf, "output.directory")
-	subdir = config.Get[string](cf, "output.formats.csvdir", conftable)
-	if !filepath.IsAbs(subdir) {
-		subdir = filepath.Join(dir, subdir)
-	}
+	dir := config.ResolveHome(config.Get[string](cf, "output.directory"))
+	subdir = outputPath(dir, config.Get[string](cf, "output.formats.csvdir", conftable))
 	if err = os.MkdirAll(subdir, 0775); err != nil {
 		return
 	}

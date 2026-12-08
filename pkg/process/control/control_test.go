@@ -382,3 +382,20 @@ func TestRemoveDaemonFlags(t *testing.T) {
 		})
 	}
 }
+
+func TestConfiguredPIDFileHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+
+	want := filepath.ToSlash(filepath.Join(home, "run", "x.pid"))
+	if got := ConfiguredPIDFile(nil, "~/run/x.pid"); filepath.ToSlash(got) != want {
+		t.Errorf("flag: got %q, want %q", got, want)
+	}
+
+	cf := config.New()
+	config.Set(cf, "server.pidfile", "~/run/x.pid")
+	if got := ConfiguredPIDFile(cf, ""); filepath.ToSlash(got) != want {
+		t.Errorf("config: got %q, want %q", got, want)
+	}
+}

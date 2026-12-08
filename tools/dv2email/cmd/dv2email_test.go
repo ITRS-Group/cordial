@@ -605,6 +605,19 @@ func TestEmbeddedImages(t *testing.T) {
 	}
 }
 
+func TestEmbeddedImagesHome(t *testing.T) {
+	c := testConfigYAML(t, "images:\n  logo.png: ~/img/logo.png\n", nil)
+	// the test configuration helper may set the home directory
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := embeddedImages(c)
+	if want := filepath.ToSlash(filepath.Join(home, "img", "logo.png")); filepath.ToSlash(got["logo.png"]) != want {
+		t.Errorf("images = %v, want logo.png = %s", got, want)
+	}
+}
+
 func TestBuildMessage(t *testing.T) {
 	logo := filepath.Join(t.TempDir(), "logo.png")
 	if err := os.WriteFile(logo, []byte("not really a png"), 0600); err != nil {

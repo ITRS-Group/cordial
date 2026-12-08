@@ -19,7 +19,8 @@ server:
   # or with the `--pidfile` flag, a file in the user's cache directory
   # is used for a process started with `--daemon`. It also records how
   # the process was started, for the `restart` command. If you run more
-  # than one on a server, give each its own file.
+  # than one on a server, give each its own file. A path can start with
+  # `~/` for the home directory of the user running the program.
   # pidfile: /var/run/geneos/PROGRAM.pid
   tls:
     enabled: false
