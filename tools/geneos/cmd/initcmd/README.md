@@ -34,7 +34,7 @@ The supplied bundle can be either in PEM or PFX/PKCS#12 format.
 
 PEM formatted data containing the required certificates and private key for signing new certificates can be obtained using `geneos tls export` on your existing Geneos server. PEM bundles can be local files, URLs or formatted text prefixed with `pem:`.
 
-PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--signing-bundle-password` flag or in an environment variable `ITRS_SIGNING_BUNDLE_PASSWORD`. In both cases the password can be encoded using Coridal expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
+PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--signing-bundle-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Cordial expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
 
 ## Restoring From Backup
 

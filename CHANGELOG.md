@@ -29,6 +29,8 @@
 
 ## Version v1.32.0 Fixes
 
+* **PFX/PKCS#12 password documentation:** The `geneos init` documentation named the environment variable `ITRS_SIGNING_BUNDLE_PASSWORD`, but the program has always read `ITRS_CERTS_PASSWORD`, for `init`, `deploy` and `add`. The documentation and the `--signing-bundle-password`, `--certs-password` help now name the right variable. The `geneos tls import` documentation now describes how to pass the `--password` value from an environment variable with `'${env:NAME}'` in scripts, and notes that the command has no variable of its own.
+
 * **`geneos tls export -o`:** The output file is now always written with mode `0600`, whatever the umask or the mode of any existing file. An existing file is kept under a name with its modification time added, and group and other access is removed from it, as it may hold a private key.
 
 * **`geneos package install --download`:** The help and documentation now say that a single destination directory can be given. A `--archive`/`-A` value was wrongly used as the destination, which created a directory named after the URL. `--archive` with `--download`, and more than one destination directory, are now errors.
