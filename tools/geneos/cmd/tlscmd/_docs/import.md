@@ -4,7 +4,9 @@ Note: Because a file name like `bundle.pem` can also be valid instance name it m
 
 In all cases the bundle must contain a verifiable trust chain from the most specific certificate (instance or signer) to the trust root. If this is not the case then the bundle will be rejected. The private key must also match the first certificate.
 
-The input can be in either PEM or PFX/PKCS#12 format. If the input is in PFX/PKCS#12 format then you must provide the password to decrypt it using the `--password` option or you will be prompted for it.
+The input can be in either PEM or PFX/PKCS#12 format. If the input is in PFX/PKCS#12 format then you must provide the password to decrypt it using the `--password` option or you will be prompted for it. The private key is not stored with a password: the PFX/PKCS#12 file is only decrypted for the import, and the original file is not changed.
+
+For use in scripts and automation, where prompting is not possible, the `--password` value can be in Cordial expandable format, so a password held in an environment variable can be passed with `--password '${env:NAME}'`, where `NAME` is the name of the variable. Quote the value so that your shell does not expand it, and avoid putting a plain text password on the command line, where it is visible in the shell history and the process list. An encoded value, for example `${enc:/path/to/keyfile.aes:env:ENCODED_PASSWORD}` using the output of `geneos aes password`, avoids keeping the password in plain text. Unlike `geneos init`, `geneos deploy` and `geneos add`, this command does not read the `ITRS_CERTS_PASSWORD` environment variable.
 
 Any trust root certificates in the bundle will be added to the local trust store (the `ca-bundle` files) if they are not already present.
 

@@ -79,7 +79,7 @@ func init() {
 	if p, ok := os.LookupEnv("ITRS_CERTS_PASSWORD"); ok {
 		deployCmdBundlePassword = config.ExpandToPassword(p)
 	}
-	deployCmd.Flags().Var(&deployCmdBundlePassword, "certs-password", "Password for PFX/PKCS#12 signing or certificate bundle file.\nYou will be prompted if required and have not supplied one as an argument.\nThe password can be in cordial expandable format.")
+	deployCmd.Flags().Var(&deployCmdBundlePassword, "certs-password", "Password for PFX/PKCS#12 signing or certificate bundle file.\nYou will be prompted if required and have not supplied one as an argument.\nThe default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.\nThe password can be in cordial expandable format.")
 
 	deployCmd.Flags().BoolVarP(&deployCmdInsecure, "insecure", "", false, "Do not initialise TLS subsystem.\nIgnored if --certs-bundle is given.")
 

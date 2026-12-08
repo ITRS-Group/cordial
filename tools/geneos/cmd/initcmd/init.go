@@ -106,7 +106,7 @@ func init() {
 	if p, ok := os.LookupEnv("ITRS_CERTS_PASSWORD"); ok {
 		initOptions.SigningBundlePassword = config.ExpandToPassword(p)
 	}
-	initCmd.PersistentFlags().Var(&initOptions.SigningBundlePassword, "signing-bundle-password", "Password for PFX/PKCS#12 certificate file.\nYou will be prompted if required and not supplied as an argument.")
+	initCmd.PersistentFlags().Var(&initOptions.SigningBundlePassword, "signing-bundle-password", "Password for PFX/PKCS#12 certificate file.\nYou will be prompted if required and not supplied as an argument.\nThe default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.\nThe password can be in cordial expandable format.")
 
 	initCmd.PersistentFlags().BoolVarP(&initOptions.Insecure, "insecure", "", false, "Do not create internal certificates for TLS support")
 

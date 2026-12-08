@@ -58,7 +58,8 @@ instance names. Multiple files are only accepted with --roots-only`,
 	)
 
 	importCmd.Flags().VarP(&importCmdPassword, "password", "p",
-		`Plaintext password for PFX/PKCS#12 file decryption.
+		`Password for PFX/PKCS#12 file decryption, which can be in
+Cordial expandable format, e.g. '${env:NAME}'.
 You will be prompted if not supplied as an argument.
 PFX/PKCS#12 files are identified by the .pfx or .p12
 file extension`,
