@@ -189,6 +189,7 @@ ORDER BY 1;</data>
 						<Gateway-severityCount>
 							<viewPaths>
 								<viewPath>ENVIRONMENT</viewPath>
+								<viewPath>LOCATION</viewPath>
 								<viewPath>CATEGORY</viewPath>
 								<viewPath>APPLICATION</viewPath>
 								<viewPath>COMPONENT</viewPath>
@@ -207,6 +208,7 @@ ORDER BY 1;</data>
 							<excludeSelfGenerated>true</excludeSelfGenerated>
 							<attributeColumns>
 								<attributeColumn>ENVIRONMENT</attributeColumn>
+								<attributeColumn>LOCATION</attributeColumn>
 								<attributeColumn>CATEGORY</attributeColumn>
 								<attributeColumn>APPLICATION</attributeColumn>
 								<attributeColumn>COMPONENT</attributeColumn>
@@ -235,7 +237,8 @@ but no other checks are performed.
 For example:
 
 ENVIRONMENT
-APPLICATION-->
+LOCATION
+CATEGORY-->
 					<var-group>
 						<data>Validation</data>
 					</var-group>

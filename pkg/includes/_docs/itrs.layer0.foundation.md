@@ -89,8 +89,8 @@ All samplers are in the `Layer 0 - Foundation` sampler group, in the sub-groups 
 | Entities | Gateway Info | `Gateway-managedEntitiesData` | Gateway Info | `SummaryAndDetails` mode; adds a `priority` column to the `Entities Details` view |
 | Gateway DateTime | Gateway Info | `Gateway-sql` | Gateway Info | Current date and time in UTC and Gateway local time |
 | Licence | Gateway Info | `Gateway-licenceUsage` | Licence | |
-| Severity Count | Gateway Info | `Gateway-severityCount` | Gateway Info | View paths `ENVIRONMENT`, `CATEGORY`, `APPLICATION`, `COMPONENT` |
-| Severity Data | Gateway Info | `Gateway-severityData` | Gateway Info | Includes user-assigned and snoozed items, excludes self-generated items; attribute columns `ENVIRONMENT`, `CATEGORY`, `APPLICATION`, `COMPONENT` |
+| Severity Count | Gateway Info | `Gateway-severityCount` | Gateway Info | View paths `ENVIRONMENT`, `LOCATION`, `CATEGORY`, `APPLICATION`, `COMPONENT` |
+| Severity Data | Gateway Info | `Gateway-severityData` | Gateway Info | Includes user-assigned and snoozed items, excludes self-generated items; attribute columns `ENVIRONMENT`, `LOCATION`, `CATEGORY`, `APPLICATION`, `COMPONENT` |
 | Attribute Validation | Gateway Validation Tools | `Gateway-sql` | Validation | Checks every Managed Entity for required attributes |
 
 The samplers are attached to the Gateway's self-monitoring Managed Entity through `selfMonitoring` overrides in the Operating Environment:
@@ -134,7 +134,8 @@ The required attributes come from the `requiredAttributes` variable, an external
 
 ```text
 ENVIRONMENT
-APPLICATION
+LOCATION
+CATEGORY
 ```
 
 Attribute names are case sensitive. Blank lines, surrounding spaces and duplicates are ignored; no other checks are made.
