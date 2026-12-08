@@ -26,7 +26,7 @@ ims-gateway start --daemon --logfile /var/log/geneos/ims-gateway.log
 
 The command only returns once the gateway is listening, and prints its PID. If the gateway fails to start, for example if the configuration is invalid or the port is in use, then the command fails with a non-zero exit code and the reason is in the log file.
 
-While it runs, the gateway holds a PID file, and a second gateway cannot be started with the same one. The file is the one given with `--pidfile`, or `server.pidfile` in the gateway configuration, or if neither a file in the `geneos` directory in your user cache directory. If you run more than one gateway on a server then give each its own. The PID file also records how the gateway was started.
+While it runs, the gateway holds a PID file, and a second gateway cannot be started with the same one. The file is the one given with `--pidfile`, or `server.pidfile` in the gateway configuration, or if neither a file in the `geneos` directory in your user cache directory. A path that starts with `~/` is relative to the home directory of the user running the gateway. If you run more than one gateway on a server then give each its own. The PID file also records how the gateway was started.
 
 Use these commands to control a gateway running in the background. Give them the same `--conf` or `--pidfile` options if you started the gateway with them, or if it uses a configuration file that is not in the default locations:
 

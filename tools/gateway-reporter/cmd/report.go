@@ -191,7 +191,7 @@ func generateReports(input io.Reader, prefix string) (gateway string, err error)
 // and returns the first error encountered. The toolkit include file is
 // written if the csvdir format and the include are both enabled.
 func writeReports(cf *config.Config, gateway string, entities []Entity, probes map[string]geneos.Probe, savedXML *bytes.Buffer) (err error) {
-	dir := config.Get[string](cf, "output.directory")
+	dir := config.ResolveHome(config.Get[string](cf, "output.directory"))
 	if err = os.MkdirAll(dir, 0775); err != nil {
 		return
 	}
@@ -239,10 +239,7 @@ func outputToolkitInclude(cf *config.Config, gateway string, destdir string, csv
 		"datetime": startTimestamp,
 	})
 
-	includeFile := config.Get[string](cf, "output.toolkit-include.include-file", conftable)
-	if !filepath.IsAbs(includeFile) {
-		includeFile = filepath.Join(destdir, includeFile)
-	}
+	includeFile := outputPath(destdir, config.Get[string](cf, "output.toolkit-include.include-file", conftable))
 	log.Debug("include file", slog.String("includeFile", includeFile))
 
 	samplers := make([]geneos.Sampler, len(csvFiles))
@@ -310,4 +307,15 @@ func outputToolkitInclude(cf *config.Config, gateway string, destdir string, csv
 		return
 	}
 	return os.Rename(tmpfile, includeFile)
+}
+
+// outputPath returns the path for the output file name. A leading `~/`
+// in name is replaced with the user's home directory and, if the result
+// is not an absolute path, it is relative to dir.
+func outputPath(dir, name string) string {
+	name = config.ResolveHome(name)
+	if filepath.IsAbs(name) {
+		return name
+	}
+	return filepath.Join(dir, name)
 }

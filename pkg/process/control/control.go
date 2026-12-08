@@ -122,7 +122,8 @@ func DefaultPIDFile(name string) string {
 
 // ConfiguredPIDFile returns the path of the PID file from the flag or,
 // if not given, the `server.pidfile` setting in the configuration. It
-// is empty if neither is set.
+// is empty if neither is set. A leading `~/` is replaced with the
+// user's home directory.
 func ConfiguredPIDFile(cf *config.Config, flag string) string {
 	return ConfiguredPIDFileKey(cf, flag, defaultPIDFileKey)
 }
@@ -131,10 +132,10 @@ func ConfiguredPIDFile(cf *config.Config, flag string) string {
 // that set the PID file with a different configuration key
 func ConfiguredPIDFileKey(cf *config.Config, flag, key string) string {
 	if flag != "" {
-		return flag
+		return config.ResolveHome(flag)
 	}
 	if cf != nil {
-		return config.Get[string](cf, key)
+		return config.ResolveHome(config.Get[string](cf, key))
 	}
 	return ""
 }

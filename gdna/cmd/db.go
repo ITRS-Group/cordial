@@ -1048,7 +1048,7 @@ func readLicdReports(ctx context.Context, cf *config.Config, tx *sql.Tx, source,
 
 		pk, err := certs.ReadPrivateKeyFromPEM(privateKey)
 		if err != nil {
-			privateKeyPath := string(privateKey)
+			privateKeyPath := config.ResolveHome(string(privateKey))
 			pk, err = certs.ReadPrivateKey(host.Localhost, privateKeyPath)
 			if err != nil {
 				log.Error("parsing licd private key", slog.String("path", privateKeyPath), slog.Any("error", err))
@@ -1358,7 +1358,7 @@ func licdHTTPClient(cf *config.Config) *http.Client {
 
 	if !key.skipVerify {
 		if chainfile := config.Get[string](cf, cf.Join("gdna", "licd-chain")); chainfile != "" {
-			if chain, err := os.ReadFile(chainfile); err != nil {
+			if chain, err := os.ReadFile(config.ResolveHome(chainfile)); err != nil {
 				log.Warn("cannot read licd certificate chain, continuing with system certificates only", slog.Any("error", err))
 			} else {
 				key.chain = string(chain)

@@ -170,7 +170,7 @@ func initServer(vc *config.Config, kt *keytab.Keytab, username string) error {
 		return errors.New("server.enable_ssl is set but api.tls.certificate and api.tls.key are not: reading them from the key store is not supported")
 	}
 
-	var cert, key any = certstr, keystr
+	var cert, key any = config.ResolveHome(certstr), config.ResolveHome(keystr)
 	if certpem, _ := pem.Decode([]byte(certstr)); certpem != nil {
 		cert = []byte(certstr)
 	}
@@ -194,7 +194,7 @@ func privateKeyFromEntry(der []byte) (*rsa.PrivateKey, error) {
 }
 
 func loadSSOkey(cf *config.Config) (*rsa.PrivateKey, error) {
-	ks := config.Get[string](cf, "server.key_store.location")
+	ks := config.ResolveHome(config.Get[string](cf, "server.key_store.location"))
 	if !filepath.IsAbs(ks) {
 		ks = filepath.Join(confDir, ks)
 	}

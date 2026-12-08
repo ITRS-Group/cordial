@@ -11,6 +11,18 @@
 
 * **`geneos` finds instances started as root:** A process started as root, for example with `sudo -E geneos start --allow-root`, can now be found by a `geneos` run by another user, for `ps`, `stop`, `restart` and so on. Previously the process was missed because only its owner can read `/proc/PID/exe`, so the program name is now also taken from the command line. In addition `geneos start` writes a PID file, `COMPONENT.pid` in the instance directory, which is always readable by everyone and contains only the PID, start time and program. It is used only when the process cannot be found by scanning `/proc`, for example if `/proc` is mounted with `hidepid`, and a file for a process that has gone, or whose PID has been reused, is ignored and removed. It is used on the local host only. PID files are in the default purge list, so `geneos reset` removes them, and `geneos backup` does not include them.
 
+* **`~/` in configuration file paths:** A leading `~/` is now replaced with the home directory of the user running the program for more file path settings. Before, `~/` only worked for some settings, and in `${file:~/...}` expansions, and for the others it was used as a directory name relative to the current directory or failed with "no such file". Now it works for:
+
+  * `dv2email` - the file paths in `images`. For example `logo.png: ~/images/logo.png` was not found, and now is.
+
+  * `gateway-reporter` - `output.directory`, the file names in `output.formats` and `output.toolkit-include.include-file`. An output format that starts with `~/` is now an absolute path and so ignores `output.directory`, like any other absolute path.
+
+  * `gdna` - `gdna.licd-chain` and `gdna.licd-private-key`.
+
+  * `ims-gateway`, `servicenow2` proxy and `gdna` - the PID file given in `server.pidfile` (`gdna.pidfile` for `gdna`) or with `--pidfile`.
+
+  * `servicenow` router and `sso-diag` - the file path settings `api.tls.certificate` and `api.tls.key`, and `server.key_store.location` in the `sso-diag` configuration.
+
 ## Version v1.32.0 Changes
 
 * **Gateway includes v2.1.0:** The Logs sampler (`fkm`) in the `itrs.layer2.programs-and-logs` include now uses the `MULTIPLE` trigger mode instead of `MULTIPLE_GROUPED_TRIGGER`. Previously, multiple matching lines in one sample were combined into a single grouped trigger; now each match triggers separately. Review any Gateway rules or actions that depend on the trigger mode, then update the include with `geneos includes update`.

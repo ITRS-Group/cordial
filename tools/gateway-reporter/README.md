@@ -154,7 +154,7 @@ The following settings are available, along with their default values:
 
   * `directory` - Default `/tmp/gateway-reporter`
 
-    This is the default directory where reports are written. It is created if it does not exist (and permissions allow). Like other settings, this can also be set as an environment variable `GENEOS_OUTPUT_DIRECTORY`
+    This is the default directory where reports are written. A leading `~/` is replaced with the home directory of the user running the program. It is created if it does not exist (and permissions allow). Like other settings, this can also be set as an environment variable `GENEOS_OUTPUT_DIRECTORY`
 
   * `skip-empty-reports` - Default `true`
 
@@ -170,7 +170,7 @@ The following settings are available, along with their default values:
 
   * `formats`
 
-    The `formats` section controls which report files are created and the filename, under the `output.directory`, to create. To disable a report use an empty filename (e.g. `""`). If a format is an absolute path then the `directory` value is ignored.
+    The `formats` section controls which report files are created and the filename, under the `output.directory`, to create. To disable a report use an empty filename (e.g. `""`). If a format is an absolute path then the `directory` value is ignored. A leading `~/` is replaced with the home directory of the user running the program and the result is an absolute path, so `~/reports/${gateway}.xlsx` is written to the `reports` directory in that home directory, whatever `directory` is set to.
 
     * Special Values
 
@@ -212,7 +212,8 @@ The following settings are available, along with their default values:
 
       The destination path to the include file to create. If
       the value is a relative path then it is resolved relative to
-      `csvdir`, not the working directory
+      `csvdir`, not the working directory. A leading `~/` is replaced
+      with the home directory of the user running the program.
     
     * `probe-name` - Default `localhost`
 
@@ -384,6 +385,7 @@ This is the default configuration built into the program:
 site: ITRS
 
 output:
+  # a leading `~/` is replaced with the user's home directory
   directory: /tmp/gateway-reporter
 
   # if true and there are no entries for any of the single-column or
@@ -396,8 +398,10 @@ output:
 
   # The names for the different report formats. Set to an empty string
   # to disable - "". If an absolute path then output directory above is
-  # ignored. To put each Gateway into it's own directory use a relative
-  # path and repeat `${gateway}`
+  # ignored. A leading `~/` is replaced with the home directory of the
+  # user running the program, and so is also an absolute path. To put
+  # each Gateway into it's own directory use a relative path and repeat
+  # `${gateway}`
   #
   # `${gateway}` and `${datetime}` are replaced with the Gateway name
   # and the time of the report (`YYYYMMDDhhmmss`) respectively.

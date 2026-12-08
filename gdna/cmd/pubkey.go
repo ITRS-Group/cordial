@@ -95,7 +95,7 @@ func printPublicKey(w io.Writer) error {
 	if err != nil {
 		// try reading from file path if the value is not a valid
 		// PEM-encoded private key
-		privateKeyPath := string(privateKey)
+		privateKeyPath := config.ResolveHome(string(privateKey))
 		pk, err = certs.ReadPrivateKey(host.Localhost, privateKeyPath)
 		if err != nil {
 			log.Error("parsing licd private key failed", slog.Any("error", err), slog.String("file", privateKeyPath))

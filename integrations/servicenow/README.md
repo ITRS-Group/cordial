@@ -257,7 +257,7 @@ Note: All values that are intended to be passed to ServiceNow as a field are unq
 
   * `tls` **Router Only**
 
-    The router can listen on a secure connection but for this to work you must supply a certificate and a private key. These can either be the path to a file or an embedded PEM value in the configuration file. The program will first try to decode the value and if that fails will try to load it from a file. Please see online YAML resources on how to format a multiline certificate or key as a value.
+    The router can listen on a secure connection but for this to work you must supply a certificate and a private key. These can either be the path to a file or an embedded PEM value in the configuration file. The program will first try to decode the value and if that fails will try to load it from a file, where a path that starts with `~/` is relative to the home directory of the user running the router. Please see online YAML resources on how to format a multiline certificate or key as a value.
 
     * `enable`
 

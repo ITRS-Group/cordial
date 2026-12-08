@@ -78,7 +78,9 @@ gdna:
   # For licd release 7.8.0 and above, you must use a private key to
   # connect to the licd license report endpoints. The `licd-private-key`
   # setting is either a PEM encoded RSA private key in-line or a path to
-  # the PEM encoded private key file to use for authentication.
+  # the PEM encoded private key file to use for authentication. A path
+  # can start with `~/` for the home directory of the user running
+  # `gdna`.
   #
   # If provided and you are connecting to an older licd instance then it
   # will have no effect.
@@ -122,7 +124,8 @@ gdna:
   # certificates that are added to the system certificate pool to verify
   # the connection to each licd instance. If more that one set of
   # certificate chains is required then these should be concatenated
-  # into one file.
+  # into one file. The path can start with `~/` for the home directory
+  # of the user running `gdna`.
   #
   # The default is to only use system certificates.
   licd-chain: ""
@@ -139,7 +142,8 @@ gdna:
   # then a process started with `--daemon` uses `gdna.pid` in the
   # `geneos` directory in the user's cache directory, and one running in
   # the foreground does not use a file. The `--pidfile` option overrides
-  # this setting.
+  # this setting. A path can start with `~/` for the home directory of
+  # the user running `gdna`.
   #
   # Use a different file for each `gdna` process if you run more than
   # one on a server, and give the commands the same `--pidfile` option

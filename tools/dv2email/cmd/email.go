@@ -58,7 +58,8 @@ func sendEmail(cf *config.Config, em *config.Config, data any) (err error) {
 //
 // Names normally include a file extension, e.g. `logo.png`, which the
 // configuration treats as a nested key, so the section has to be
-// flattened to get the names back. Names are lower-cased by the
+// flattened to get the names back. A leading `~/` in a path is replaced
+// with the home directory. Names are lower-cased by the
 // configuration and so must be referenced in HTML as lower-case
 // `cid:` values.
 func embeddedImages(cf *config.Config) (images map[string]string) {
@@ -71,7 +72,7 @@ func embeddedImages(cf *config.Config) (images map[string]string) {
 				flatten(prefix+"."+k, v)
 			}
 		case string:
-			images[strings.TrimPrefix(prefix, ".")] = v
+			images[strings.TrimPrefix(prefix, ".")] = config.ResolveHome(v)
 		}
 	}
 	flatten("", config.Get[map[string]any](cf, "images"))

@@ -80,7 +80,7 @@ servicenow2 proxy --daemon --logfile /var/log/geneos/servicenow2.proxy.log
 
 The command only returns once the proxy is listening, and prints its PID. If the proxy fails to start, for example if the configuration is invalid or the port is in use, then the command fails with a non-zero exit code and the reason is in the log file.
 
-While it runs, the proxy holds a PID file, and a second proxy cannot be started with the same one. The file is the one given with `--pidfile`, or `server.pidfile` in the proxy configuration, or if neither a file in the `geneos` directory in your user cache directory. If you run more than one proxy on a server then give each its own. The PID file also records how the proxy was started.
+While it runs, the proxy holds a PID file, and a second proxy cannot be started with the same one. The file is the one given with `--pidfile`, or `server.pidfile` in the proxy configuration, or if neither a file in the `geneos` directory in your user cache directory. A path that starts with `~/` is relative to the home directory of the user running the proxy. If you run more than one proxy on a server then give each its own. The PID file also records how the proxy was started.
 
 Use these sub-commands to control a proxy running in the background. Give them the same `--conf` or `--pidfile` options if you started the proxy with them, or if it uses a configuration file that is not in the default locations:
 

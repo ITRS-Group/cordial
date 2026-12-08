@@ -593,10 +593,10 @@ Time and date, for use to distinguish values, all in the local timezone:
   ```yaml
   images:
     logo1.png: /path/to/my/logo.png
-    alert.png: /path/to/another/image.png
+    alert.png: ~/images/another/image.png
   ```
 
-  The path to the images should always be absolute paths, as relative paths may not evaluate as expected depending on the working directory when `dv2email` is executed.
+  The path to the images should be an absolute path, or start with `~/`, which `dv2email` replaces with the home directory of the user running it. Other relative paths may not evaluate as expected, depending on the working directory when `dv2email` is executed.
 
   💡 In future releases it may be possible to refer to images using URLs or other "expandable" formats.
 

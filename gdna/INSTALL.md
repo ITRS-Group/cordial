@@ -381,7 +381,7 @@ Docker will not always be available on the server where you want to run GDNA. It
 
 * You will either need to add a new Netprobe, as in the instructions below, or if you want to use an existing Netprobe you will have to adjust the configuration to suit, including the TCP connection details and perhaps the Managed Entity and Sampler names. If you want to change the latter two then more complex changes may be required to make the dashboards work - see the section below.
 
-* For licd releases 7.8.0 and above, you **MUST** use a private key to connect to the licd license report endpoints. The `gdna.licd-private-key` setting is either a PEM encoded RSA private key in-line or a path to the PEM encoded private key file to use for authentication.
+* For licd releases 7.8.0 and above, you **MUST** use a private key to connect to the licd license report endpoints. The `gdna.licd-private-key` setting is either a PEM encoded RSA private key in-line or a path to the PEM encoded private key file to use for authentication, which can start with `~/` for your home directory.
 
 ### Standalone Connectivity
 
@@ -512,7 +512,7 @@ The program looks for its configuration file in the following directories, using
 You can also specify an alternative location with the `--config PATH`/`-f PATH` command line option to any of the `gdna` commands.
 
 >[!IMPORTANT]
-> Starting with licd release 7.8.0 you MUST use a private key to connect to the licd license report endpoints. The `gdna.licd-private-key` setting is either a PEM encoded RSA private key in-line or a path to the PEM encoded private key file to use for authentication.
+> Starting with licd release 7.8.0 you MUST use a private key to connect to the licd license report endpoints. The `gdna.licd-private-key` setting is either a PEM encoded RSA private key in-line or a path to the PEM encoded private key file to use for authentication, which can start with `~/` for your home directory.
 
 Create an RSA private key. This can be done using the `geneos tls create` command as follows:
 

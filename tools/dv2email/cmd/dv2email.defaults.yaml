@@ -221,6 +221,8 @@ headline-property-filter:
 # Embed these images with the name on the left as their Content-ID, so
 # they can be referenced in HTML as <img src="cid:logo.png"/>. A built-in
 # logo.png is used unless an image with that name is configured here.
+# The paths should be absolute, but a leading `~/` is replaced with the
+# home directory of the user running dv2email.
 images:
   # logo.png: /path/to/your/logo.png
 
