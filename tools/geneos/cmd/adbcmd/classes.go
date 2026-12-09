@@ -18,6 +18,11 @@ type knownClasses interface {
 
 const mainClass = "com.itrsgroup.activeconsole.ui.components.ACActiveDashboard"
 
+// canvasTextLayoutClass is the class of dashboard text labels. The label
+// of a modifier shows the data item path in display form, for example
+// `managedEntity(DASHBOARD=PROD)`, which is only informational.
+const canvasTextLayoutClass = "com.itrsgroup.guicomponents.diagramcanvas.CanvassTextLayout"
+
 type mainClassFields struct {
 	Class   string  `adb:"0"`
 	Version float64 `adb:"1"`

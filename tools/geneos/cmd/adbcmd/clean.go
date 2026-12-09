@@ -3,6 +3,7 @@ package adbcmd
 import (
 	"archive/zip"
 	"bufio"
+	"bytes"
 	_ "embed"
 	"fmt"
 	"io"
@@ -12,6 +13,8 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -409,6 +412,9 @@ type cleanStats struct {
 	xpathLinks             int
 	urlLinks               int
 	modifierAliasesCleared int
+	modifierFiltersUpdated int
+	labelsUpdated          int
+	startupDataUpdated     int
 	startupDataRemoved     int
 	gatewaysChanged        int
 	probesChanged          int
@@ -509,6 +515,15 @@ func (s cleanStats) summary() string {
 	}
 	if s.modifierAliasesCleared > 0 {
 		parts = append(parts, pluralCount(s.modifierAliasesCleared, "modifier alias")+" cleared")
+	}
+	if s.modifierFiltersUpdated > 0 {
+		parts = append(parts, pluralCount(s.modifierFiltersUpdated, "modifier filter")+" updated")
+	}
+	if s.labelsUpdated > 0 {
+		parts = append(parts, pluralCount(s.labelsUpdated, "label")+" updated")
+	}
+	if s.startupDataUpdated > 0 {
+		parts = append(parts, pluralCount(s.startupDataUpdated, "startup-data line")+" updated")
 	}
 	if s.startupDataRemoved > 0 {
 		parts = append(parts, pluralCount(s.startupDataRemoved, "startup-data entry")+" removed")
@@ -612,11 +627,22 @@ func cleanCommand(file, outputDir string, verbose bool) (stats cleanStats, err e
 				return stats, err
 			}
 		case ".dbo":
-			// skip if told to, else copy as-is
+			// skip if told to, else update the data item paths and
+			// copy the rest as-is
 			if cleanCmdKeepStartupData {
-				err = zw.Copy(f)
+				r, err := f.Open()
 				if err != nil {
-					return
+					return stats, err
+				}
+				wr, err := zw.Create(f.Name)
+				if err != nil {
+					r.Close()
+					return stats, err
+				}
+				err = cleanStartupData(r, wr, &stats)
+				r.Close()
+				if err != nil {
+					return stats, err
 				}
 			} else {
 				stats.startupDataRemoved++
@@ -675,6 +701,33 @@ func cleanCommand(file, outputDir string, verbose bool) (stats cleanStats, err e
 	return stats, err
 }
 
+// scanLinesKeepEOL is a bufio.SplitFunc like bufio.ScanLines but the
+// line terminator is retained in the token.
+func scanLinesKeepEOL(data []byte, atEOF bool) (advance int, token []byte, err error) {
+	if atEOF && len(data) == 0 {
+		return 0, nil, nil
+	}
+	if i := bytes.IndexByte(data, '\n'); i >= 0 {
+		return i + 1, data[:i+1], nil
+	}
+	if atEOF {
+		return len(data), data, nil
+	}
+	return 0, nil, nil
+}
+
+// splitEOL separates a line from its terminator, "\n", "\r\n" or empty.
+func splitEOL(s string) (line, eol string) {
+	line = strings.TrimSuffix(s, "\n")
+	if len(line) < len(s) {
+		if l := strings.TrimSuffix(line, "\r"); len(l) < len(line) {
+			return l, "\r\n"
+		}
+		return line, "\n"
+	}
+	return s, ""
+}
+
 // cleanActivedashboard processes an Activedashboard extension file,
 // cleaning up DataItemExprNode and DataItemSeverityNode lines as
 // specified by the command flags.
@@ -686,11 +739,14 @@ func cleanActivedashboardWithStats(r io.Reader, w io.Writer, stats *cleanStats) 
 	scanner := bufio.NewScanner(r)
 	// lines can be longer than the default limit of the scanner
 	scanner.Buffer(make([]byte, 0, 64*1024), maxSize)
+	scanner.Split(scanLinesKeepEOL)
 	lineNumber := 0
 	for scanner.Scan() {
 		lineNumber++
 		location := fmt.Sprintf(":%d", lineNumber)
-		line := scanner.Text()
+		// keep the original line ending (LF, CRLF or none) so unchanged
+		// lines are written back exactly as read
+		line, eol := splitEOL(scanner.Text())
 		switch {
 		// both these classes have the URLTarget in field 4
 		case strings.HasPrefix(line, dataItemExprNodeClass), strings.HasPrefix(line, dataItemSeverityNodeClass):
@@ -753,8 +809,21 @@ func cleanActivedashboardWithStats(r io.Reader, w io.Writer, stats *cleanStats) 
 				parts[5] = EMPTY_STRING
 			}
 
+			// the data item path filters of the modifier follow the
+			// filter count, and normally hold the same path as the
+			// target with a wildcard suffix. They are informational
+			// but would otherwise keep the old values
+			parts = updateModifierFilters(parts, location, stats)
+
 			// join it back up
 			line = strings.Join(parts, string(fieldSeparator))
+
+		case strings.HasPrefix(line, canvasTextLayoutClass):
+			// text labels show the data item path in display form
+			if cleanCmdSkipModifiers {
+				break
+			}
+			line = updateLabelAttributes(line, location, stats)
 
 		case strings.HasPrefix(line, geneosURLClass):
 			var gu geneosURL
@@ -807,7 +876,7 @@ func cleanActivedashboardWithStats(r io.Reader, w io.Writer, stats *cleanStats) 
 		}
 
 		// write it out
-		_, err = fmt.Fprintln(w, line)
+		_, err = io.WriteString(w, line+eol)
 		if err != nil {
 			return err
 		}
@@ -816,6 +885,208 @@ func cleanActivedashboardWithStats(r io.Reader, w io.Writer, stats *cleanStats) 
 		return fmt.Errorf("error reading Activedashboard file: %v", err)
 	}
 	return
+}
+
+// cleanStartupData copies a startup-data entry line by line, applying
+// the cleaning options to the data item paths and the display text in
+// it, for example the data bound to a pie chart slice. Lines that do
+// not hold a path are copied unchanged. Nothing is skipped by
+// `--skip-modifiers` or `--skip-links`, as startup data is neither.
+func cleanStartupData(r io.Reader, w io.Writer, stats *cleanStats) error {
+	br := bufio.NewReaderSize(r, 64*1024)
+	lineNumber := 0
+	for {
+		line, err := br.ReadString('\n')
+		if line != "" {
+			lineNumber++
+			body, newline := strings.TrimSuffix(line, "\n"), line[len(strings.TrimSuffix(line, "\n")):]
+			updated := updateStartupDataLine(body, fmt.Sprintf(":%d", lineNumber), stats)
+			if updated != body && stats != nil {
+				stats.startupDataUpdated++
+			}
+			if _, werr := io.WriteString(w, updated+newline); werr != nil {
+				return werr
+			}
+		}
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("error reading startup data: %w", err)
+		}
+	}
+}
+
+// updateStartupDataLine updates the data item targets and the attribute
+// display text in one line of startup data.
+func updateStartupDataLine(line, location string, stats *cleanStats) string {
+	if !strings.Contains(line, "dataitem(") && !strings.Contains(line, "managedEntity(") {
+		return line
+	}
+	parts := strings.Split(line, string(fieldSeparator))
+	for i, field := range parts {
+		if strings.HasPrefix(field, "dataitem(") {
+			parts[i] = rewriteLinkTargets(field, func(kind, target string) string {
+				if kind != "dataitem" {
+					return target
+				}
+				xpp, err := xpath.Parse(target)
+				if err != nil {
+					log.Warn("Failed to parse DataitemXpath, skipping", slog.Any("error", err), slog.String("DataitemXpath", target))
+					return target
+				}
+				if cleanFilterXPath != nil && !xpp.Match(cleanFilterXPath) {
+					return target
+				}
+				updated := updateDataitemXpath(xpp, cleanOptions).String()
+				if updated != target {
+					stats.recordMutation(location, "startup-data dataitem", target, updated)
+				}
+				return updated
+			})
+			continue
+		}
+		parts[i] = updateLabelAttributes(field, location, nil)
+	}
+	return strings.Join(parts, string(fieldSeparator))
+}
+
+// filterSuffix matches the wildcard suffix of a modifier data item
+// filter, such as `//*`, which is not part of a valid XPath.
+var filterSuffix = regexp.MustCompile(`/{1,2}\*?$`)
+
+// updateModifierFilters applies the cleaning options to the data item
+// path filters in a split modifier line. The count of filters is in
+// field 6 and the filters follow it, before the two trailing fields. A
+// filter that is not a Geneos XPath is left unchanged.
+func updateModifierFilters(parts []string, location string, stats *cleanStats) []string {
+	if len(parts) < 9 {
+		return parts
+	}
+	count, err := strconv.Atoi(parts[6])
+	if err != nil || count < 1 {
+		return parts
+	}
+	for i := 0; i < count && 7+i < len(parts)-2; i++ {
+		updated := updateModifierFilter(parts[7+i])
+		if updated != parts[7+i] {
+			stats.recordMutation(location, "modifier filter", parts[7+i], updated)
+			if stats != nil {
+				stats.modifierFiltersUpdated++
+			}
+			parts[7+i] = updated
+		}
+	}
+	return parts
+}
+
+// updateModifierFilter applies the cleaning options to one filter path,
+// keeping any wildcard suffix.
+func updateModifierFilter(filter string) string {
+	if !strings.HasPrefix(filter, "/geneos/") {
+		return filter
+	}
+	suffix := filterSuffix.FindString(filter)
+	core := strings.TrimSuffix(filter, suffix)
+	xpp, err := xpath.Parse(core)
+	if err != nil {
+		log.Debug("Skipping modifier filter that is not an XPath", slog.String("filter", filter))
+		return filter
+	}
+	if cleanFilterXPath != nil && !xpp.Match(cleanFilterXPath) {
+		return filter
+	}
+	return updateDataitemXpath(xpp, cleanOptions).String() + suffix
+}
+
+// labelEntity matches the display form of a Managed Entity selected by
+// attributes in a label, for example `managedEntity(DASHBOARD=PROD)`.
+var labelEntity = regexp.MustCompile(`managedEntity\(([^()=,]+=[^()]*)\)`)
+
+// updateLabelAttributes applies the attribute actions to the display
+// form of Managed Entity attributes in a text label line. Only
+// attributes are handled, because the display form of other path
+// elements is not known to be stable. Labels are not changed if any
+// filter other than an attribute filter is in use, as a label cannot be
+// matched to the path of a data item.
+func updateLabelAttributes(line, location string, stats *cleanStats) string {
+	if len(cleanOptions.Attributes) == 0 || !labelFilterAllowed() {
+		return line
+	}
+	updated := labelEntity.ReplaceAllStringFunc(line, func(match string) string {
+		inner := labelEntity.FindStringSubmatch(match)[1]
+		names, attrs, ok := parseLabelAttributes(inner)
+		if !ok {
+			return match
+		}
+		if cleanFilterXPath != nil && cleanFilterXPath.Entity != nil {
+			for name, pattern := range cleanFilterXPath.Entity.Attributes {
+				value, found := attrs[name]
+				if matched, _ := path.Match(pattern, value); !found || !matched {
+					return match
+				}
+			}
+		}
+		attrs = updateAttributesFromOptions(attrs, cleanOptions.Attributes)
+		return "managedEntity(" + formatLabelAttributes(names, attrs) + ")"
+	})
+	if updated != line {
+		stats.recordMutation(location, "label", line, updated)
+		if stats != nil {
+			stats.labelsUpdated++
+		}
+	}
+	return updated
+}
+
+// labelFilterAllowed reports whether only attribute filters, if any, are
+// set.
+func labelFilterAllowed() bool {
+	f := cleanFilterXPath
+	if f == nil {
+		return true
+	}
+	return f.Gateway == nil && f.Probe == nil && f.Sampler == nil && f.Dataview == nil &&
+		(f.Entity == nil || f.Entity.Name == "")
+}
+
+// parseLabelAttributes splits `NAME=VALUE` pairs separated by commas,
+// returning the names in order. ok is false if any part is not a pair.
+func parseLabelAttributes(inner string) (names []string, attrs map[string]string, ok bool) {
+	attrs = map[string]string{}
+	for _, pair := range strings.Split(inner, ",") {
+		name, value, found := strings.Cut(strings.TrimSpace(pair), "=")
+		if !found || name == "" {
+			return nil, nil, false
+		}
+		names = append(names, name)
+		attrs[name] = value
+	}
+	return names, attrs, true
+}
+
+// formatLabelAttributes writes the attributes in their original order,
+// followed by any new names in sorted order.
+func formatLabelAttributes(names []string, attrs map[string]string) string {
+	out := make([]string, 0, len(attrs))
+	seen := map[string]bool{}
+	for _, name := range names {
+		if value, found := attrs[name]; found {
+			out = append(out, name+"="+value)
+			seen[name] = true
+		}
+	}
+	extra := []string{}
+	for name := range attrs {
+		if !seen[name] {
+			extra = append(extra, name)
+		}
+	}
+	sort.Strings(extra)
+	for _, name := range extra {
+		out = append(out, name+"="+attrs[name])
+	}
+	return strings.Join(out, ",")
 }
 
 func updateDataitemXpath(xpp *xpath.XPath, opts cleaningOptions) *xpath.XPath {
