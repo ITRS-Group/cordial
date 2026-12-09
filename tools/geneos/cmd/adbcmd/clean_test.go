@@ -626,3 +626,244 @@ func TestValidateReplaceSpecs(t *testing.T) {
 		}
 	}
 }
+
+func TestUpdateModifierFilter(t *testing.T) {
+	originalFilter := cleanFilterXPath
+	originalOptions := cleanOptions
+	originalLog := log
+	defer func() {
+		cleanFilterXPath = originalFilter
+		cleanOptions = originalOptions
+		log = originalLog
+	}()
+	log = slog.Default()
+	cleanFilterXPath = &xpath.XPath{}
+	cleanOptions = cleaningOptions{Attributes: optionSlice{"replace:DASHBOARD=DEV"}}
+
+	tests := []struct {
+		name   string
+		filter string
+		want   string
+	}{
+		{
+			name:   "wildcard suffix is kept",
+			filter: `/geneos/gateway/directory/probe/managedEntity[(attr("DASHBOARD")="PROD")]/sampler/dataview//*`,
+			want:   `/geneos/gateway/directory/probe/managedEntity[(attr("DASHBOARD")="DEV")]/sampler/dataview//*`,
+		},
+		{
+			name:   "no suffix",
+			filter: `/geneos/gateway/directory/probe/managedEntity[(attr("DASHBOARD")="PROD")]/sampler/dataview`,
+			want:   `/geneos/gateway/directory/probe/managedEntity[(attr("DASHBOARD")="DEV")]/sampler/dataview`,
+		},
+		{
+			name:   "other attribute is unchanged",
+			filter: `/geneos/gateway/directory/probe/managedEntity[(attr("OTHER")="PROD")]/sampler/dataview//*`,
+			want:   `/geneos/gateway/directory/probe/managedEntity[(attr("OTHER")="PROD")]/sampler/dataview//*`,
+		},
+		{
+			name:   "not an xpath",
+			filter: `*`,
+			want:   `*`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := updateModifierFilter(tt.filter); got != tt.want {
+				t.Errorf("updateModifierFilter(%q) = %q, want %q", tt.filter, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestUpdateModifierFiltersFieldPositions(t *testing.T) {
+	originalFilter := cleanFilterXPath
+	originalOptions := cleanOptions
+	originalLog := log
+	defer func() {
+		cleanFilterXPath = originalFilter
+		cleanOptions = originalOptions
+		log = originalLog
+	}()
+	log = slog.Default()
+	cleanFilterXPath = &xpath.XPath{}
+	cleanOptions = cleaningOptions{Attributes: optionSlice{"replace:DASHBOARD=DEV"}}
+
+	filter := `/geneos/gateway/directory/probe/managedEntity[(attr("DASHBOARD")="PROD")]/sampler/dataview//*`
+	want := strings.Replace(filter, "PROD", "DEV", 1)
+	stats := &cleanStats{}
+
+	parts := []string{dataItemExprNodeClass, "7.0", "$0$", "Value", "dataitem()", "$0$", "1", filter, "$0$", "false", ""}
+	got := updateModifierFilters(append([]string(nil), parts...), ":1", stats)
+	if got[7] != want {
+		t.Errorf("filter = %q, want %q", got[7], want)
+	}
+	if got[8] != "$0$" || got[9] != "false" {
+		t.Errorf("trailing fields changed: %q", got[8:])
+	}
+	if stats.modifierFiltersUpdated != 1 {
+		t.Errorf("modifierFiltersUpdated = %d, want 1", stats.modifierFiltersUpdated)
+	}
+
+	// a short line, or a count that is too large, is left alone
+	short := []string{dataItemExprNodeClass, "7.0", "$0$", "Value", "dataitem()", "$0$", "1"}
+	if got := updateModifierFilters(append([]string(nil), short...), ":1", stats); strings.Join(got, "~") != strings.Join(short, "~") {
+		t.Errorf("short line changed: %q", got)
+	}
+	parts[6] = "5"
+	if got := updateModifierFilters(append([]string(nil), parts...), ":1", stats); got[9] != "false" || got[10] != "" {
+		t.Errorf("trailing fields consumed by a large count: %q", got)
+	}
+}
+
+func TestUpdateLabelAttributes(t *testing.T) {
+	originalFilter := cleanFilterXPath
+	originalOptions := cleanOptions
+	defer func() {
+		cleanFilterXPath = originalFilter
+		cleanOptions = originalOptions
+	}()
+
+	label := canvasTextLayoutClass + `~17.0~800~Modifier: allTransparencies'/ gateway / probe / managedEntity(DASHBOARD=PROD) / GDNA Process(type=GDNA) / instanceCount~false~`
+	tests := []struct {
+		name    string
+		filter  *xpath.XPath
+		actions optionSlice
+		want    string
+	}{
+		{
+			name:    "replace value",
+			filter:  &xpath.XPath{},
+			actions: optionSlice{"replace:DASHBOARD=DEV"},
+			want:    strings.Replace(label, "DASHBOARD=PROD", "DASHBOARD=DEV", 1),
+		},
+		{
+			name:    "no attribute actions",
+			filter:  &xpath.XPath{},
+			actions: nil,
+			want:    label,
+		},
+		{
+			name:    "missing attribute is not replaced",
+			filter:  &xpath.XPath{},
+			actions: optionSlice{"replace:OTHER=DEV"},
+			want:    label,
+		},
+		{
+			name:    "attribute filter matches",
+			filter:  &xpath.XPath{Entity: &xpath.Entity{Attributes: map[string]string{"DASHBOARD": "PROD"}}},
+			actions: optionSlice{"replace:DASHBOARD=DEV"},
+			want:    strings.Replace(label, "DASHBOARD=PROD", "DASHBOARD=DEV", 1),
+		},
+		{
+			name:    "attribute filter does not match",
+			filter:  &xpath.XPath{Entity: &xpath.Entity{Attributes: map[string]string{"DASHBOARD": "QA"}}},
+			actions: optionSlice{"replace:DASHBOARD=DEV"},
+			want:    label,
+		},
+		{
+			name:    "other filters leave labels alone",
+			filter:  &xpath.XPath{Gateway: &xpath.Gateway{Name: "G"}},
+			actions: optionSlice{"replace:DASHBOARD=DEV"},
+			want:    label,
+		},
+		{
+			name:    "add and remove",
+			filter:  &xpath.XPath{},
+			actions: optionSlice{"remove:DASHBOARD", "add:ENV=DEV"},
+			want:    strings.Replace(label, "DASHBOARD=PROD", "ENV=DEV", 1),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cleanFilterXPath = tt.filter
+			cleanOptions = cleaningOptions{Attributes: tt.actions}
+			stats := &cleanStats{}
+			got := updateLabelAttributes(label, ":1", stats)
+			if got != tt.want {
+				t.Errorf("label = %q, want %q", got, tt.want)
+			}
+			if (got != label) != (stats.labelsUpdated == 1) {
+				t.Errorf("labelsUpdated = %d for changed=%v", stats.labelsUpdated, got != label)
+			}
+		})
+	}
+}
+
+func TestLabelAttributesMultiple(t *testing.T) {
+	names, attrs, ok := parseLabelAttributes("A=1,B=2")
+	if !ok || len(names) != 2 || attrs["B"] != "2" {
+		t.Fatalf("parse = %v %v %v", names, attrs, ok)
+	}
+	attrs["C"] = "3"
+	if got := formatLabelAttributes(names, attrs); got != "A=1,B=2,C=3" {
+		t.Errorf("format = %q", got)
+	}
+	if _, _, ok := parseLabelAttributes("plain"); ok {
+		t.Error("a value without = was accepted")
+	}
+}
+
+func TestCleanStartupData(t *testing.T) {
+	originalFilter := cleanFilterXPath
+	originalOptions := cleanOptions
+	originalLog := log
+	defer func() {
+		cleanFilterXPath = originalFilter
+		cleanOptions = originalOptions
+		log = originalLog
+	}()
+	log = slog.Default()
+	cleanFilterXPath = &xpath.XPath{}
+	cleanOptions = cleaningOptions{Attributes: optionSlice{"replace:DASHBOARD=DEV"}}
+
+	slice := `com.example.ActivePieSlice~17.0~1383.0~dataitem(/geneos/gateway/directory/probe/managedEntity[(attr("DASHBOARD")="PROD")]/sampler[(@name="GDNA")]/dataview[(@name="V")]/rows/row[(@name="R")]/cell[(@column="percent")])~/ gateway / probe / managedEntity(DASHBOARD=PROD) / GDNA / V / R / percent~Value~`
+	other := "com.example.Other~1.0~unrelated~"
+	input := slice + "\n" + other + "\n" + "last line without a newline"
+
+	var out bytes.Buffer
+	stats := &cleanStats{}
+	if err := cleanStartupData(strings.NewReader(input), &out, stats); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.ReplaceAll(slice, "PROD", "DEV") + "\n" + other + "\n" + "last line without a newline"
+	if out.String() != want {
+		t.Errorf("output =\n%q\nwant\n%q", out.String(), want)
+	}
+	if stats.startupDataUpdated != 1 {
+		t.Errorf("startupDataUpdated = %d, want 1", stats.startupDataUpdated)
+	}
+
+	// with no options the data is copied exactly
+	cleanOptions = cleaningOptions{}
+	out.Reset()
+	if err := cleanStartupData(strings.NewReader(input), &out, &cleanStats{}); err != nil {
+		t.Fatal(err)
+	}
+	if out.String() != input {
+		t.Errorf("unchanged output differs: %q", out.String())
+	}
+}
+
+func TestCleanStatsSummaryNewCounts(t *testing.T) {
+	s := cleanStats{modifierFiltersUpdated: 2, labelsUpdated: 1, startupDataUpdated: 3}
+	got := s.summary()
+	for _, want := range []string{"2 modifier filters updated", "1 label updated", "3 startup-data lines updated"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("summary %q does not contain %q", got, want)
+		}
+	}
+}
+
+func TestCleanActivedashboardKeepsLineEndings(t *testing.T) {
+	originalOptions := cleanOptions
+	defer func() { cleanOptions = originalOptions }()
+	cleanOptions = cleaningOptions{}
+	input := "a~b\r\nc~d\ne~f\r\nlast"
+	var out bytes.Buffer
+	if err := cleanActivedashboard(strings.NewReader(input), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.String() != input {
+		t.Errorf("output = %q, want %q", out.String(), input)
+	}
+}
