@@ -173,9 +173,13 @@ func Install(h *Host, ct *Component, options ...GeneosOption) (err error) {
 		return nil
 	}
 
-	options = append(options, Onto(h), SetPlatformID(config.Get[string](h.Config, h.Config.Join("osinfo", "platform_id"))))
-
+	options = append(options, Onto(h))
 	opts := evalOptions(options...)
+	if !opts.platformSet {
+		// no explicit override, use the host's platform ID
+		options = append(options, SetPlatformID(config.Get[string](h.Config, h.Config.Join("osinfo", "platform_id"))))
+		opts = evalOptions(options...)
+	}
 
 	archive, filename, filesize, err = OpenArchive(h, ct, options...)
 	if err != nil {
@@ -377,6 +381,22 @@ func update(h *Host, ct *Component, options ...GeneosOption) (err error) {
 	if opts.variant != "" {
 		versions = slices.DeleteFunc(versions, func(version string) bool { return !strings.HasSuffix(version, "+"+opts.variant) })
 	}
+	if supported, want, explicit := opts.jreChoice(ct); supported {
+		// as for local archives, an explicit choice limits the versions
+		// and otherwise the default is a preference, but only where
+		// both are installed for the same release
+		versions = slices.DeleteFunc(versions, func(v string) bool {
+			if installedJRE(v) == want {
+				return false
+			}
+			if explicit {
+				return true
+			}
+			return slices.ContainsFunc(versions, func(o string) bool {
+				return installedJRE(o) == want && CompareVersion(o, v) == 0 && platformOf(o) == platformOf(v)
+			})
+		})
+	}
 	if len(versions) > 0 {
 		version = versions[len(versions)-1]
 	}
@@ -444,4 +464,17 @@ func update(h *Host, ct *Component, options ...GeneosOption) (err error) {
 	}
 	fmt.Printf("%s release on %s %q updated to %s\n", ct, h, h.Base(basepath), version)
 	return stopErrs
+}
+
+// platformOf returns the platform part of an installed version name,
+// e.g. `el9` for `7.13.0+el9.jre`, ignoring any JRE marker
+func platformOf(version string) string {
+	_, meta, _ := strings.Cut(version, "+")
+	var parts []string
+	for _, p := range strings.Split(meta, ".") {
+		if p != "jre" {
+			parts = append(parts, p)
+		}
+	}
+	return strings.Join(parts, ".")
 }

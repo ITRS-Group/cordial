@@ -139,6 +139,16 @@ type Component struct {
 	// the platform, so they install as version `VERSION+VARIANT`.
 	PackageVariants bool
 
+	// JRE, if true, means the component's release packages come in
+	// two forms, with and without a bundled Java runtime (from 7.13.0,
+	// e.g. `geneos-netprobe-standard-jre-VERSION-...`). The choice is
+	// made with the JRE option. Packages with a JRE install as version
+	// `VERSION+jre`, or `VERSION+PLATFORM.jre`.
+	JRE bool
+
+	// JREDefault is the choice used when the JRE option is not set
+	JREDefault bool
+
 	// DownloadParams are custom parameters for the download URL. If nil
 	// (not len zero) then os=OS is used, where OS is derived from the
 	// platform details

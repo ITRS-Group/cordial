@@ -46,6 +46,7 @@ var Component = geneos.Component{
 
 	DownloadBase:  geneos.DownloadBases{Default: "Netprobe+-+Minimal", Nexus: "geneos-netprobe-minimal"},
 	DownloadInfix: "netprobe-minimal",
+	JRE:           true,
 
 	GlobalSettings: map[string]string{
 		config.Join(name, "ports"): "7036,7100-",

@@ -41,6 +41,7 @@ import (
 var deployCmdTemplate, deployCmdBase, deployCmdKeyfileCRC string
 var deployCmdGeneosHome, deployCmdUsername, deployCmdExtraOpts string
 var deployCmdSite string
+var deployCmdJRE string
 var deployCmdStart, deployCmdLogs, deployCmdLocal, deployCmdNexus, deployCmdSnapshot, deployCmdNoSave bool
 var deployCmdTLS, deployCmdInsecure bool
 var deployCmdSigningBundle, deployCmdInstanceBundle string
@@ -95,6 +96,8 @@ func init() {
 	deployCmd.Flags().StringVarP(&deployCmdArchive, "archive", "A", "", "URL or file path to release archive\nor a directory to search for local release archives.\nLocal paths imply --local")
 	deployCmd.Flags().StringVarP(&deployCmdOverride, "override", "O", "", "Override the `[TYPE:]VERSION` for archive\nfiles with non-standard names")
 
+	deployCmd.Flags().StringVar(&deployCmdJRE, "jre", "", "Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.\nValues are yes, no or auto; default for netprobe is yes and for minimal is no")
+	deployCmd.Flags().Lookup("jre").NoOptDefVal = "yes"
 	deployCmd.Flags().BoolVar(&deployCmdNexus, "nexus", false, "Download from nexus.itrsgroup.com\nRequires ITRS internal credentials")
 	deployCmd.Flags().BoolVar(&deployCmdSnapshot, "snapshots", false, "Download from nexus snapshots\nImplies --nexus")
 
@@ -140,6 +143,9 @@ var deployCmd = &cobra.Command{
 		}
 	},
 	RunE: func(command *cobra.Command, args []string) (err error) {
+		if _, err = geneos.ParseJRE(deployCmdJRE); err != nil {
+			return err
+		}
 		var name string
 
 		if command.Flags().Changed("archive") && deployCmdArchive == "" {
@@ -312,6 +318,7 @@ var deployCmd = &cobra.Command{
 				profile.WithSnapshot(deployCmdSnapshot),
 				profile.WithUsername(deployCmdUsername),
 				profile.WithVersion(deployCmdVersion),
+				profile.WithJRE(deployCmdJRE),
 			)
 		}
 
@@ -326,7 +333,7 @@ var deployCmd = &cobra.Command{
 		// Package installation
 		version, _ := geneos.CurrentVersion(h, pkgct, deployCmdBase)
 		log.Debug("version", slog.String("version", version))
-		if version == "unknown" || (deployCmdVersion != "latest" && deployCmdVersion != version) {
+		if version == "unknown" || (deployCmdVersion != "latest" && deployCmdVersion != geneos.VersionOnly(version)) || !geneos.HasJRE(pkgct, version, deployCmdJRE) {
 			if !deployCmdLocal && deployCmdUsername != "" && deployCmdPassword == nil {
 				deployCmdPassword, err = config.ReadPasswordInput(false, 0)
 				if err != nil {
@@ -345,6 +352,7 @@ var deployCmd = &cobra.Command{
 
 			options := []geneos.GeneosOption{
 				geneos.Version(deployCmdVersion),
+				geneos.JRE(deployCmdJRE),
 				geneos.Basename(deployCmdBase),
 				geneos.UseRoot(config.Get[string](h.Config, cordial.ExecutableName())),
 				geneos.LocalOnly(deployCmdLocal),

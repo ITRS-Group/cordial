@@ -192,6 +192,8 @@ func LocalArchives(ct *Component, options ...GeneosOption) (archives []string, e
 		})
 	}
 
+	archives = filterJREArchives(ct, opts, archives)
+
 	slices.SortFunc(archives, func(a, b string) int {
 		var ap, bp bool
 		for _, p := range platformSuffixList {
@@ -225,6 +227,45 @@ func LocalArchives(ct *Component, options ...GeneosOption) (archives []string, e
 	log.Debug("archives after platform filter", slog.Any("archives", archives))
 
 	return
+}
+
+// filterJREArchives applies the JRE choice in opts to archives for
+// components that have packages both with and without a bundled JRE.
+// An explicit choice removes the archives of the other kind. Otherwise
+// the default for the component is a preference, so an archive of the
+// other kind is only removed if there is one of the preferred kind for
+// the same release, and so the others are kept for releases that only
+// come in one form.
+func filterJREArchives(ct *Component, opts *geneosOptions, archives []string) []string {
+	supported, want, explicit := opts.jreChoice(ct)
+	if !supported {
+		return archives
+	}
+	if explicit {
+		return slices.DeleteFunc(archives, func(n string) bool { return archiveHasJRE(n) != want })
+	}
+	return slices.DeleteFunc(archives, func(n string) bool {
+		if archiveHasJRE(n) == want {
+			return false
+		}
+		// the name of the archive of the preferred kind
+		other := strings.Replace(n, "-jre-", "-", 1)
+		if !want {
+			// n has a JRE, look for the same without
+			return slices.Contains(archives, other)
+		}
+		// n has no JRE, look for one that has
+		return slices.ContainsFunc(archives, func(m string) bool {
+			return archiveHasJRE(m) && strings.Replace(m, "-jre-", "-", 1) == n
+		})
+	})
+}
+
+// installedJRE returns true if the installed version directory name is
+// for a package with a bundled JRE
+func installedJRE(version string) bool {
+	_, meta, _ := strings.Cut(version, "+")
+	return slices.Contains(strings.Split(meta, "."), "jre")
 }
 
 // CompareVersion takes two Geneos package versions and returns an int
@@ -307,4 +348,31 @@ func StagingDir(h *Host, dir string) string {
 // which may be left behind by an interrupted install.
 func IsStagingDir(name string) bool {
 	return strings.HasPrefix(name, stagingPrefix)
+}
+
+// VersionOnly returns the release version part of an installed version
+// name, without any `+` platform or JRE suffix.
+func VersionOnly(version string) string {
+	v, _, _ := strings.Cut(version, "+")
+	return v
+}
+
+// HasJRE returns true if the installed version satisfies the JRE choice
+// for ct. The choice is "yes", "no" or "auto"/empty for the default for
+// the component. For components with no JRE choice it is always true,
+// as it is for a version with a plain release when the choice is not
+// explicit, as a release may not have a JRE form.
+func HasJRE(ct *Component, version, choice string) bool {
+	opts := &geneosOptions{}
+	JRE(choice)(opts)
+	supported, want, explicit := opts.jreChoice(ct)
+	if !supported || installedJRE(version) == want {
+		return true
+	}
+	if explicit {
+		return false
+	}
+	// the default is only a preference: a plain release is replaced
+	// only if a JRE one might be available, which only starts at 7.13.0
+	return !want || CompareVersion(VersionOnly(version), "7.13.0") < 0
 }

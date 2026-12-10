@@ -35,7 +35,11 @@ func openRemoteArchive(ct *Component, options ...GeneosOption) (filename string,
 		}
 
 	default:
-		source, resp, err = openRemoteDefaultArchive(ct, opts)
+		source, resp, err = openRemoteDefaultArchive(ct, opts, "")
+		if err != nil {
+			return
+		}
+		source, resp, err = selectJRE(ct, opts, source, resp)
 		if err != nil {
 			return
 		}
@@ -69,7 +73,64 @@ func openRemoteArchive(ct *Component, options ...GeneosOption) (filename string,
 	return
 }
 
-func openRemoteDefaultArchive(ct *Component, opts *geneosOptions) (source string, resp *http.Response, err error) {
+// selectJRE checks the archive in resp, as returned by the download
+// site, against the JRE choice in opts for components with packages
+// both with and without a bundled JRE. The download site searches for
+// the title as a substring of the file name and returns the newest
+// match, which is the JRE package if there is one, so if a package
+// without a JRE is wanted then a second request is made for the
+// matching file name, without the JRE marker. If an explicit choice for
+// a JRE cannot be met then it is an error. resp is returned as-is if it
+// is not a successful response or the component has no JRE choice.
+func selectJRE(ct *Component, opts *geneosOptions, source string, resp *http.Response) (string, *http.Response, error) {
+	supported, want, explicit := opts.jreChoice(ct)
+	if !supported || ct.DownloadParams != nil || resp == nil || resp.StatusCode > 299 {
+		return source, resp, nil
+	}
+
+	filename, err := FilenameFromHTTPResp(resp, resp.Request.URL)
+	if err != nil {
+		resp.Body.Close()
+		return "", nil, err
+	}
+	if archiveHasJRE(filename) == want {
+		return source, resp, nil
+	}
+
+	if want {
+		// the site returns the JRE package first if there is one
+		resp.Body.Close()
+		if explicit {
+			fmt.Printf("cannot find %s package with a JRE that matches version %s\n", ct, opts.version)
+			return "", nil, fs.ErrNotExist
+		}
+		// not a default we can meet, so use what we have
+		return openRemoteDefaultArchive(ct, opts, filename)
+	}
+
+	nojre := strings.Replace(filename, "-jre-", "-", 1)
+	log.Debug("requesting package without JRE", slog.String("component", ct.String()), slog.String("jre", filename), slog.String("nojre", nojre))
+	source2, resp2, err := openRemoteDefaultArchive(ct, opts, nojre)
+	if err == nil && resp2 != nil && resp2.StatusCode < 300 {
+		resp.Body.Close()
+		return source2, resp2, nil
+	}
+	if resp2 != nil {
+		resp2.Body.Close()
+	}
+	if explicit {
+		resp.Body.Close()
+		fmt.Printf("cannot find %s package without a JRE that matches version %s\n", ct, opts.version)
+		return "", nil, fs.ErrNotExist
+	}
+	// the default is not available so use the package with the JRE
+	return source, resp, nil
+}
+
+// openRemoteDefaultArchive requests the archive from the download site.
+// If title is not empty then it replaces the title search calculated
+// from the options.
+func openRemoteDefaultArchive(ct *Component, opts *geneosOptions, title string) (source string, resp *http.Response, err error) {
 	// cannot fetch partial versions for OSes with platformID set - restriction on download search interface
 	platform := getPlatformId(opts.platformId)
 
@@ -81,8 +142,7 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions) (source string
 		return "", nil, fmt.Errorf("invalid download URL %q: %w", baseurl, err)
 	}
 
-	osname := config.Get[string](opts.host.Config, "os")
-	arch := osMap[config.Get[string](opts.host.Config, "arch")]
+	osname, arch := opts.targetOSArch()
 
 	v := url.Values{}
 
@@ -122,6 +182,10 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions) (source string
 		if opts.version != "latest" {
 			v.Set("title", opts.version)
 		}
+	}
+
+	if title != "" {
+		v.Set("title", title)
 	}
 
 	client := newDownloadClient(downloadTimeout(cf), headerNames(opts.headers)...)
@@ -180,7 +244,7 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions) (source string
 		// platform specific archive then also try without the platform
 		// in case the release is not available for the platform, eg
 		// webserver
-		if resp.StatusCode == 404 && platform != "" {
+		if resp.StatusCode == 404 && platform != "" && title == "" {
 			resp.Body.Close()
 			if ct.DownloadParams == nil {
 				v.Set("title", osname+"-"+arch)
@@ -260,7 +324,7 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions) (source string
 		// close before next request
 		resp.Body.Close()
 
-		if resp.StatusCode == 404 && platform != "" {
+		if resp.StatusCode == 404 && platform != "" && title == "" {
 			if ct.DownloadParams == nil {
 				v.Set("title", osname+"-"+arch)
 			} else {
@@ -301,8 +365,7 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions) (source string
 }
 
 func openRemoteNexusArchive(ct *Component, opts *geneosOptions) (source string, resp *http.Response, err error) {
-	osname := config.Get[string](opts.host.Config, "os")
-	arch := osMap[config.Get[string](opts.host.Config, "arch")]
+	osname, arch := opts.targetOSArch()
 
 	platform := getPlatformId(opts.platformId)
 
@@ -353,7 +416,7 @@ func openRemoteNexusArchive(ct *Component, opts *geneosOptions) (source string, 
 
 	var req *http.Request
 
-	for _, artifactId := range nexusArtifactIDs(ct, opts.variant) {
+	for _, artifactId := range nexusArtifactIDs(ct, opts) {
 		// close any unsuccessful response from the previous artifact
 		if resp != nil {
 			resp.Body.Close()
@@ -392,12 +455,22 @@ func openRemoteNexusArchive(ct *Component, opts *geneosOptions) (source string, 
 // nexusArtifactIDs returns the Nexus artifact IDs to try, in order, for
 // component ct. A package variant is appended to each, e.g.
 // `md-gateway-EXCH`.
-func nexusArtifactIDs(ct *Component, variant string) (artifacts []string) {
+func nexusArtifactIDs(ct *Component, opts *geneosOptions) (artifacts []string) {
+	variant := opts.variant
+	supported, want, explicit := opts.jreChoice(ct)
 	for artifactId := range strings.FieldsFuncSeq(ct.DownloadBase.Nexus, func(r rune) bool {
 		return unicode.IsSpace(r) || r == ','
 	}) {
 		if variant != "" {
 			artifactId += "-" + variant
+		}
+		if supported && want && (strings.HasSuffix(artifactId, "-standard") || strings.HasSuffix(artifactId, "-minimal")) {
+			// packages with a JRE have their own artifact, which is
+			// tried first and then the plain one unless explicit
+			artifacts = append(artifacts, artifactId+"-jre")
+			if explicit {
+				continue
+			}
 		}
 		artifacts = append(artifacts, artifactId)
 	}

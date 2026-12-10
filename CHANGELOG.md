@@ -23,6 +23,12 @@
 
   * `servicenow` router and `sso-diag` - the file path settings `api.tls.certificate` and `api.tls.key`, and `server.key_store.location` in the `sso-diag` configuration.
 
+* **`geneos` Netprobe packages with a bundled Java runtime (JRE):** From release 7.13.0 the Netprobe download site has two forms of the standard and minimal Netprobe packages, with and without a bundled Java 21 runtime. The new `--jre` option, for `geneos package install`, `package update`, `init` and `deploy`, selects `yes`, `no` or `auto`. The default is the package with a JRE for `netprobe` and without for `minimal`. A profile entry for a `netprobe` or `minimal` can also set `jre`. A package with a JRE is installed as version `VERSION+jre`, so both forms of one release can be installed together, and `package update` uses the same choice to pick between them. The option is ignored for other component types and for releases before 7.13.0.
+
+* **`geneos package install --download` for other servers:** New `--platform`/`-P`, `--os`/`-o` and `--arch`/`-a` options, only with `--download`, fetch the release for a different type of server than the one running `geneos`, for example `-P el8` for the EL8 release, `-o windows` for the Windows release or `-a arm64`. `-P none` selects the generic release.
+
+* **`geneos package install --all` and unavailable components:** When no component type is given, for example with `--all`, a component that cannot be found on the download site, such as `md-gateway` and `tr-gateway` which are only on Nexus, is now skipped and listed at the end, and the other components are still installed or downloaded. Before, the first one that was not found stopped the command. Naming a component that is not available is still an error.
+
 ## Version v1.32.0 Changes
 
 * **Gateway includes v2.1.0:** The Logs sampler (`fkm`) in the `itrs.layer2.programs-and-logs` include now uses the `MULTIPLE` trigger mode instead of `MULTIPLE_GROUPED_TRIGGER`. Previously, multiple matching lines in one sample were combined into a single grouped trigger; now each match triggers separately. Review any Gateway rules or actions that depend on the trigger mode, then update the include with `geneos includes update`.

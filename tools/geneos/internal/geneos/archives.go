@@ -58,6 +58,13 @@ var osMap = map[string]string{
 	"aarch64": "aarch64",
 }
 
+// ValidArch returns true if arch is a recognised CPU architecture name
+// for downloads.
+func ValidArch(arch string) bool {
+	_, ok := osMap[arch]
+	return ok
+}
+
 // OpenArchive locates and returns an io.ReadCloser for an archive for
 // the component ct.
 //

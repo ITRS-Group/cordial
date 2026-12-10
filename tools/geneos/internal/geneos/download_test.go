@@ -106,7 +106,7 @@ func TestOpenRemoteDefaultArchiveRetriesWithBody(t *testing.T) {
 		Password(config.Secret("secret")),
 	)
 
-	_, resp, err := openRemoteDefaultArchive(ct, opts)
+	_, resp, err := openRemoteDefaultArchive(ct, opts, "")
 	if err != nil {
 		t.Fatal(err)
 	}

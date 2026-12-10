@@ -200,6 +200,7 @@ Keys that start with `_` are not treated as component entries. The top-level `ve
 | `env` | List of `NAME=VALUE` strings. Sets the process environment for the instance. |
 | `params` | List of `KEY=VALUE` strings. Sets instance configuration parameters, such as `port`, `gatewayname`, or `logfile`. The available parameters depend on the component. |
 | `imports` | List of `[DEST=]PATH\|URL` strings. Imports files into the instance directory. `DEST` must be relative to, and below, that directory. Without `DEST`, the source file name is used. |
+| `jre` | `yes`, `no` or `auto`. For `netprobe` and `minimal` entries, selects the release package that bundles a Java runtime (`yes`) or not (`no`) when the package is installed by `deploy` or `init`. The default, `auto`, is `yes` for `netprobe` and `no` for `minimal`. The `--jre` command-line option overrides this. Ignored for other components and for releases before 7.13.0. |
 | `cert-bundle` | Certificate bundle source: a file path or PEM data. Used to import instance certificates. |
 | `cert-bundle-password` | Password for a password-protected certificate bundle. Supports cordial secret expansion. |
 

@@ -55,12 +55,32 @@ var archiveRE = regexp.MustCompile(`^(?:geneos-)?(?<component>[\w-]+)-(?<version
 // md-gateway-1.0.0-20261030.041812-1-EXCH-linux-x64.tar.gz
 var variantAfterVersionRE = regexp.MustCompile(`^(?<component>[\w-]+)-(?<version>\d+(?:\.\d+){0,2}(?:-SNAPSHOT)?(?:-\d{8}\.\d+(?:-\d+)?)?)-(?<platform>[a-z][a-z0-9]*)-(?<os>linux|windows)(?:-\w+)?\.(?<suffix>tar\.gz|zip)$`)
 
+// jreInNameRE finds the `-jre` marker in package names, e.g.
+// `geneos-netprobe-standard-jre-7.13.0-linux-x64.tar.gz`
+var jreInNameRE = regexp.MustCompile(`-jre-(\d)`)
+
 // FilenameToComponentVersion transforms an archive filename and returns
 // the component and version or an error if the file format is not
 // recognised
 func FilenameToComponentVersion(oct *Component, filename string) (ct *Component, version, platform, suffix string, err error) {
 	var re, firstRE *regexp.Regexp
 	var parts, firstParts []string
+
+	// packages that bundle a JRE have `-jre` before the version, which
+	// is removed to find the component and added back to the platform
+	jre := jreInNameRE.MatchString(filename)
+	if jre {
+		filename = jreInNameRE.ReplaceAllString(filename, "-$1")
+	}
+	defer func() {
+		if jre && err == nil {
+			if platform == "" {
+				platform = "jre"
+			} else {
+				platform += ".jre"
+			}
+		}
+	}()
 
 	// prefer a match where the component is recognised, e.g. the
 	// md-gateway regexp over the default one for

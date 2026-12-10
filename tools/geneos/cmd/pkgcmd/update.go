@@ -33,7 +33,7 @@ import (
 	"github.com/itrs-group/cordial/tools/geneos/internal/instance"
 )
 
-var updateCmdBase, updateCmdVersion string
+var updateCmdBase, updateCmdVersion, updateCmdJRE string
 var updateCmdForce, updateCmdRestart, updateCmdInstall bool
 
 func init() {
@@ -42,6 +42,8 @@ func init() {
 
 	updateCmd.Flags().StringVarP(&updateCmdVersion, "version", "V", "", "Update to this version, defaults to latest")
 
+	updateCmd.Flags().StringVar(&updateCmdJRE, "jre", "", "Select release packages with (yes) or without (no) a bundled Java runtime for netprobe and minimal types.\nDefault is yes for netprobe and no for minimal, if both are installed")
+	updateCmd.Flags().Lookup("jre").NoOptDefVal = "yes"
 	updateCmd.Flags().BoolVarP(&updateCmdInstall, "install", "I", false, "Install package updates if necessary")
 	updateCmd.Flags().MarkDeprecated("install", "please use the `package install` command instead")
 
@@ -76,6 +78,9 @@ geneos package update md-gateway-EXCH
 	},
 	Args: cobra.RangeArgs(0, 2),
 	RunE: func(command *cobra.Command, _ []string) (err error) {
+		if _, err = geneos.ParseJRE(updateCmdJRE); err != nil {
+			return err
+		}
 		log := log.With("command", "package update")
 		ct, args, params, err := cmd.FetchArgs(command)
 		if err != nil {
@@ -103,7 +108,7 @@ geneos package update md-gateway-EXCH
 			for h := range h.OrList() {
 				for t := range types {
 					ct := geneos.ParseComponent(t)
-					if err = geneos.Install(h, ct, geneos.Version(updateCmdVersion)); err != nil {
+					if err = geneos.Install(h, ct, geneos.Version(updateCmdVersion), geneos.JRE(updateCmdJRE)); err != nil {
 						if errors.Is(err, fs.ErrNotExist) {
 							continue
 						}
@@ -138,6 +143,7 @@ geneos package update md-gateway-EXCH
 		return geneos.Update(h, ct,
 			geneos.Version(version),
 			geneos.Variant(cmd.FetchVariant(command)),
+			geneos.JRE(updateCmdJRE),
 			geneos.Basename(updateCmdBase),
 			geneos.Override(true),
 			geneos.Restart(instances...),

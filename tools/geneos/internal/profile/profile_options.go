@@ -25,6 +25,7 @@ type profileDeployOptions struct {
 	noSave             bool
 	override           string
 	password           config.Secret
+	jre                string
 	port               uint16
 	promptedPassword   bool // the password was read from the user, not passed in
 	snapshot           bool
@@ -203,5 +204,14 @@ func WithFlags(flags *pflag.FlagSet) ProfileDeployOption {
 func WithFollowLogs(followLogs bool) ProfileDeployOption {
 	return func(o *profileDeployOptions) {
 		o.followLogs = followLogs
+	}
+}
+
+// WithJRE sets the choice for packages that bundle a Java runtime, for
+// the components that have them. A value for a profile entry overrides
+// this. See [geneos.JRE] for the values.
+func WithJRE(jre string) ProfileDeployOption {
+	return func(o *profileDeployOptions) {
+		o.jre = jre
 	}
 }
