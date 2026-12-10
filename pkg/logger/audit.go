@@ -10,7 +10,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/itrs-group/cordial/pkg/process"
-	"github.com/labstack/gommon/log"
 )
 
 // provides a set of audit logger functions, including initialisation and formatting
@@ -266,7 +265,7 @@ func redactAttr(a slog.Attr) slog.Attr {
 // arguments. If the AuditLogger is nil, the event will not be logged.
 func (a *AuditLogger) Event(event string, args ...any) {
 	if a == nil {
-		log.Debug("audit logger is not initialized")
+		slog.Debug("audit logger is not initialized")
 		return
 	}
 	a.Info(event, args...)
