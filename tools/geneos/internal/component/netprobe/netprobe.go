@@ -45,6 +45,8 @@ var Component = geneos.Component{
 	// PackageTypes:  []*geneos.Component{&Netprobe, &minimal.Minimal, &fa2.FA2}, - import cycle, check manually in code
 	DownloadBase:  geneos.DownloadBases{Default: "Netprobe+-+Standard, Netprobe", Nexus: "geneos-netprobe-standard, geneos-netprobe"},
 	DownloadInfix: "netprobe-standard",
+	JRE:           true,
+	JREDefault:    true,
 
 	GlobalSettings: map[string]string{
 		config.Join(component, "ports"): "7036,7100-",

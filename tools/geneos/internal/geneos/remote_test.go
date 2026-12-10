@@ -40,7 +40,7 @@ func TestNexusArtifactIDs(t *testing.T) {
 
 	for _, tt := range tests {
 		ct := &Component{DownloadBase: DownloadBases{Nexus: tt.nexus}}
-		if got := nexusArtifactIDs(ct, tt.variant); !slices.Equal(got, tt.want) {
+		if got := nexusArtifactIDs(ct, &geneosOptions{variant: tt.variant}); !slices.Equal(got, tt.want) {
 			t.Errorf("nexusArtifactIDs(%q, %q) = %v, want %v", tt.nexus, tt.variant, got, tt.want)
 		}
 	}

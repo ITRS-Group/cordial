@@ -24,8 +24,10 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/url"
+	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -41,6 +43,8 @@ import (
 var installCmdLocal, installCmdNoSave, installCmdUpdate, installCmdForce, installCmdNexus, installCmdSnapshot bool
 var installCmdBase, installCmdOverride, installCmdVersion, installCmdUsername string
 var installCmdDownloadOnly, installCmdAllTypes bool
+var installCmdJRE string
+var installCmdPlatform, installCmdOS, installCmdArch string
 var installCmdPassword config.Secret
 var installCmdHeaders values.NameValues
 var installCmdArchives []string
@@ -59,6 +63,10 @@ func init() {
 	installCmd.MarkFlagsMutuallyExclusive("nosave", "download")
 	installCmd.MarkFlagsMutuallyExclusive("local", "download")
 
+	installCmd.Flags().StringVarP(&installCmdPlatform, "platform", "P", "", "With --download, fetch for platform `ID` (e.g. el8, el9) instead of the local host's.\nUse `none` for the generic release")
+	installCmd.Flags().StringVarP(&installCmdOS, "os", "o", "", "With --download, fetch for operating system `OS` (linux or windows) instead of the local host's")
+	installCmd.Flags().StringVarP(&installCmdArch, "arch", "a", "", "With --download, fetch for CPU architecture `ARCH` (amd64 or arm64) instead of the local host's")
+
 	installCmd.Flags().BoolVarP(&installCmdUpdate, "update", "U", false, "Update the base directory symlink, will restart unprotected instances")
 	installCmd.Flags().BoolVarP(&installCmdForce, "force", "F", false, "Force restart of protected instances, implies --update")
 
@@ -71,6 +79,8 @@ func init() {
 	installCmd.Flags().BoolVarP(&installCmdNexus, "nexus", "N", false, "Download from nexus.itrsgroup.com. Requires auth.")
 	installCmd.Flags().BoolVarP(&installCmdSnapshot, "snapshots", "S", false, "Download from nexus snapshots (pre-releases), not releases. Requires -N")
 
+	installCmd.Flags().StringVar(&installCmdJRE, "jre", "", "Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.\nValues are yes, no or auto; default for netprobe is yes and for minimal is no")
+	installCmd.Flags().Lookup("jre").NoOptDefVal = "yes"
 	installCmd.Flags().BoolVar(&installCmdAllTypes, "all", false, "Install all types available, not just those types already installed")
 	installCmd.Flags().StringArrayVarP(&installCmdArchives, "archive", "A", nil, "URL or file path to release archive\nor a directory to search for local release archives.\nLocal paths imply --local; repeat as required")
 
@@ -100,6 +110,18 @@ geneos package install -N md-gateway-EXCH --update
 	},
 	RunE: func(command *cobra.Command, _ []string) (err error) {
 		log := log.With("command", "package install")
+		if !installCmdDownloadOnly && (installCmdPlatform != "" || installCmdOS != "" || installCmdArch != "") {
+			return errors.New("--platform/-P, --os/-o and --arch/-a require --download/-D")
+		}
+		if _, err = geneos.ParseJRE(installCmdJRE); err != nil {
+			return err
+		}
+		if installCmdOS != "" && installCmdOS != "linux" && installCmdOS != "windows" {
+			return fmt.Errorf("invalid --os %q, must be linux or windows", installCmdOS)
+		}
+		if installCmdArch != "" && !geneos.ValidArch(installCmdArch) {
+			return fmt.Errorf("invalid --arch %q, must be amd64 or arm64", installCmdArch)
+		}
 		if installCmdDownloadOnly {
 			if installCmdLocal || installCmdBase != "active_prod" || installCmdUpdate || installCmdNoSave || installCmdOverride != "" {
 				return errors.New("flag --download/-D set with other incompatible options")
@@ -172,6 +194,7 @@ geneos package install -N md-gateway-EXCH --update
 				geneos.NoSave(true),
 				geneos.OverrideVersion(installCmdOverride),
 				geneos.Variant(variant),
+				geneos.JRE(installCmdJRE),
 			}
 
 			// every source that is not installed, other than because it
@@ -337,9 +360,11 @@ geneos package install -N md-gateway-EXCH --update
 			geneos.UseNexus(installCmdNexus),
 			geneos.UseNexusSnapshots(installCmdSnapshot),
 			geneos.Variant(variant),
+			geneos.JRE(installCmdJRE),
 		}
 
 		if installCmdDownloadOnly {
+			options = append(options, geneos.TargetPlatform(installCmdPlatform, installCmdOS, installCmdArch))
 			archive := "."
 			if len(params) > 0 {
 				archive = params[0]
@@ -388,6 +413,7 @@ func Install(h *geneos.Host, ct *geneos.Component, options ...geneos.GeneosOptio
 
 func install(h *geneos.Host, ct *geneos.Component, explicitSource bool, options ...geneos.GeneosOption) (err error) {
 	installed := 0
+	var skipped []string
 	ctSet := ct != nil
 
 	for h := range h.OrList() {
@@ -436,6 +462,16 @@ func install(h *geneos.Host, ct *geneos.Component, explicitSource bool, options 
 						err = nil
 						continue
 					}
+					if errors.Is(err, fs.ErrNotExist) && !ctSet && !explicitSource {
+						// no component type was given, so this is
+						// every type of the selection (e.g. `--all`).
+						// Carry on past any that are not available,
+						// such as md-gateway or tr-gateway which are
+						// only on Nexus, and report them at the end.
+						skipped = append(skipped, ct.String())
+						err = nil
+						continue
+					}
 					if errors.Is(err, fs.ErrNotExist) && installCmdVersion != "latest" && !explicitSource {
 						err = nil
 						installed++
@@ -446,6 +482,10 @@ func install(h *geneos.Host, ct *geneos.Component, explicitSource bool, options 
 				installed++
 			}
 		}
+	}
+	if len(skipped) > 0 {
+		slices.Sort(skipped)
+		fmt.Fprintf(os.Stderr, "not available, skipped: %s\n", strings.Join(slices.Compact(skipped), ", "))
 	}
 	if installed == 0 {
 		if explicitSource {

@@ -193,7 +193,7 @@ func deployComponent(h *geneos.Host, pf *config.Config, opts *profileDeployOptio
 		return err
 	}
 
-	if err = installPackage(h, opts, pkgct); err != nil {
+	if err = installPackage(h, opts, pkgct, pi); err != nil {
 		return err
 	}
 
@@ -273,10 +273,21 @@ func deployTemplates(h *geneos.Host, ct *geneos.Component, pi Instance) (err err
 // installPackage installs the package for pkgct if the required version
 // is not already installed. A package that already exists is not an
 // error.
-func installPackage(h *geneos.Host, opts *profileDeployOptions, pkgct *geneos.Component) (err error) {
+func installPackage(h *geneos.Host, opts *profileDeployOptions, pkgct *geneos.Component, pi Instance) (err error) {
+	// the command line choice for a JRE overrides the profile entry
+	jre := opts.jre
+	if jre == "" {
+		if v, ok := config.Lookup[any](pi.Config, "jre"); ok {
+			jre = fmt.Sprint(v)
+		}
+	}
+	if _, err = geneos.ParseJRE(jre); err != nil {
+		return fmt.Errorf("profile entry %s: %w", pi.Name, err)
+	}
+
 	version, _ := geneos.CurrentVersion(h, pkgct, opts.base)
 	log.Debug("version", slog.String("component", pkgct.String()), slog.String("version", version))
-	if version != "unknown" && (opts.version == "latest" || opts.version == version) {
+	if version != "unknown" && (opts.version == "latest" || opts.version == geneos.VersionOnly(version)) && geneos.HasJRE(pkgct, version, jre) {
 		return nil
 	}
 
@@ -296,6 +307,7 @@ func installPackage(h *geneos.Host, opts *profileDeployOptions, pkgct *geneos.Co
 	}
 	installOptions := []geneos.GeneosOption{
 		geneos.Version(opts.version),
+		geneos.JRE(jre),
 		geneos.Basename(opts.base),
 		geneos.UseRoot(config.Get[string](h.Config, cordial.ExecutableName())),
 		geneos.LocalOnly(opts.local),

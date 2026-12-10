@@ -18,9 +18,11 @@ limitations under the License.
 package geneos
 
 import (
+	"fmt"
 	"io"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/itrs-group/cordial/pkg/config"
 )
@@ -47,7 +49,11 @@ type geneosOptions struct {
 	override              bool
 	overrideVersion       string
 	password              config.Secret
+	jre                   string
 	platformId            string
+	platformSet           bool
+	targetOS              string
+	targetArch            string
 	promptRootDir         func(string, ...any) (string, error)
 	restart               []Instance
 	signingBundle         string
@@ -288,7 +294,47 @@ func Basename(basename string) GeneosOption {
 func SetPlatformID(platform string) GeneosOption {
 	return func(d *geneosOptions) {
 		d.platformId = platform
+		d.platformSet = true
 	}
+}
+
+// TargetPlatform overrides the platform ID, OS and CPU architecture
+// used to select a release download, which would otherwise come from
+// the target host. Empty values leave the host's value in place. The
+// platform may be given as a bare ID, e.g. `el8`, or the special value
+// `none` to select the generic (non-platform specific) release.
+func TargetPlatform(platform, osname, arch string) GeneosOption {
+	return func(d *geneosOptions) {
+		if platform != "" {
+			if platform == "none" {
+				platform = ""
+			} else if !strings.Contains(platform, ":") {
+				platform = "platform:" + platform
+			}
+			d.platformId = platform
+			d.platformSet = true
+		}
+		if platform == "" && osname != "" && osname != "linux" {
+			// host's Linux platform ID is meaningless for other OSes
+			d.platformSet = true
+		}
+		d.targetOS = osname
+		d.targetArch = arch
+	}
+}
+
+// targetOSArch returns the OS name and download architecture name to
+// use for a download, using any overrides in preference to the host.
+func (d *geneosOptions) targetOSArch() (osname, arch string) {
+	osname = d.targetOS
+	if osname == "" {
+		osname = config.Get[string](d.host.Config, "os")
+	}
+	arch = d.targetArch
+	if arch == "" {
+		arch = config.Get[string](d.host.Config, "arch")
+	}
+	return osname, osMap[arch]
 }
 
 // UseRoot sets the Geneos installation home directory (aka `geneos` in
@@ -359,4 +405,52 @@ func UseArchive(archive io.ReadCloser, name string, size int64) GeneosOption {
 		d.archivename = name
 		d.archivesize = size
 	}
+}
+
+// ParseJRE validates and normalises a JRE choice, as given to the JRE
+// option or a `--jre` flag. The result is one of "yes", "no" or "" for
+// the default for the component.
+func ParseJRE(value string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "auto", "default":
+		return "", nil
+	case "yes", "y", "true", "on", "1", "jre":
+		return "yes", nil
+	case "no", "n", "false", "off", "0", "nojre":
+		return "no", nil
+	}
+	return "", fmt.Errorf("invalid jre option %q, must be one of yes, no or auto: %w", value, ErrInvalidArgs)
+}
+
+// JRE selects whether to use release packages that bundle a Java
+// runtime, for components that have both forms (see [Component].JRE),
+// and is ignored for all others. The value is "yes", "no" or "auto" (or
+// empty) to use the default for the component, see [ParseJRE]. An
+// invalid value is treated as "auto" so callers should validate first.
+func JRE(value string) GeneosOption {
+	return func(d *geneosOptions) {
+		d.jre, _ = ParseJRE(value)
+	}
+}
+
+// jreChoice returns whether the release package selected for ct should
+// bundle a JRE, and if that choice was explicit rather than defaulted.
+// If ct has no JRE forms then supported is false.
+func (d *geneosOptions) jreChoice(ct *Component) (supported, want, explicit bool) {
+	if ct == nil || !ct.JRE {
+		return
+	}
+	switch d.jre {
+	case "yes":
+		return true, true, true
+	case "no":
+		return true, false, true
+	}
+	return true, ct.JREDefault, false
+}
+
+// archiveHasJRE returns true if the archive filename is for a package
+// that bundles a JRE
+func archiveHasJRE(filename string) bool {
+	return strings.Contains(filename, "-jre-")
 }

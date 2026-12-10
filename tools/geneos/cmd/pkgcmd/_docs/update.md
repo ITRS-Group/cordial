@@ -13,3 +13,5 @@ The `package update` command will create new base links given with the `--base`/
 Base links that are in use by protected instance are not updated without the `--force`/`-F` option. Because multiple instances of a component often share the same base link, if any instance is protected then no update is done without `--force`/`-F`.
 
 Otherwise, by default any running instances that use the base link that is being upgraded will be restarted around the update. While not recommended you can prevent this by passing a false value to the `--restart`/`-R` option (`--restart=false`). 
+
+For the `netprobe` and `minimal` types, from release 7.13.0 there are packages with and without a bundled Java runtime, installed as `VERSION+jre` and `VERSION`. If both are installed for the same release then `--jre` selects which is linked, with `yes` or `no`, and otherwise the default is the package with a JRE for `netprobe` and without for `minimal`. See `package install` for details.

@@ -55,6 +55,7 @@ type initCmdOptions struct {
 	Force                 bool
 	GatewayTemplate       string
 	Insecure              bool
+	JRE                   string
 	LicenseFile           string
 	Logs                  bool
 	Minimal               bool
@@ -117,6 +118,8 @@ func init() {
 	initCmd.PersistentFlags().BoolVarP(&initOptions.Snapshot, "snapshots", "S", false, "Download from nexus snapshots. Implies -N")
 
 	initCmd.PersistentFlags().StringVarP(&initOptions.Version, "version", "V", "latest", "Download matching `VERSION`, defaults to latest. Doesn't work for EL8 archives.")
+	initCmd.PersistentFlags().StringVar(&initOptions.JRE, "jre", "", "Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.\nValues are yes, no or auto; default for netprobe is yes and for minimal is no")
+	initCmd.PersistentFlags().Lookup("jre").NoOptDefVal = "yes"
 	initCmd.PersistentFlags().StringVarP(&initOptions.DLUsername, "username", "u", "", "Username for downloads (password prompted)")
 
 	initCmd.PersistentFlags().StringVarP(&initOptions.GatewayTemplate, "gateway-template", "w", "", "A gateway template file")
@@ -155,6 +158,9 @@ geneos init
 	//
 	// TODO: Call any registered initializer funcs from components
 	RunE: func(command *cobra.Command, argsInput []string) (err error) {
+		if _, err = geneos.ParseJRE(initOptions.JRE); err != nil {
+			return err
+		}
 		log := log.With("command", "init")
 
 		if command.Flag("restore").Changed && initOptions.Restore == "" {
@@ -310,6 +316,7 @@ geneos init
 					profile.WithNexus(initOptions.Nexus),
 					profile.WithSnapshot(initOptions.Snapshot),
 					profile.WithVersion(initOptions.Version),
+					profile.WithJRE(initOptions.JRE),
 					profile.WithUsername(initOptions.DLUsername),
 					profile.WithStartAfterAdd(true),
 				); deployErr != nil {
@@ -363,6 +370,7 @@ geneos init
 func (opts initCmdOptions) installRestoredReleases(h *geneos.Host) error {
 	options := []geneos.GeneosOption{
 		geneos.Version(opts.Version),
+		geneos.JRE(opts.JRE),
 		geneos.Source(opts.Archive),
 		geneos.Override(opts.Force),
 		geneos.UseNexus(opts.Nexus || opts.Snapshot),
