@@ -38,7 +38,9 @@ The parameters described below are specific to the Gateway component.
 
 * `setup` (Default: `${config:home}/gateway.setup.xml`)
 
-  The Gateway setup file. If this is set to `none` or an empty string then no `-setup` option is passed on the command line. This allows for Centralised Config with Gateway Hub or Obcerv.
+  The Gateway setup file, as the path to a local file. The main setup file cannot be a URL. `geneos` will not start an instance whose `setup` is a URL, because the setup is checked as a local file and the file does not exist. If a Gateway is started by other means with a URL for its `-setup` option, it logs `Setup filename specified on the command line is invalid` and starts with the file `gateway.setup.xml` in its working directory, which may be a different setup. To read configuration from a URL use a remote include file, see `includes` below.
+
+  If this is set to `none` or an empty string then no `-setup` option is passed on the command line. This allows for Centralised Config with Gateway Hub or Obcerv.
 
 * `licdhost` (Default: `localhost`)
 
@@ -103,6 +105,8 @@ A default `gateway.setup.xml` file is also created from the template(s) installe
   ```
 
   The setting value is `priority:path` and path can be a relative or absolute path or a URL. In the case of a URL the source is NOT downloaded but instead the URL is written as-is in the template output.
+
+  A URL is an include file that the Gateway downloads itself, not `geneos`. The Gateway keeps a copy in the `cache` directory in its working directory and uses that copy if the web server cannot be reached, for example at a restart. If the Gateway is configured with a reload interval, it checks a remote file at each interval using a `HEAD` request and downloads it only if the `Last-Modified` header has changed, so the web server must send that header.
 
 ### Centralised Configuration
 
