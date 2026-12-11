@@ -58,6 +58,7 @@ tools/dv2email/dv2email
 tools/files2dv/files2dv
 tools/files2dv/samples/file.txt
 tools/gateway-reporter/gateway-reporter
+/geneos
 tools/geneos/geneos
 tools/geneos/utils/docs/docs
 tools/sso-diag/sso-diag
