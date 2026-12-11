@@ -65,6 +65,11 @@ func ValidArch(arch string) bool {
 	return ok
 }
 
+// archiveCopiedFromCache is the size returned by OpenArchive, for a
+// download to a directory, when the archive was copied from the download
+// cache and not fetched from the download site.
+const archiveCopiedFromCache = -2
+
 // OpenArchive locates and returns an io.ReadCloser for an archive for
 // the component ct.
 //
@@ -180,9 +185,13 @@ func OpenArchive(h *Host, ct *Component, options ...GeneosOption) (body io.ReadC
 	}
 	basedir := h.PathTo("packages", ctFromFile.String(), version)
 
-	if _, err = h.Stat(basedir); err == nil {
-		resp.Body.Close()
-		return nil, filename, 0, fs.ErrExist
+	// an installed release only matters for an install; a request to
+	// download to a directory must still produce the archive there
+	if !opts.downloadonly {
+		if _, err = h.Stat(basedir); err == nil {
+			resp.Body.Close()
+			return nil, filename, 0, fs.ErrExist
+		}
 	}
 
 	LOCAL.MkdirAll(opts.source, 0775)
@@ -193,6 +202,16 @@ func OpenArchive(h *Host, ct *Component, options ...GeneosOption) (body io.ReadC
 			log.Debug("not downloading, file with same size already exists", slog.String("file", archivePath))
 			resp.Body.Close()
 			return f, filename, -1, nil
+		}
+	}
+
+	// when downloading to a directory other than the download cache,
+	// copy an archive of the same size from the cache instead of
+	// fetching it again
+	if opts.downloadonly {
+		if f, ok := copyFromDownloadCache(filename, archivePath, resp.ContentLength); ok {
+			resp.Body.Close()
+			return f, filename, archiveCopiedFromCache, nil
 		}
 	}
 
@@ -421,4 +440,52 @@ func unarchive(h *Host, ct *Component, archive io.Reader, filename string, files
 func ArchiveIsVariant(ct *Component, filename, variant string) bool {
 	_, _, platform, _, err := FilenameToComponentVersion(ct, filename)
 	return err == nil && platform == variant
+}
+
+// copyFromDownloadCache copies the archive filename from the local
+// download cache to dest, if the cache holds a file of that name with
+// exactly size bytes, and returns dest opened for reading. A size that
+// is not known (negative) or differs, a destination that is the cache
+// file itself, or any error means that the caller must download the
+// archive instead. The copy is made through a hidden temporary file, so
+// a failed copy is never left as a valid archive.
+func copyFromDownloadCache(filename, dest string, size int64) (f *os.File, ok bool) {
+	cachePath := filepath.Join(LocalRoot(), "packages", "downloads", filename)
+	if size < 0 || filepath.Clean(cachePath) == filepath.Clean(dest) {
+		return nil, false
+	}
+	s, err := LOCAL.Stat(cachePath)
+	if err != nil || s.Size() != size {
+		return nil, false
+	}
+	in, err := os.Open(cachePath)
+	if err != nil {
+		return nil, false
+	}
+	defer in.Close()
+	tmp, err := os.CreateTemp(filepath.Dir(dest), ".download-*")
+	if err != nil {
+		return nil, false
+	}
+	tmpPath := tmp.Name()
+	if _, err = io.Copy(tmp, in); err == nil {
+		err = tmp.Close()
+	} else {
+		tmp.Close()
+	}
+	if err == nil {
+		err = os.Chmod(tmpPath, 0664)
+	}
+	if err == nil {
+		err = os.Rename(tmpPath, dest)
+	}
+	if err != nil {
+		os.Remove(tmpPath)
+		return nil, false
+	}
+	log.Debug("copied archive from the download cache", slog.String("from", cachePath), slog.String("to", dest))
+	if f, err = os.Open(dest); err != nil {
+		return nil, false
+	}
+	return f, true
 }

@@ -70,6 +70,8 @@ For "attributes" elements, the following modifications are available:
 
 Attribute actions only apply when the XPath already contains a Managed Entity. They do not create one, so actions are ignored when the path stops before the Managed Entity. Adding an Attribute initializes the map when the Managed Entity exists but has no Attributes. To create a Managed Entity explicitly, use `--entity set:NAME`; use `--entity keep` to preserve an existing Managed Entity name while changing its Attributes.
 
+Attribute actions also update the places where attributes appear only as information. These are the filter paths in modifier records, the label text in dashboard text layouts such as `managedEntity(DASHBOARD=PROD)`, and the data item paths and display text in the startup data that `geneos adb edit` or `--keep-startup-data` keeps. The summary reports them as modifier filters, labels and startup-data lines updated. Label text changes only when no Gateway, Probe, Sampler, Dataview or Entity-name filter is given, and any Attribute filter must match the label.
+
 Modifications are applied in the order given on the command line and there is no priority or precedence among them.
 
 ## Usage
@@ -160,6 +162,7 @@ geneos adb clean [flags] [PATH...]
       --skip-links[=true|false]          Skip processing of link elements
       --keep-startup-data[=true|false]   Keep startup data (default is to remove)
       --allow-root[=true|false]          allow running as root (not recommended)
+                                         Can also be set with geneos config set allow-root=true
   -G, --config string                    config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                    Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string                  profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)

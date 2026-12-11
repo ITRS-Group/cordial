@@ -38,6 +38,7 @@ geneos tls migrate [TYPE] [NAME...] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -c, --check[=true|false]        check if instance is already migrated
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -n, --dry-run[=true|false]      List the instances selected, without acting on them.

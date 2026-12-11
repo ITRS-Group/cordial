@@ -212,8 +212,11 @@ func Install(h *Host, ct *Component, options ...GeneosOption) (err error) {
 	defer archive.Close()
 
 	if opts.downloadonly {
-		if filesize == -1 {
+		switch filesize {
+		case -1:
 			fmt.Printf("%s archive already downloaded to %s\n", ct, filepath.Join(opts.source, filename))
+		case archiveCopiedFromCache:
+			fmt.Printf("%s archive copied from the download cache to %s, not downloaded again\n", ct, filepath.Join(opts.source, filename))
 		}
 		return
 	}

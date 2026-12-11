@@ -8,7 +8,7 @@ Archive files, URLs and directories can also be supplied with `--archive`/`-A`. 
 
 If a component TYPE is given on the command line then installation is limited to that component type, otherwise all components types matching existing components are installed.
 
-To install all component types use the `--all` flag. Its former `-A` shorthand now selects `--archive`, matching `deploy` and `init`.
+To install all component types use the `--all` flag. Its former `-A` shorthand now selects `--archive`, matching `deploy` and `init`. When no component type is given, such as with `--all`, a component that is not available from the download site, for example `md-gateway` and `tr-gateway` which are only on Nexus (use `--nexus`/`-N`), is skipped and listed at the end, and the others are still installed. Naming a component that is not available is an error.
 
 Components with package variants, such as the exchange packages of `md-gateway` and `tr-gateway`, also accept `TYPE-VARIANT`, e.g. `md-gateway-EXCH` where `EXCH` is the exchange variant. Only archives, files and Nexus artifacts for that variant are then used. Only variants of these components are published to Nexus, so installing `md-gateway` or `tr-gateway` from Nexus without a variant fails. For example, `geneos package install -N md-gateway-EXCH --update`. See `geneos help md-gateway` for details.
 
@@ -36,6 +36,12 @@ Installations can be limited to a specific host with the global `--host`/`-H` op
 
 Finally, if you just want to download releases and not install them - so you can put them on a shred drive for example - then you can use the `--download`/`-D` option. This will download the selected releases to the current directory, or if you give a single directory on the command line then to that directory, which is created if it does not exist. More than one directory is an error. Downloads come from the download site only, so `--archive`/`-A` cannot be used with this option. Note that this option makes no sense with a number of other command line options and will error if those are given, e.g. `--local/-L` and so on.
 
+When downloading you can fetch releases for a different type of server than the one you are running on with the `--platform`/`-P`, `--os`/`-o` and `--arch`/`-a` options. These are only valid with `--download`/`-D` and each overrides the value that would otherwise be taken from the local host. `--platform` takes a Linux platform ID such as `el8` or `el9`, or `none` for the generic release; `--os` is `linux` or `windows`; and `--arch` is `amd64` or `arm64`. For example, `geneos package install -D -P el8 gateway /srv/share` downloads the EL8 gateway release. The usual restrictions for platform-specific downloads still apply, e.g. specific versions cannot be selected for `el8` before 7.12. When `--os` is not `linux` and no platform is given then no platform is used.
+
+From release 7.13.0 the Netprobe packages come in two forms: with a bundled Java runtime (JRE), such as `geneos-netprobe-standard-jre-7.13.0-linux-x64.tar.gz`, and without. Use the `--jre` option to choose between them for the `netprobe` and `minimal` types; the option is ignored for all other types. Values are `yes`, `no` or `auto`, and `--jre` on its own means `yes`. The default, `auto`, uses the package with a JRE for `netprobe`, the standard Netprobe with the Collection Agent, which needs a JRE for its Java-based plug-ins, and the package without a JRE for `minimal`. Releases before 7.13.0 have no JRE package, so the default installs the plain release for those. An explicit `yes` for a release with no JRE package is an error.
+
+A package with a JRE is installed as version `VERSION+jre`, e.g. `7.13.0+jre`, so that both forms of the same release can be installed side by side. If both forms are installed then `package update` uses the same choice to select which one to link.
+
 To use a proxy, when direct connectivity from your server may not be available, set the appropriate environment variables as detailed in the Go documentation: <https://pkg.go.dev/net/http#ProxyFromEnvironment>. The values of these variables are the same as for the industry-standard examples you will find on the web.
 
 The default timeout for a single download is 60 seconds. This may be too short for larger downloads or if your network connection is slow. You can change this with the `download.timeout` configuration parameter, e.g. `geneos config set download.timeout=120s` to set it to 120 seconds. The value must be a valid Go duration string, e.g. `30s`, `1m`, `1h30m` and so on.
@@ -57,6 +63,10 @@ geneos package install [flags] [TYPE] [FILE|URL...]
                                   * Implied if files or directories are given on command line.
   -D, --download[=true|false]     Download only, to the current directory or to a single DIRECTORY given on the command line.
                                   Cannot be combined with --nosave, --local or --archive
+  -P, --platform ID               With --download, fetch for platform ID (e.g. el8, el9) instead of the local host's.
+                                  Use `none` for the generic release
+  -o, --os OS                     With --download, fetch for operating system OS (linux or windows) instead of the local host's
+  -a, --arch ARCH                 With --download, fetch for CPU architecture ARCH (amd64 or arm64) instead of the local host's
   -U, --update[=true|false]       Update the base directory symlink, will restart unprotected instances
   -F, --force[=true|false]        Force restart of protected instances, implies --update
   -b, --base string               Override the base active_prod link name (default "active_prod")
@@ -65,6 +75,8 @@ geneos package install [flags] [TYPE] [FILE|URL...]
   -O, --override string           Override the TYPE:VERSION for archive files with non-standard names
   -N, --nexus[=true|false]        Download from nexus.itrsgroup.com. Requires auth.
   -S, --snapshots[=true|false]    Download from nexus snapshots (pre-releases), not releases. Requires -N
+      --jre string[="yes"]        Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.
+                                  Values are yes, no or auto; default for netprobe is yes and for minimal is no
       --all[=true|false]          Install all types available, not just those types already installed
   -A, --archive stringArray       URL or file path to release archive
                                   or a directory to search for local release archives.
@@ -72,6 +84,7 @@ geneos package install [flags] [TYPE] [FILE|URL...]
       --header NAME=VALUE         HTTP header in the format NAME=VALUE
                                   (Repeat as required)
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)

@@ -55,6 +55,8 @@ See [highlights](HIGHLIGHTS.md#v1320) for more context and [update notes](UPDATE
 
 ## Version v1.32.0 Fixes
 
+* **`geneos package install --download`:** A download to a directory now writes the archive there even when the same release is already installed. Previously it reported that the release was "already downloaded" and wrote nothing. If the download cache (`packages/downloads`) already holds the archive with the same size, it is copied to the directory instead of being fetched again, and the command says that it copied the archive.
+
 * **`geneos adb clean` attribute actions:** Attribute actions now also update modifier filter paths, text layout labels such as `managedEntity(DASHBOARD=PROD)` and data item paths in kept `.dbo` startup data, so converted dashboards no longer carry the old attribute value in unused places.
 
 * **`geneos gateway` setup URLs:** The documentation now says that a Gateway setup file cannot be a URL, only include files can, and describes how the Gateway caches and refreshes a remote include.

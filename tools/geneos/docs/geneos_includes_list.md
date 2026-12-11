@@ -55,6 +55,7 @@ geneos includes list [NAMES...] [flags]
 ```text
   -a, --all[=true|false]          List all include files, including those in versioned directories
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -f, --format string             Specify the output format for the include list. Supported formats are 'column', 'csv', 'json', 'pretty', 'table' and 'toolkit'. (default "column")
   -g, --gateway[=true|false]      List include files by gateway usage

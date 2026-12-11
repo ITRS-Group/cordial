@@ -9,6 +9,8 @@ Each value is in the form of `KEY=VALUE` where key is the configuration item and
 
 While you can set arbitrary keys only some have any meaning. The most important one is `geneos`, the path to the root directory of the Geneos installation managed by the program. If you change or remove this value you may break the functionality of the program, so please be careful.
 
+Another is `allow-root`. Set it to `true`, with `geneos config set allow-root=true`, to allow `geneos` to run as root without giving the `--allow-root` option each time. It applies to every command run as root by anyone who reads the configuration file you set it in, so avoid setting it in the shared `/etc/geneos/geneos.json`.
+
 Set the installation's site name with `geneos config set site=acme`. Choose a name representing the company, customer, or client using the Geneos deployment, rather than a region or environment; for example, `acme` represents Acme Corp.
 
 > [!NOTE]
@@ -33,6 +35,7 @@ geneos config set [KEY=VALUE...] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)

@@ -36,7 +36,7 @@ The supplied bundle can be either in PEM or PFX/PKCS#12 format.
 
 PEM formatted data containing the required certificates and private key for signing new certificates can be obtained using `geneos tls export` on your existing Geneos server. PEM bundles can be local files, URLs or formatted text prefixed with `pem:`.
 
-PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--signing-bundle-password` flag or in an environment variable `ITRS_SIGNING_BUNDLE_PASSWORD`. In both cases the password can be encoded using Coridal expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
+PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--signing-bundle-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Cordial expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
 
 ## Restoring From Backup
 
@@ -113,18 +113,23 @@ geneos init [PROFILE] [flags] [DIRECTORY]
                                          PFX/PKCS#12 must be files and are identified by the .pfx or .p12 file extension
       --signing-bundle-password SECRET   Password for PFX/PKCS#12 certificate file.
                                          You will be prompted if required and not supplied as an argument.
+                                         The default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.
+                                         The password can be in cordial expandable format.
       --insecure[=true|false]            Do not create internal certificates for TLS support
   -A, --archive string                   URL, file, or directory of releases for installation.
                                          Local paths use local archives only
   -N, --nexus[=true|false]               Download from nexus.itrsgroup.com. Requires ITRS internal credentials
   -S, --snapshots[=true|false]           Download from nexus snapshots. Implies -N
   -V, --version VERSION                  Download matching VERSION, defaults to latest. Doesn't work for EL8 archives. (default "latest")
+      --jre string[="yes"]               Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.
+                                         Values are yes, no or auto; default for netprobe is yes and for minimal is no
   -u, --username string                  Username for downloads (password prompted)
   -e, --env NAME=VALUE                   Environment variable for instance start-up in the format NAME=VALUE
                                          (Repeat as required)
       --header NAME=VALUE                HTTP header in the format NAME=VALUE
                                          (Repeat as required)
       --allow-root[=true|false]          allow running as root (not recommended)
+                                         Can also be set with geneos config set allow-root=true
   -G, --config string                    config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                    Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string                  profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)

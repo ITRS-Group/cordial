@@ -30,7 +30,7 @@ The stages that deploy goes through will help you choose the options you need:
 
    If the destination for the deployment is a configured remote host then the GENEOS_HONE path configured for that host is always used and the `--geneos`/`-D` option will result in an error if the path is different to the one configured for the remote.
 
-2. If an existing release is installed for the component `TYPE` and a base link (set with `--base`/`-b`, defaulting to `active_prod`) is present then this is used, otherwise `deploy` will install the release selected with the `--version`/`-V` option (default `latest`) either from the official download site or from a local archive. If `--archive`/`-A` is a directory then it is searched for a suitable release archive using the standard naming convention for downloads. If you need to install from a specific file that does not conform to the normal naming conventions then you can override the TYPE and VERSION with the `--override`/`-O` option.
+2. If an existing release is installed for the component `TYPE` and a base link (set with `--base`/`-b`, defaulting to `active_prod`) is present then this is used, otherwise `deploy` will install the release selected with the `--version`/`-V` option (default `latest`) either from the official download site or from a local archive. For `netprobe` and `minimal` types the `--jre` option selects the release package with or without a bundled Java runtime (from 7.13.0); the default is with a JRE for `netprobe` and without for `minimal`, see `package install`. A profile entry can also set `jre`, which `--jre` overrides. If `--archive`/`-A` is a directory then it is searched for a suitable release archive using the standard naming convention for downloads. If you need to install from a specific file that does not conform to the normal naming conventions then you can override the TYPE and VERSION with the `--override`/`-O` option.
 
    Please note that if there is already an instance installed but using a separate version then the base link will **NOT** be updated automatically. The release will be downloaded and installed but you will have to also perform a `geneos update` to ensure that other instances are restarted in a controlled way.
 
@@ -62,7 +62,7 @@ In both cases the supplied bundle can be either in PEM or PFX/PKCS#12 format.
 
 PEM formatted data containing the required certificates and private key for signing new certificates can be obtained using `geneos tls export` on your existing Geneos server. If you have been give a certificate and key file from a non-Geneos system then you have to make sure they are in PEM format and you can pass them in using the separate flags. The certificate file should also contain any parent certificates required for verification. PEM bundles can be local files, URLs or formatted text prefixed with `pem:`.
 
-PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--certs-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Coridal expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
+PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--certs-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Cordial expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
 
 ## AES Key Files
 
@@ -108,6 +108,7 @@ geneos deploy [flags] TYPE [NAME] [KEY=VALUE...]
                                       PFX/PKCS#12 must be files and are identified by the .pfx or .p12 file extension
       --certs-password SECRET         Password for PFX/PKCS#12 signing or certificate bundle file.
                                       You will be prompted if required and have not supplied one as an argument.
+                                      The default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.
                                       The password can be in cordial expandable format.
       --insecure[=true|false]         Do not initialise TLS subsystem.
                                       Ignored if --certs-bundle is given.
@@ -130,6 +131,8 @@ geneos deploy [flags] TYPE [NAME] [KEY=VALUE...]
                                       Local paths imply --local
   -O, --override [TYPE:]VERSION       Override the [TYPE:]VERSION for archive
                                       files with non-standard names
+      --jre string[="yes"]            Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.
+                                      Values are yes, no or auto; default for netprobe is yes and for minimal is no
       --nexus[=true|false]            Download from nexus.itrsgroup.com
                                       Requires ITRS internal credentials
       --snapshots[=true|false]        Download from nexus snapshots
@@ -154,6 +157,7 @@ geneos deploy [flags] TYPE [NAME] [KEY=VALUE...]
       --header NAME=VALUE             HTTP header in the format NAME=VALUE
                                       (Repeat as required)
       --allow-root[=true|false]       allow running as root (not recommended)
+                                      Can also be set with geneos config set allow-root=true
   -G, --config string                 config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                 Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string               profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)

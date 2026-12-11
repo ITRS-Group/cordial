@@ -16,6 +16,7 @@ geneos command [TYPE] [NAME...]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -e, --env NAME=VALUE            Extra environment variable (Repeat as required)
   -x, --extras string             Extra args passed to process, split on spaces and quoting ignored

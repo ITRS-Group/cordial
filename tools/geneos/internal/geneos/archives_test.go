@@ -155,3 +155,96 @@ func TestArchiveSourceOptionPrecedence(t *testing.T) {
 		})
 	}
 }
+
+// TestDownloadOnlyWritesTheArchiveForAnInstalledRelease checks that a
+// request to download to a directory produces the archive there even
+// when the release is already installed, and that an archive of the
+// same size in the download cache is copied and not fetched again.
+func TestDownloadOnlyWritesTheArchiveForAnInstalledRelease(t *testing.T) {
+	const filename = "geneos-netprobe-7.1.0-linux-x64.tar.gz"
+	root := t.TempDir()
+	setTestHosts(t, root)
+	previousRoot := config.Get[string](config.Global(), cordial.ExecutableName())
+	previousURL := config.Get[string](config.Global(), "download.url")
+	t.Cleanup(func() {
+		config.Set(config.Global(), cordial.ExecutableName(), previousRoot)
+		config.Set(config.Global(), "download.url", previousURL)
+	})
+	config.Set(config.Global(), cordial.ExecutableName(), root)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			http.Error(w, "authentication required", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
+		_, _ = io.WriteString(w, "from-server")
+	}))
+	defer server.Close()
+	config.Set(config.Global(), "download.url", server.URL+"/")
+
+	ct := &Component{Name: "netprobe", DownloadBase: DownloadBases{Default: "netprobe"}}
+	// the release is installed
+	ctFromFile, version, platform, _, _ := FilenameToComponentVersion(ct, filename)
+	if platform != "" {
+		version += "+" + platform
+	}
+	if err := os.MkdirAll(LOCAL.PathTo("packages", ctFromFile.String(), version), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cache := filepath.Join(root, "packages", "downloads")
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	open := func(dest string, wantCopied bool) {
+		t.Helper()
+		body, name, size, err := OpenArchive(LOCAL, ct, Source(dest), DownloadOnly(true), Version("latest"), Onto(LOCAL),
+			Username("user"), Password(config.Secret("secret")))
+		if err != nil {
+			t.Fatalf("OpenArchive(download only) = %v, want the archive despite the installed release", err)
+		}
+		body.Close()
+		if copied := size == archiveCopiedFromCache; copied != wantCopied {
+			t.Fatalf("size = %d, copied from the cache = %v, want %v", size, copied, wantCopied)
+		}
+		if name != filename {
+			t.Fatalf("filename = %q, want %q", name, filename)
+		}
+	}
+	read := func(dir string) string {
+		t.Helper()
+		b, err := os.ReadFile(filepath.Join(dir, filename))
+		if err != nil {
+			t.Fatalf("archive not written to %s: %v", dir, err)
+		}
+		return string(b)
+	}
+
+	// no cached copy: downloaded to the directory
+	dest1 := t.TempDir()
+	open(dest1, false)
+	if got := read(dest1); got != "from-server" {
+		t.Errorf("downloaded archive = %q, want the server content", got)
+	}
+
+	// a cached copy of the same size, with different content, is copied
+	if err := os.WriteFile(filepath.Join(cache, filename), []byte("from-cache!"), 0o664); err != nil {
+		t.Fatal(err)
+	}
+	dest2 := t.TempDir()
+	open(dest2, true)
+	if got := read(dest2); got != "from-cache!" {
+		t.Errorf("archive = %q, want the copy from the download cache", got)
+	}
+
+	// a cached copy of a different size is not trusted
+	if err := os.WriteFile(filepath.Join(cache, filename), []byte("short"), 0o664); err != nil {
+		t.Fatal(err)
+	}
+	dest3 := t.TempDir()
+	open(dest3, false)
+	if got := read(dest3); got != "from-server" {
+		t.Errorf("archive = %q, want a download when the cached size differs", got)
+	}
+}

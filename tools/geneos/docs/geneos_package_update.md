@@ -16,6 +16,8 @@ Base links that are in use by protected instance are not updated without the `--
 
 Otherwise, by default any running instances that use the base link that is being upgraded will be restarted around the update. While not recommended you can prevent this by passing a false value to the `--restart`/`-R` option (`--restart=false`). 
 
+For the `netprobe` and `minimal` types, from release 7.13.0 there are packages with and without a bundled Java runtime, installed as `VERSION+jre` and `VERSION`. If both are installed for the same release then `--jre` selects which is linked, with `yes` or `no`, and otherwise the default is the package with a JRE for `netprobe` and without for `minimal`. See `package install` for details.
+
 ## Usage
 
 ```text
@@ -27,10 +29,13 @@ geneos package update [flags] [TYPE] [VERSION]
 ```text
       --protected[=true|false]    Also act on instances marked protected
   -V, --version string            Update to this version, defaults to latest
+      --jre string[="yes"]        Select release packages with (yes) or without (no) a bundled Java runtime for netprobe and minimal types.
+                                  Default is yes for netprobe and no for minimal, if both are installed
   -b, --base string               Base name for the symlink, defaults to active_prod (default "active_prod")
   -R, --restart[=true|false]      Restart all instances that may have an update applied (default true)
   -F, --force[=true|false]        Will also update and restart protected instances
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)

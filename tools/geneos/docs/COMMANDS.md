@@ -138,6 +138,7 @@ The subsystems below group related functions together and have their own sub-com
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -208,6 +209,7 @@ geneos ac2
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -539,7 +541,7 @@ The following options are inherited from `geneos` and appear in ADB command help
 | `--config FILE`, `-G FILE` | Normal user or system Geneos configuration | Select the main `geneos` configuration file. It is not an ADB input. |
 | `--host HOSTNAME`, `-H HOSTNAME` | `all` | Host selection for instance operations. It does not make ADB commands process remote files. |
 | `--profiles FILE` | Normal user or system profile configuration | Select profile configuration. ADB commands do not apply profiles. |
-| `--allow-root` | `false` | General permission to run as root. Both ADB subcommands already permit root; ordinary file permissions still apply. |
+| `--allow-root` | `false` | General permission to run as root, which can also be set with `geneos config set allow-root=true`. Both ADB subcommands already permit root; ordinary file permissions still apply. |
 
 Use a local readable input path and a writable output location. There is no ADB-specific configuration file.
 
@@ -587,6 +589,7 @@ Additional limits:
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -671,6 +674,8 @@ For "attributes" elements, the following modifications are available:
 * `replace:NAME=/PATTERN/REPLACEMENT/` - replace the matching pattern in the attribute value with the replacement string. The pattern must be a valid Go regular expression. The replacement can only be a fixed string at this time, and placeholders are not supported. The delimiter must be a '/' and must appear at the start and end of the expression as well as a separator between `PATTERN` and `REPLACEMENT`. A '/' can be escaped in either the pattern or the replacement using a backslash. Only existing attributes with the specified NAME will be updated.
 
 Attribute actions only apply when the XPath already contains a Managed Entity. They do not create one, so actions are ignored when the path stops before the Managed Entity. Adding an Attribute initializes the map when the Managed Entity exists but has no Attributes. To create a Managed Entity explicitly, use `--entity set:NAME`; use `--entity keep` to preserve an existing Managed Entity name while changing its Attributes.
+
+Attribute actions also update the places where attributes appear only as information. These are the filter paths in modifier records, the label text in dashboard text layouts such as `managedEntity(DASHBOARD=PROD)`, and the data item paths and display text in the startup data that `geneos adb edit` or `--keep-startup-data` keeps. The summary reports them as modifier filters, labels and startup-data lines updated. Label text changes only when no Gateway, Probe, Sampler, Dataview or Entity-name filter is given, and any Attribute filter must match the label.
 
 Modifications are applied in the order given on the command line and there is no priority or precedence among them.
 
@@ -762,6 +767,7 @@ geneos adb clean [flags] [PATH...]
       --skip-links[=true|false]          Skip processing of link elements
       --keep-startup-data[=true|false]   Keep startup data (default is to remove)
       --allow-root[=true|false]          allow running as root (not recommended)
+                                         Can also be set with geneos config set allow-root=true
   -G, --config string                    config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                    Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string                  profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -797,6 +803,7 @@ geneos adb info [PATH...] [flags]
 
 ```text
       --allow-root[=true|false]    allow running as root (not recommended)
+                                   Can also be set with geneos config set allow-root=true
   -G, --config string              config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME              Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string            profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -831,7 +838,7 @@ The supplied bundle can be either in PEM or PFX/PKCS#12 format.
 
 PEM formatted data containing the required certificates and private key can be supplied either as a local file, a URL or formatted text prefixed with a `pem:` prefix. The certificate bundle should also contain any parent certificates required for verification. Root certificates are automatically added to the local trust stores `ca-bundle.pem` and `ca-bundle.db` in the Geneos `tls` directory.
 
-PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--certs-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Coridal expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
+PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--certs-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Cordial expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
 
 ## Instance Configuration Options
 
@@ -871,7 +878,9 @@ geneos add [flags] TYPE NAME [KEY=VALUE...]
       --certs-password SECRET         Password for PFX/PKCS#12 file decryption.
                                       You will be prompted if not supplied as an argument.
                                       PFX/PKCS#12 files are identified by the .pfx or .p12
-                                      file extension and only supported for instance bundles
+                                      file extension and only supported for instance bundles.
+                                      The default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.
+                                      The password can be in cordial expandable format.
       --keyfile PATH                  Keyfile PATH
       --keycrc CRC                    CRC of key file in the component's shared "keyfiles" 
                                       directory (extension optional)
@@ -893,6 +902,7 @@ geneos add [flags] TYPE NAME [KEY=VALUE...]
       --insecure[=true|false]         Do not create certificates for TLS support.
                                       Ignored if --certs-bundle is given.
       --allow-root[=true|false]       allow running as root (not recommended)
+                                      Can also be set with geneos config set allow-root=true
   -G, --config string                 config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                 Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string               profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -939,6 +949,7 @@ In addition to the functionality built-in to Geneos as described in the Gateway 
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -984,6 +995,7 @@ geneos aes decode [flags] [TYPE] [NAME...]
   -s, --source string             Alternative source for password
   -r, --raw[=true|false]          Output raw decoded value for --expandable/-e and --keyfile/-k decoding only (no prefix and no newline if not part of the secret, for scripting)
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1073,6 +1085,7 @@ geneos aes encode [flags] [TYPE] [NAME...]
   -S, --client-secret SECRET      Client Secret for --app-key, prompted if not set
   -a, --app-key-file string       App-key filename, if saving per instance, otherwise defaults to STDOUT
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1115,6 +1128,7 @@ geneos aes list [flags] [TYPE] [NAME...]
   -c, --csv[=true|false]          Output CSV
   -t, --toolkit[=true|false]      Output Toolkit formatted CSV
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1165,6 +1179,7 @@ geneos aes new [flags] [TYPE] [NAME...]
   -S, --shared[=true|false]       Write the keyfile to matching component shared directories
   -U, --update[=true|false]       Update keyfile settings on matching instances
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1205,6 +1220,7 @@ geneos aes password [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
   -p, --password SECRET           Password
@@ -1252,6 +1268,7 @@ geneos aes set [flags] [TYPE] [NAME...]
   -N, --no-roll[=true|false]      Do not roll any existing keyfile to previous keyfile setting
   -s, --shared[=true|false]       Set as a shared keyfile, using the CRC as the file name prefix
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1322,6 +1339,7 @@ geneos backup [flags] [all] | [TYPE] [NAME...]
       --aes[=true|false]          Include AES key files.
       --tls[=true|false]          Include certificates, private keys and certificate chains.
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1409,6 +1427,7 @@ geneos ca3
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1444,6 +1463,7 @@ geneos clean [flags] [TYPE] [NAME...]
   -n, --dry-run[=true|false]      List the instances selected, without acting on them.
                                   Per-instance checks, such as protection or expiry, are not applied
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1484,6 +1504,7 @@ geneos command [TYPE] [NAME...]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -e, --env NAME=VALUE            Extra environment variable (Repeat as required)
   -x, --extras string             Extra args passed to process, split on spaces and quoting ignored
@@ -1531,6 +1552,12 @@ General options are loaded from the global file first, then the user file and an
   * `ITRS_DOWNLOAD_USERNAME`
   * `ITRS_DOWNLOAD_PASSWORD`
 
+* `allow-root`
+
+  Set to `true` to allow `geneos` to run as root without the `--allow-root` command line option, for example `geneos config set allow-root=true`. Without either, most commands refuse to run as root. Commands that are already allowed to run as root are not affected.
+
+  The setting applies to every command run as root by anyone who reads the configuration file, so avoid it in the shared `/etc/geneos/geneos.json`. Running as root can create root-owned files that other users cannot then change.
+
 * `snapshot.username` `snapshot.password`
 
   Similarly to the above, these specify the username and password to use when taking dataview snapshots. They can also be set as the environment variables, with the same restrictions as above:
@@ -1554,6 +1581,7 @@ General options are loaded from the global file first, then the user file and an
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1581,6 +1609,7 @@ geneos config import [flags] [TYPE] [NAME...]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1611,6 +1640,8 @@ Each value is in the form of `KEY=VALUE` where key is the configuration item and
 
 While you can set arbitrary keys only some have any meaning. The most important one is `geneos`, the path to the root directory of the Geneos installation managed by the program. If you change or remove this value you may break the functionality of the program, so please be careful.
 
+Another is `allow-root`. Set it to `true`, with `geneos config set allow-root=true`, to allow `geneos` to run as root without giving the `--allow-root` option each time. It applies to every command run as root by anyone who reads the configuration file you set it in, so avoid setting it in the shared `/etc/geneos/geneos.json`.
+
 Set the installation's site name with `geneos config set site=acme`. Choose a name representing the company, customer, or client using the Geneos deployment, rather than a region or environment; for example, `acme` represents Acme Corp.
 
 > [!NOTE]
@@ -1635,6 +1666,7 @@ geneos config set [KEY=VALUE...] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1679,6 +1711,7 @@ geneos config show [KEY...] [flags]
 ```text
   -a, --all[=true|false]          Show all the parameters including all defaults
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1711,6 +1744,7 @@ geneos config unset [KEY...] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1752,6 +1786,7 @@ geneos copy [TYPE] SOURCE DESTINATION [KEY=VALUE...]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1792,6 +1827,7 @@ geneos delete [flags] [TYPE] [NAME...]
   -S, --stop[=true|false]         Stop instances first
   -F, --force[=true|false]        Force delete of protected instances
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -1837,7 +1873,7 @@ The stages that deploy goes through will help you choose the options you need:
 
    If the destination for the deployment is a configured remote host then the GENEOS_HONE path configured for that host is always used and the `--geneos`/`-D` option will result in an error if the path is different to the one configured for the remote.
 
-2. If an existing release is installed for the component `TYPE` and a base link (set with `--base`/`-b`, defaulting to `active_prod`) is present then this is used, otherwise `deploy` will install the release selected with the `--version`/`-V` option (default `latest`) either from the official download site or from a local archive. If `--archive`/`-A` is a directory then it is searched for a suitable release archive using the standard naming convention for downloads. If you need to install from a specific file that does not conform to the normal naming conventions then you can override the TYPE and VERSION with the `--override`/`-O` option.
+2. If an existing release is installed for the component `TYPE` and a base link (set with `--base`/`-b`, defaulting to `active_prod`) is present then this is used, otherwise `deploy` will install the release selected with the `--version`/`-V` option (default `latest`) either from the official download site or from a local archive. For `netprobe` and `minimal` types the `--jre` option selects the release package with or without a bundled Java runtime (from 7.13.0); the default is with a JRE for `netprobe` and without for `minimal`, see `package install`. A profile entry can also set `jre`, which `--jre` overrides. If `--archive`/`-A` is a directory then it is searched for a suitable release archive using the standard naming convention for downloads. If you need to install from a specific file that does not conform to the normal naming conventions then you can override the TYPE and VERSION with the `--override`/`-O` option.
 
    Please note that if there is already an instance installed but using a separate version then the base link will **NOT** be updated automatically. The release will be downloaded and installed but you will have to also perform a `geneos update` to ensure that other instances are restarted in a controlled way.
 
@@ -1869,7 +1905,7 @@ In both cases the supplied bundle can be either in PEM or PFX/PKCS#12 format.
 
 PEM formatted data containing the required certificates and private key for signing new certificates can be obtained using `geneos tls export` on your existing Geneos server. If you have been give a certificate and key file from a non-Geneos system then you have to make sure they are in PEM format and you can pass them in using the separate flags. The certificate file should also contain any parent certificates required for verification. PEM bundles can be local files, URLs or formatted text prefixed with `pem:`.
 
-PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--certs-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Coridal expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
+PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--certs-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Cordial expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
 
 ## AES Key Files
 
@@ -1915,6 +1951,7 @@ geneos deploy [flags] TYPE [NAME] [KEY=VALUE...]
                                       PFX/PKCS#12 must be files and are identified by the .pfx or .p12 file extension
       --certs-password SECRET         Password for PFX/PKCS#12 signing or certificate bundle file.
                                       You will be prompted if required and have not supplied one as an argument.
+                                      The default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.
                                       The password can be in cordial expandable format.
       --insecure[=true|false]         Do not initialise TLS subsystem.
                                       Ignored if --certs-bundle is given.
@@ -1937,6 +1974,8 @@ geneos deploy [flags] TYPE [NAME] [KEY=VALUE...]
                                       Local paths imply --local
   -O, --override [TYPE:]VERSION       Override the [TYPE:]VERSION for archive
                                       files with non-standard names
+      --jre string[="yes"]            Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.
+                                      Values are yes, no or auto; default for netprobe is yes and for minimal is no
       --nexus[=true|false]            Download from nexus.itrsgroup.com
                                       Requires ITRS internal credentials
       --snapshots[=true|false]        Download from nexus snapshots
@@ -1961,6 +2000,7 @@ geneos deploy [flags] TYPE [NAME] [KEY=VALUE...]
       --header NAME=VALUE             HTTP header in the format NAME=VALUE
                                       (Repeat as required)
       --allow-root[=true|false]       allow running as root (not recommended)
+                                      Can also be set with geneos config set allow-root=true
   -G, --config string                 config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                 Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string               profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2001,6 +2041,7 @@ geneos disable [TYPE] [NAME...] [flags]
   -S, --stop[=true|false]         Stop instances
   -F, --force[=true|false]        Force disable instances
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2031,6 +2072,7 @@ geneos enable [flags] [TYPE] [NAME...]
 ```text
   -S, --start[=true|false]        Start enabled instances
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2082,6 +2124,7 @@ geneos fa2
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2135,6 +2178,7 @@ geneos fileagent
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2233,6 +2277,7 @@ geneos floating
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2288,7 +2333,9 @@ The parameters described below are specific to the Gateway component.
 
 * `setup` (Default: `${config:home}/gateway.setup.xml`)
 
-  The Gateway setup file. If this is set to `none` or an empty string then no `-setup` option is passed on the command line. This allows for Centralised Config with Gateway Hub or Obcerv.
+  The Gateway setup file, as the path to a local file. The main setup file cannot be a URL. `geneos` will not start an instance whose `setup` is a URL, because the setup is checked as a local file and the file does not exist. If a Gateway is started by other means with a URL for its `-setup` option, it logs `Setup filename specified on the command line is invalid` and starts with the file `gateway.setup.xml` in its working directory, which may be a different setup. To read configuration from a URL use a remote include file, see `includes` below.
+
+  If this is set to `none` or an empty string then no `-setup` option is passed on the command line. This allows for Centralised Config with Gateway Hub or Obcerv.
 
 * `licdhost` (Default: `localhost`)
 
@@ -2354,6 +2401,8 @@ A default `gateway.setup.xml` file is also created from the template(s) installe
 
   The setting value is `priority:path` and path can be a relative or absolute path or a URL. In the case of a URL the source is NOT downloaded but instead the URL is written as-is in the template output.
 
+  A URL is an include file that the Gateway downloads itself, not `geneos`. The Gateway keeps a copy in the `cache` directory in its working directory and uses that copy if the web server cannot be reached, for example at a restart. If the Gateway is configured with a reload interval, it checks a remote file at each interval using a `HEAD` request and downloads it only if the `Last-Modified` header has changed, so the web server must send that header.
+
 ### Centralised Configuration
 
 To use Centralised Configuration with either Gateway Hub or Obcerv, you should set the following parameters appropriately. They do not have defaults.
@@ -2386,6 +2435,7 @@ geneos gateway
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2423,6 +2473,7 @@ geneos home [TYPE] [NAME]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2523,6 +2574,7 @@ The remote connections over SSH mean there are limitations to the features avail
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2571,6 +2623,7 @@ geneos host add [flags] [NAME] [SSHURL]
   -k, --keyfile KEYFILE           Keyfile for encryption of stored password (default /home/peter/.config/geneos/keyfile.aes)
   -i, --privatekey PATH           Private key file
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2612,6 +2665,7 @@ geneos host delete [flags] NAME...
   -R, --instances[=true|false]    Also delete all instances on the host before removing the host config
   -S, --stop[=true|false]         Stop all instances on the host before deleting the local entry
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2644,6 +2698,7 @@ geneos host list [flags] [NAME...]
   -c, --csv[=true|false]          Output CSV
   -t, --toolkit[=true|false]      Output Toolkit formatted CSV
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2675,6 +2730,7 @@ geneos host set [flags] [NAME...] [KEY=VALUE...]
   -k, --keyfile KEYFILE           Keyfile
   -i, --privatekey PATH           Private key file
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2704,6 +2760,7 @@ geneos host show [flags] [NAME...]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2734,6 +2791,7 @@ geneos host unset [flags] [TYPE] [NAME...]
                                   (Repeat as required)
   -i, --privatekey PATH           Private key file
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2784,6 +2842,7 @@ geneos import [flags] [TYPE] [NAME...] [DEST=]SOURCE...
       --protected[=true|false]    Also act on instances marked protected
   -c, --common SUFFIX             Import files to a component directory named TYPE_SUFFIX
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2848,6 +2907,7 @@ geneos incident
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -2891,6 +2951,7 @@ geneos incident query [FLAGS] [flags]
   -Q, --query string              query to use for the specified IMS type, e.g. a ServiceNow encoded query or a ServiceDesk Plus JSON query. If not specified, the default is taken from config file
   -f, --format string             output format: "csv" or "json" (default "csv")
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
 ```
@@ -2934,6 +2995,7 @@ geneos incident raise [FLAGS] [field=value ...] [flags]
   -t, --snow-table incident       ServiceNow table, typically incident
   -F, --field field=value         set incident field, as field=value, after the configuration is applied. An empty value removes the field. Repeat as required
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
 ```
@@ -2949,6 +3011,9 @@ geneos incident raise [FLAGS] [field=value ...] [flags]
 <sub>[Up: geneos](#geneos)</sub>
 
 # Geneos Gateway Includes
+
+>[!NOTE]
+>The [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/) explains how to plan, add and override these includes, and how to upgrade them. Start with [Using Best Practice Includes](https://itrs-group.github.io/geneos-best-practice/guide/05-configuration/03-using-best-practice-includes.html).
 
 Geneos Gateway includes package reusable monitoring definitions and editable configuration templates. They keep common functionality consistent across Gateways while allowing each Gateway to provide its own entities, variables, and overrides.
 
@@ -3170,6 +3235,7 @@ For a broken link, inspect its target with `readlink` and confirm there is exact
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -3218,6 +3284,7 @@ geneos includes delete [VERSION_PATTERN...] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --prefix string             Select the include source prefix, or '*' for all sources (default "itrs")
@@ -3266,6 +3333,7 @@ geneos includes fix [NAMES...] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -n, --dry-run[=true|false]      List repairs without changing files
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
@@ -3361,6 +3429,7 @@ geneos includes install [ARCHIVE.tar.gz] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --prefix string             Require this include source prefix (archives otherwise select their own source) (default "itrs")
@@ -3433,6 +3502,7 @@ geneos includes list [NAMES...] [flags]
 ```text
   -a, --all[=true|false]          List all include files, including those in versioned directories
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -f, --format string             Specify the output format for the include list. Supported formats are 'column', 'csv', 'json', 'pretty', 'table' and 'toolkit'. (default "column")
   -g, --gateway[=true|false]      List include files by gateway usage
@@ -3486,6 +3556,7 @@ geneos includes update [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --prefix string             Select the include source prefix (default "itrs")
@@ -3539,7 +3610,7 @@ The supplied bundle can be either in PEM or PFX/PKCS#12 format.
 
 PEM formatted data containing the required certificates and private key for signing new certificates can be obtained using `geneos tls export` on your existing Geneos server. PEM bundles can be local files, URLs or formatted text prefixed with `pem:`.
 
-PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--signing-bundle-password` flag or in an environment variable `ITRS_SIGNING_BUNDLE_PASSWORD`. In both cases the password can be encoded using Coridal expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
+PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--signing-bundle-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Cordial expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
 
 ## Restoring From Backup
 
@@ -3616,18 +3687,23 @@ geneos init [PROFILE] [flags] [DIRECTORY]
                                          PFX/PKCS#12 must be files and are identified by the .pfx or .p12 file extension
       --signing-bundle-password SECRET   Password for PFX/PKCS#12 certificate file.
                                          You will be prompted if required and not supplied as an argument.
+                                         The default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.
+                                         The password can be in cordial expandable format.
       --insecure[=true|false]            Do not create internal certificates for TLS support
   -A, --archive string                   URL, file, or directory of releases for installation.
                                          Local paths use local archives only
   -N, --nexus[=true|false]               Download from nexus.itrsgroup.com. Requires ITRS internal credentials
   -S, --snapshots[=true|false]           Download from nexus snapshots. Implies -N
   -V, --version VERSION                  Download matching VERSION, defaults to latest. Doesn't work for EL8 archives. (default "latest")
+      --jre string[="yes"]               Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.
+                                         Values are yes, no or auto; default for netprobe is yes and for minimal is no
   -u, --username string                  Username for downloads (password prompted)
   -e, --env NAME=VALUE                   Environment variable for instance start-up in the format NAME=VALUE
                                          (Repeat as required)
       --header NAME=VALUE                HTTP header in the format NAME=VALUE
                                          (Repeat as required)
       --allow-root[=true|false]          allow running as root (not recommended)
+                                         Can also be set with geneos config set allow-root=true
   -G, --config string                    config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                    Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string                  profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -3668,6 +3744,7 @@ geneos init templates [TYPE] [flags]
 
 ```text
       --allow-root[=true|false]          allow running as root (not recommended)
+                                         Can also be set with geneos config set allow-root=true
   -A, --archive string                   URL, file, or directory of releases for installation.
                                          Local paths use local archives only
   -G, --config string                    config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
@@ -3678,6 +3755,8 @@ geneos init templates [TYPE] [flags]
                                          (Repeat as required)
   -H, --host HOSTNAME                    Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --insecure[=true|false]            Do not create internal certificates for TLS support
+      --jre string[="yes"]               Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.
+                                         Values are yes, no or auto; default for netprobe is yes and for minimal is no
   -l, --log[=true|false]                 Follow logs after starting instance(s)
   -N, --nexus[=true|false]               Download from nexus.itrsgroup.com. Requires ITRS internal credentials
       --profiles string                  profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -3686,6 +3765,8 @@ geneos init templates [TYPE] [flags]
                                          PFX/PKCS#12 must be files and are identified by the .pfx or .p12 file extension
       --signing-bundle-password SECRET   Password for PFX/PKCS#12 certificate file.
                                          You will be prompted if required and not supplied as an argument.
+                                         The default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.
+                                         The password can be in cordial expandable format.
   -S, --snapshots[=true|false]           Download from nexus snapshots. Implies -N
   -u, --username string                  Username for downloads (password prompted)
   -V, --version VERSION                  Download matching VERSION, defaults to latest. Doesn't work for EL8 archives. (default "latest")
@@ -3743,6 +3824,7 @@ geneos licd
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -3788,6 +3870,7 @@ geneos list [flags] [TYPE] [NAME...]
   -i, --pretty[=true|false]       Output indented JSON
   -t, --toolkit[=true|false]      Output Toolkit formatted CSV
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -3835,6 +3918,7 @@ geneos login [flags] [DOMAIN]
   -k, --keyfile KEYFILE           Key file to use
   -l, --list[=true|false]         List the names of the currently stored credentials
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -3865,6 +3949,7 @@ geneos logout [flags] [DOMAIN...]
 ```text
   -A, --all[=true|false]          remove all credentials
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -3915,6 +4000,7 @@ geneos logs [flags] [TYPE] [NAME...]
   -g, --match string              Match lines with STRING
   -v, --ignore string             Match lines without STRING
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4130,6 +4216,7 @@ geneos md-gateway
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4160,6 +4247,7 @@ geneos migrate [--executables|-X] | [TYPE] [NAME...]
 ```text
   -X, --executables[=true|false]   Migrate executables by symlinking to this binary
       --allow-root[=true|false]    allow running as root (not recommended)
+                                   Can also be set with geneos config set allow-root=true
   -G, --config string              config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME              Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string            profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4219,6 +4307,7 @@ geneos minimal
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4260,6 +4349,7 @@ geneos move [TYPE] SOURCE DESTINATION [KEY=VALUE...]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4332,6 +4422,7 @@ geneos netprobe
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4369,6 +4460,7 @@ Where X, Y, Z are each ordered in ascending numerical order. If a directory star
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4386,13 +4478,13 @@ Where X, Y, Z are each ordered in ascending numerical order. If a directory star
 
 The `install` command will, with no other options, download and unarchive the latest releases of each currently installed Geneos component from the official ITRS download servers.
 
-If given directories or file paths on the command line then the install command will only use these as the sources for installation and will not try to download any release. Any values that are not directory paths have symlinks resolved before the underlying filename is checked for component type and version (see `--override` below). This allows, for example, a fixed symlink to the latest version of a local release.
+If given directories or file paths on the command line then the install command will only use these as the sources for installation and will not try to download any release, except with `--download`/`-D`, where a single directory is the destination for the downloads. Any values that are not directory paths have symlinks resolved before the underlying filename is checked for component type and version (see `--override` below). This allows, for example, a fixed symlink to the latest version of a local release.
 
 Archive files, URLs and directories can also be supplied with `--archive`/`-A`. This option can be repeated, and its values are added to any positional sources on the command line. A local file or directory implies `--local`: the command does not fall back to downloading if no matching archive is found. A URL is fetched directly. A local `--archive` cannot be combined with `--download`.
 
 If a component TYPE is given on the command line then installation is limited to that component type, otherwise all components types matching existing components are installed.
 
-To install all component types use the `--all` flag. Its former `-A` shorthand now selects `--archive`, matching `deploy` and `init`.
+To install all component types use the `--all` flag. Its former `-A` shorthand now selects `--archive`, matching `deploy` and `init`. When no component type is given, such as with `--all`, a component that is not available from the download site, for example `md-gateway` and `tr-gateway` which are only on Nexus (use `--nexus`/`-N`), is skipped and listed at the end, and the others are still installed. Naming a component that is not available is an error.
 
 Components with package variants, such as the exchange packages of `md-gateway` and `tr-gateway`, also accept `TYPE-VARIANT`, e.g. `md-gateway-EXCH` where `EXCH` is the exchange variant. Only archives, files and Nexus artifacts for that variant are then used. Only variants of these components are published to Nexus, so installing `md-gateway` or `tr-gateway` from Nexus without a variant fails. For example, `geneos package install -N md-gateway-EXCH --update`. See `geneos help md-gateway` for details.
 
@@ -4418,7 +4510,13 @@ For internal ITRS users there are the `--nexus`/`-N` and `--snapshot`/`-S` optio
 
 Installations can be limited to a specific host with the global `--host`/`-H` option otherwise the installation is done to all configured hosts.
 
-Finally, if you just want to download releases and not install them - so you can put them on a shred drive for example - then you can use the `--download`/`-D` option. This will download the selected releases to the current directory, or if you give a directory on the command line then to that directory. Note that this option makes no sense with a number of other command line options and will error if those are given, e.g. `--local/-L` and so on.
+Finally, if you just want to download releases and not install them - so you can put them on a shred drive for example - then you can use the `--download`/`-D` option. This will download the selected releases to the current directory, or if you give a single directory on the command line then to that directory, which is created if it does not exist. More than one directory is an error. Downloads come from the download site only, so `--archive`/`-A` cannot be used with this option. Note that this option makes no sense with a number of other command line options and will error if those are given, e.g. `--local/-L` and so on.
+
+When downloading you can fetch releases for a different type of server than the one you are running on with the `--platform`/`-P`, `--os`/`-o` and `--arch`/`-a` options. These are only valid with `--download`/`-D` and each overrides the value that would otherwise be taken from the local host. `--platform` takes a Linux platform ID such as `el8` or `el9`, or `none` for the generic release; `--os` is `linux` or `windows`; and `--arch` is `amd64` or `arm64`. For example, `geneos package install -D -P el8 gateway /srv/share` downloads the EL8 gateway release. The usual restrictions for platform-specific downloads still apply, e.g. specific versions cannot be selected for `el8` before 7.12. When `--os` is not `linux` and no platform is given then no platform is used.
+
+From release 7.13.0 the Netprobe packages come in two forms: with a bundled Java runtime (JRE), such as `geneos-netprobe-standard-jre-7.13.0-linux-x64.tar.gz`, and without. Use the `--jre` option to choose between them for the `netprobe` and `minimal` types; the option is ignored for all other types. Values are `yes`, `no` or `auto`, and `--jre` on its own means `yes`. The default, `auto`, uses the package with a JRE for `netprobe`, the standard Netprobe with the Collection Agent, which needs a JRE for its Java-based plug-ins, and the package without a JRE for `minimal`. Releases before 7.13.0 have no JRE package, so the default installs the plain release for those. An explicit `yes` for a release with no JRE package is an error.
+
+A package with a JRE is installed as version `VERSION+jre`, e.g. `7.13.0+jre`, so that both forms of the same release can be installed side by side. If both forms are installed then `package update` uses the same choice to select which one to link.
 
 To use a proxy, when direct connectivity from your server may not be available, set the appropriate environment variables as detailed in the Go documentation: <https://pkg.go.dev/net/http#ProxyFromEnvironment>. The values of these variables are the same as for the industry-standard examples you will find on the web.
 
@@ -4439,8 +4537,12 @@ geneos package install [flags] [TYPE] [FILE|URL...]
                                   * Implied if files or directories are given on command line.
   -n, --nosave[=true|false]       Do not save a local copy of any downloads.
                                   * Implied if files or directories are given on command line.
-  -D, --download[=true|false]     Download only, to the current directory.
-                                  Cannot be combined with --nosave
+  -D, --download[=true|false]     Download only, to the current directory or to a single DIRECTORY given on the command line.
+                                  Cannot be combined with --nosave, --local or --archive
+  -P, --platform ID               With --download, fetch for platform ID (e.g. el8, el9) instead of the local host's.
+                                  Use `none` for the generic release
+  -o, --os OS                     With --download, fetch for operating system OS (linux or windows) instead of the local host's
+  -a, --arch ARCH                 With --download, fetch for CPU architecture ARCH (amd64 or arm64) instead of the local host's
   -U, --update[=true|false]       Update the base directory symlink, will restart unprotected instances
   -F, --force[=true|false]        Force restart of protected instances, implies --update
   -b, --base string               Override the base active_prod link name (default "active_prod")
@@ -4449,6 +4551,8 @@ geneos package install [flags] [TYPE] [FILE|URL...]
   -O, --override string           Override the TYPE:VERSION for archive files with non-standard names
   -N, --nexus[=true|false]        Download from nexus.itrsgroup.com. Requires auth.
   -S, --snapshots[=true|false]    Download from nexus snapshots (pre-releases), not releases. Requires -N
+      --jre string[="yes"]        Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.
+                                  Values are yes, no or auto; default for netprobe is yes and for minimal is no
       --all[=true|false]          Install all types available, not just those types already installed
   -A, --archive stringArray       URL or file path to release archive
                                   or a directory to search for local release archives.
@@ -4456,6 +4560,7 @@ geneos package install [flags] [TYPE] [FILE|URL...]
       --header NAME=VALUE         HTTP header in the format NAME=VALUE
                                   (Repeat as required)
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4502,6 +4607,7 @@ geneos package list [flags] [TYPE]
   -t, --toolkit[=true|false]      Output Toolkit formatted CSV
   -I, --instances[=true|false]    Show instances using each version in toolkit mode, using '#' as a separator
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4553,6 +4659,7 @@ geneos package uninstall [flags] [TYPE] [VERSION]
   -U, --update[=true|false]       Update base links for instances to latest before restarting and removing
   -F, --force[=true|false]        Force uninstall, stopping protected instances first. Also requires --update
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4592,6 +4699,8 @@ Base links that are in use by protected instance are not updated without the `--
 
 Otherwise, by default any running instances that use the base link that is being upgraded will be restarted around the update. While not recommended you can prevent this by passing a false value to the `--restart`/`-R` option (`--restart=false`). 
 
+For the `netprobe` and `minimal` types, from release 7.13.0 there are packages with and without a bundled Java runtime, installed as `VERSION+jre` and `VERSION`. If both are installed for the same release then `--jre` selects which is linked, with `yes` or `no`, and otherwise the default is the package with a JRE for `netprobe` and without for `minimal`. See `package install` for details.
+
 ## Usage
 
 ```text
@@ -4603,10 +4712,13 @@ geneos package update [flags] [TYPE] [VERSION]
 ```text
       --protected[=true|false]    Also act on instances marked protected
   -V, --version string            Update to this version, defaults to latest
+      --jre string[="yes"]        Select release packages with (yes) or without (no) a bundled Java runtime for netprobe and minimal types.
+                                  Default is yes for netprobe and no for minimal, if both are installed
   -b, --base string               Base name for the symlink, defaults to active_prod (default "active_prod")
   -R, --restart[=true|false]      Restart all instances that may have an update applied (default true)
   -F, --force[=true|false]        Will also update and restart protected instances
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -4835,6 +4947,7 @@ Keys that start with `_` are not treated as component entries. The top-level `ve
 | `env` | List of `NAME=VALUE` strings. Sets the process environment for the instance. |
 | `params` | List of `KEY=VALUE` strings. Sets instance configuration parameters, such as `port`, `gatewayname`, or `logfile`. The available parameters depend on the component. |
 | `imports` | List of `[DEST=]PATH\|URL` strings. Imports files into the instance directory. `DEST` must be relative to, and below, that directory. Without `DEST`, the source file name is used. |
+| `jre` | `yes`, `no` or `auto`. For `netprobe` and `minimal` entries, selects the release package that bundles a Java runtime (`yes`) or not (`no`) when the package is installed by `deploy` or `init`. The default, `auto`, is `yes` for `netprobe` and `no` for `minimal`. The `--jre` command-line option overrides this. Ignored for other components and for releases before 7.13.0. |
 | `cert-bundle` | Certificate bundle source: a file path or PEM data. Used to import instance certificates. |
 | `cert-bundle-password` | Password for a password-protected certificate bundle. Supports cordial secret expansion. |
 
@@ -5206,6 +5319,7 @@ geneos profile
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5239,6 +5353,7 @@ geneos profile install
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
   -o, --output string             Write to an existing directory or a .yaml/.yml file (default: user Geneos configuration directory)
@@ -5267,6 +5382,7 @@ geneos profile list
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -f, --format string             Specify the output format: column, csv, json, pretty, table or toolkit (default "column")
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
@@ -5299,6 +5415,7 @@ geneos protect [flags] [TYPE] [NAME...]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5337,6 +5454,7 @@ geneos ps [flags] [TYPE] [NAMES...]
   -f, --files[=true|false]        Show open files
   -n, --network[=true|false]      Show TCP sockets
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5392,6 +5510,7 @@ geneos rebuild [flags] [TYPE] [NAME...]
   -F, --force[=true|false]        Force rebuild
   -r, --reload[=true|false]       Reload instances after rebuild
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5419,6 +5538,7 @@ geneos reload [TYPE] [NAME...]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5455,6 +5575,7 @@ geneos reset [flags] [TYPE] [NAME...]
   -F, --force[=true|false]        Reset protected instances, stopping them if running
   -R, --restart[=true|false]      Start instances again that were stopped for the reset
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5513,6 +5634,7 @@ geneos restart [flags] [TYPE] [NAME...]
   -e, --env NAME=VALUE            Extra environment variable (Repeat as required)
   -l, --log[=true|false]          Run 'logs -f' after starting instance(s)
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5627,6 +5749,7 @@ geneos restore [flags] [TYPE] [[DEST=]NAME...]
                                   MUST be supplied if the source is stdin (`-`)
   -l, --list[=true|false]         list the contents of the archive(s)
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5672,6 +5795,7 @@ geneos revert [--executables|-X] | [TYPE] [NAME...]
       --protected[=true|false]     Also act on instances marked protected
   -X, --executables[=true|false]   Revert 'ctl' executables
       --allow-root[=true|false]    allow running as root (not recommended)
+                                   Can also be set with geneos config set allow-root=true
   -G, --config string              config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME              Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string            profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5783,6 +5907,7 @@ geneos router
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -5906,6 +6031,7 @@ geneos san
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6086,6 +6212,7 @@ geneos set [flags] [TYPE] [NAME...] [KEY=VALUE...]
       --reload[=true|false]           Alias for --rebuild
   -F, --force[=true|false]            Force rebuild and reload, except when config.rebuild=never
       --allow-root[=true|false]       allow running as root (not recommended)
+                                      Can also be set with geneos config set allow-root=true
   -G, --config string                 config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                 Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string               profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6147,6 +6274,7 @@ geneos show [flags] [TYPE] [NAME...]
       --hooks string              Hooks directory
                                   (may clash with instance parameters if set for normal execution)
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6219,6 +6347,7 @@ geneos snapshot [flags] [gateway] [NAME] XPATH...
   -l, --limit int                     limit matching items to display. default is unlimited. results unsorted.
   -x, --xpaths[=true|false]           just show matching xpaths
       --allow-root[=true|false]       allow running as root (not recommended)
+                                      Can also be set with geneos config set allow-root=true
   -G, --config string                 config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                 Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string               profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6306,6 +6435,7 @@ geneos sso-agent
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6345,6 +6475,7 @@ geneos start [flags] [TYPE] [NAME...]
   -e, --env NAME=VALUE            Extra environment variable (Repeat as required)
   -l, --log[=true|false]          Follow logs after starting instance
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6384,6 +6515,7 @@ geneos stop [flags] [TYPE] [NAME...]
   -F, --force[=true|false]        Stop protected instances
   -K, --kill[=true|false]         Force immediate stop by sending an immediate SIGKILL
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6440,6 +6572,7 @@ Java based components, such as `webserver` and `sso-agent` will also support cus
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6507,6 +6640,7 @@ geneos tls create [flags]
   -u, --san-url VALUE              Subject-Alternative-Name URL (repeat as required).
                                    Ignored for --signing.
       --allow-root[=true|false]    allow running as root (not recommended)
+                                   Can also be set with geneos config set allow-root=true
   -G, --config string              config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME              Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string            profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6524,7 +6658,7 @@ geneos tls create [flags]
 
 Exports either the local signer private key, certificate and root certificate suitable for importing into another cordial `geneos` installation or, if you specify either component TYPE or instance NAMEs then the private key, instance certificate and other certificates up to and including the trust root for matching instances is output instead.
 
-The default output is to the console but you can specify a file destination using the `--output`/`-o` option. For instance certificates a file destination can only be used if a single instance matches, as the certificates of every instance would otherwise be written to the same file.
+The default output is to the console but you can specify a file destination using the `--output`/`-o` option. For instance certificates a file destination can only be used if a single instance matches, as the certificates of every instance would otherwise be written to the same file. The file is always written with mode `0600`, whatever the umask. If the file already exists its contents are not changed: it is renamed first, by adding its modification time to the name (for example `file-20260102030405.pem`), and the new name is reported. As the old file may contain a private key, group and other access is removed from it first, if you own it. Anything that is not a regular file, such as `/dev/stdout`, is written to directly.
 
 ## Usage
 
@@ -6537,6 +6671,7 @@ geneos tls export [flags] [TYPE] [NAME...]
 ```text
   -o, --output FILE               Output to FILE, default to stdout
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6566,7 +6701,9 @@ Note: Because a file name like `bundle.pem` can also be valid instance name it m
 
 In all cases the bundle must contain a verifiable trust chain from the most specific certificate (instance or signer) to the trust root. If this is not the case then the bundle will be rejected. The private key must also match the first certificate.
 
-The input can be in either PEM or PFX/PKCS#12 format. If the input is in PFX/PKCS#12 format then you must provide the password to decrypt it using the `--password` option or you will be prompted for it.
+The input can be in either PEM or PFX/PKCS#12 format. If the input is in PFX/PKCS#12 format then you must provide the password to decrypt it using the `--password` option or you will be prompted for it. The private key is not stored with a password: the PFX/PKCS#12 file is only decrypted for the import, and the original file is not changed.
+
+For use in scripts and automation, where prompting is not possible, the `--password` value can be in Cordial expandable format, so a password held in an environment variable can be passed with `--password '${env:NAME}'`, where `NAME` is the name of the variable. Quote the value so that your shell does not expand it, and avoid putting a plain text password on the command line, where it is visible in the shell history and the process list. An encoded value, for example `${enc:/path/to/keyfile.aes:env:ENCODED_PASSWORD}` using the output of `geneos aes password`, avoids keeping the password in plain text. Unlike `geneos init`, `geneos deploy` and `geneos add`, this command does not read the `ITRS_CERTS_PASSWORD` environment variable.
 
 Any trust root certificates in the bundle will be added to the local trust store (the `ca-bundle` files) if they are not already present.
 
@@ -6598,7 +6735,8 @@ geneos tls import [flags] [TYPE] [NAME...] [PATH]
                                   Can be repeated, and is combined with any file names given as
                                   arguments. Use this to avoid file names being mistaken for
                                   instance names. Multiple files are only accepted with --roots-only
-  -p, --password SECRET           Plaintext password for PFX/PKCS#12 file decryption.
+  -p, --password SECRET           Password for PFX/PKCS#12 file decryption, which can be in
+                                  Cordial expandable format, e.g. '${env:NAME}'.
                                   You will be prompted if not supplied as an argument.
                                   PFX/PKCS#12 files are identified by the .pfx or .p12
                                   file extension
@@ -6612,6 +6750,7 @@ geneos tls import [flags] [TYPE] [NAME...] [PATH]
                                   For a signing bundle, replace the local root and signing certificates
                                   even if there is a local root private key or the root is different
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6693,6 +6832,7 @@ geneos tls info [PATH...] [flags]
       --connect-file string       Path to file containing list of URLs or HOST[:PORT] to connect to (one per line) to get TLS certificates.
   -r, --roots roots               Path to additional root certificates to use when verifying TLS connections. Can be specified multiple times for multiple files. If not specified, the system root CAs and the Geneos ca-bundle files will be used (and are always included).
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6727,6 +6867,7 @@ geneos tls init
                                   ed25519 or rsa (default ecdh)
   -F, --force[=true|false]        Overwrite any existing root and signing certificates
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6773,6 +6914,7 @@ geneos tls list [flags] [TYPE] [NAME...]
   -c, --csv[=true|false]          Output CSV
   -t, --toolkit[=true|false]      Output Toolkit formatted CSV
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -6826,6 +6968,7 @@ geneos tls migrate [TYPE] [NAME...] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -c, --check[=true|false]        check if instance is already migrated
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -n, --dry-run[=true|false]      List the instances selected, without acting on them.
@@ -6871,6 +7014,7 @@ geneos tls new [TYPE] [NAME...] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -E, --expiry int                Certificate expiry duration in days (default 365)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
@@ -6978,6 +7122,7 @@ geneos tls renew [TYPE] [NAME...] [flags]
   -R, --roll[=true|false]         Roll previously prepared certificates and backup existing ones
   -U, --unroll[=true|false]       Unroll previously rolled certificates to restore backups
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -7005,6 +7150,7 @@ geneos tls sync [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -7218,6 +7364,7 @@ geneos tr-gateway
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -7280,6 +7427,7 @@ geneos unset [flags] [TYPE] [NAME...]
       --reload[=true|false]       Alias for --rebuild
   -F, --force[=true|false]        Force rebuild and reload, except when config.rebuild=never
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -7317,6 +7465,7 @@ geneos version
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -7397,6 +7546,7 @@ geneos webserver
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)

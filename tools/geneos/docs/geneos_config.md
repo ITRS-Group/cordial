@@ -29,6 +29,12 @@ General options are loaded from the global file first, then the user file and an
   * `ITRS_DOWNLOAD_USERNAME`
   * `ITRS_DOWNLOAD_PASSWORD`
 
+* `allow-root`
+
+  Set to `true` to allow `geneos` to run as root without the `--allow-root` command line option, for example `geneos config set allow-root=true`. Without either, most commands refuse to run as root. Commands that are already allowed to run as root are not affected.
+
+  The setting applies to every command run as root by anyone who reads the configuration file, so avoid it in the shared `/etc/geneos/geneos.json`. Running as root can create root-owned files that other users cannot then change.
+
 * `snapshot.username` `snapshot.password`
 
   Similarly to the above, these specify the username and password to use when taking dataview snapshots. They can also be set as the environment variables, with the same restrictions as above:
@@ -52,6 +58,7 @@ General options are loaded from the global file first, then the user file and an
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
