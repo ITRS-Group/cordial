@@ -19,6 +19,8 @@
 
 * **Active Dashboards:** `geneos adb clean` attribute actions update filters, labels and startup data as well.
 
+* **Holiday calendars v2026.12.11:** The snapshot adds the 2027 public holidays for Hesse. The South Africa public holiday calendar is now Medium confidence and enabled, because the JSE notices could be read. The Malaysia and Philippines calendars stay disabled as Low confidence, as their official sources could not be read. The calendars are machine-collected and not validated by people, so check them before use.
+
 * **Best Practice Guide:** The include documentation now links to the [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/), including its chapter on using the Best Practice Includes.
 
 See [highlights](HIGHLIGHTS.md#v1320) for more context and [update notes](UPDATENOTES.md#v1320) for all breaking and upgrade-sensitive changes.
