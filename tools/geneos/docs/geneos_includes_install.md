@@ -79,6 +79,7 @@ geneos includes install [ARCHIVE.tar.gz] [flags]
 
 ```text
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -G, --config string             config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --prefix string             Require this include source prefix (archives otherwise select their own source) (default "itrs")

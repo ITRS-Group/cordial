@@ -18,6 +18,7 @@ geneos init templates [TYPE] [flags]
 
 ```text
       --allow-root[=true|false]          allow running as root (not recommended)
+                                         Can also be set with geneos config set allow-root=true
   -A, --archive string                   URL, file, or directory of releases for installation.
                                          Local paths use local archives only
   -G, --config string                    config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
@@ -28,6 +29,8 @@ geneos init templates [TYPE] [flags]
                                          (Repeat as required)
   -H, --host HOSTNAME                    Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --insecure[=true|false]            Do not create internal certificates for TLS support
+      --jre string[="yes"]               Use release packages that bundle a Java runtime (from 7.13.0), for netprobe and minimal types, ignored for others.
+                                         Values are yes, no or auto; default for netprobe is yes and for minimal is no
   -l, --log[=true|false]                 Follow logs after starting instance(s)
   -N, --nexus[=true|false]               Download from nexus.itrsgroup.com. Requires ITRS internal credentials
       --profiles string                  profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
@@ -36,6 +39,8 @@ geneos init templates [TYPE] [flags]
                                          PFX/PKCS#12 must be files and are identified by the .pfx or .p12 file extension
       --signing-bundle-password SECRET   Password for PFX/PKCS#12 certificate file.
                                          You will be prompted if required and not supplied as an argument.
+                                         The default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.
+                                         The password can be in cordial expandable format.
   -S, --snapshots[=true|false]           Download from nexus snapshots. Implies -N
   -u, --username string                  Username for downloads (password prompted)
   -V, --version VERSION                  Download matching VERSION, defaults to latest. Doesn't work for EL8 archives. (default "latest")

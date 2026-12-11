@@ -16,7 +16,7 @@ The supplied bundle can be either in PEM or PFX/PKCS#12 format.
 
 PEM formatted data containing the required certificates and private key can be supplied either as a local file, a URL or formatted text prefixed with a `pem:` prefix. The certificate bundle should also contain any parent certificates required for verification. Root certificates are automatically added to the local trust stores `ca-bundle.pem` and `ca-bundle.db` in the Geneos `tls` directory.
 
-PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--certs-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Coridal expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
+PFX/PKCS#12 (file with `.pfx` or `.p12` extensions only) bundles are always protected by a password (which is however considered insecure in the modern world) and this must be supplied with either the `--certs-password` flag or in an environment variable `ITRS_CERTS_PASSWORD`. In both cases the password can be encoded using Cordial expandable format (the output of `geneos aes password`, for example). PFX/PKCS#12 files must be local paths.
 
 ## Instance Configuration Options
 
@@ -56,7 +56,9 @@ geneos add [flags] TYPE NAME [KEY=VALUE...]
       --certs-password SECRET         Password for PFX/PKCS#12 file decryption.
                                       You will be prompted if not supplied as an argument.
                                       PFX/PKCS#12 files are identified by the .pfx or .p12
-                                      file extension and only supported for instance bundles
+                                      file extension and only supported for instance bundles.
+                                      The default is taken from the ITRS_CERTS_PASSWORD environment variable, if set.
+                                      The password can be in cordial expandable format.
       --keyfile PATH                  Keyfile PATH
       --keycrc CRC                    CRC of key file in the component's shared "keyfiles" 
                                       directory (extension optional)
@@ -78,6 +80,7 @@ geneos add [flags] TYPE NAME [KEY=VALUE...]
       --insecure[=true|false]         Do not create certificates for TLS support.
                                       Ignored if --certs-bundle is given.
       --allow-root[=true|false]       allow running as root (not recommended)
+                                      Can also be set with geneos config set allow-root=true
   -G, --config string                 config file (defaults are ~/.config/geneos/geneos.json, /etc/geneos/geneos.json)
   -H, --host HOSTNAME                 Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string               profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)

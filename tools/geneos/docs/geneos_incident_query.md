@@ -28,6 +28,7 @@ geneos incident query [FLAGS] [flags]
   -Q, --query string              query to use for the specified IMS type, e.g. a ServiceNow encoded query or a ServiceDesk Plus JSON query. If not specified, the default is taken from config file
   -f, --format string             output format: "csv" or "json" (default "csv")
       --allow-root[=true|false]   allow running as root (not recommended)
+                                  Can also be set with geneos config set allow-root=true
   -H, --host HOSTNAME             Limit actions to HOSTNAME (not for commands given instance@host parameters) (default "all")
       --profiles string           profiles configuration (defaults are ~/.config/geneos/profiles.yaml, /etc/geneos/profiles.yaml)
 ```

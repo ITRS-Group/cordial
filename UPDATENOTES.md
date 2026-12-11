@@ -33,6 +33,14 @@ This records breaking and other upgrade-sensitive changes in Cordial. When updat
 
 * **`LOCATION` in the Layer 0 severity views:** `itrs.layer0.foundation` adds `LOCATION` after `ENVIRONMENT` in the Severity Count view paths and the Severity Data attribute columns. After the include is updated, those dataviews appear under a different path, so dashboards, rules and reports that refer to the old path need the extra level. The Attribute Validation example now uses `ENVIRONMENT`, `LOCATION` and `CATEGORY`, as `APPLICATION` is not set for infrastructure entities.
 
+### Holiday calendars v2026.12.11
+
+* **South Africa public holidays are now enabled:** The `Holidays - ZA - Public` active time in `holidays.layer0.af.xml` was supplied disabled, with Low confidence, because the JSE market notices could not be read. They can be read now, so the calendar is Medium confidence and is supplied enabled. A Gateway that includes the file and uses this active time now applies its closures, including the one-off public holiday on 4 November 2026. Before you install the new holiday archive, check whether any rule, active time or Gateway setup refers to this calendar, and whether you want its closures applied. To keep the old behavior, copy the calendar into a site include under another name and use that, or add `disabled="true"` to the active time in a local override. The China SSE, Malaysia, Philippines and South Korea calendars stay disabled, as Low confidence.
+
+* **Hesse 2027 dates:** `Holidays - DE Hesse - Public` now has the 2027 public holidays, from 26 March 2027. Before, it had 2026 only.
+
+* **Machine-collected dates:** The holiday calendars are collected by an LLM-assisted process, and people have not validated the dates. Check each calendar that you enable. The snapshot version is the date of the latest source fetch.
+
 ### `geneos` global settings and options
 
 * **The `allow-root` setting is now used:** The root guard documented a global `allow-root` configuration option, but only checked the `--allow-root` flag. Before, `geneos config set allow-root=true` had no effect and every command run as root still failed. Now, the setting has the same effect as the flag. The setting applies to every command run as root by anyone who reads that configuration file, so avoid setting it in a shared `/etc/geneos/geneos.json`. The error message now names both the flag and the setting. Commands that were already allowed to run as root, such as `ls`, are unchanged.
