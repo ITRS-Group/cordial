@@ -238,7 +238,9 @@ next edition is normally due.
 | New Zealand | Government dates for the current and next year; NZX lists closures about a year ahead. | govt.nz showed 2026 and 2027, and NZX ran to 4 January 2028, on 2026-12-01. |
 | Australian states | Two to four years ahead, varying by state. | ACT, QLD and WA to 2029, SA to 2028, NT, Tasmania and Victoria to 2028, NSW to 2027, on 2026-12-01. |
 | Hong Kong and Macao | The next year only, from the government pages. | 2027 was published and the 2028 pages returned 404 on 2026-12-01. |
-| Japan, Taiwan and Singapore | The next year in the Cabinet Office CSV, the DGPA CSV and the MOM page. | All ended at 2027 on 2026-12-01. |
+| Japan, Taiwan and Singapore | The next year in the Cabinet Office CSV, the DGPA CSV and the MOM page. | All ended at 2027 on 2026-12-01 and again on 2026-12-11; the 2028 HK and Macao pages still returned 404 and TWSE returned an empty 2028 list on 2026-12-11. |
+| China, SSE | The State Council announces the next year's arrangement in early November; the SSE publishes its own closure notices from December and per festival. | State Council notice for 2027 dated 2026-11-05; the SSE page still listed only 2026 on 2026-12-11. |
+| Germany, Hesse | The ministry page lists the current and next year. | 2026 and 2027 on 2026-12-11 (2027 was not yet held in the 2026-12-02 snapshot). |
 
 Treat this table as a starting point and correct it from each refresh's
 observed issue dates. Use the notice's own date, not file metadata or the

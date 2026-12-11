@@ -4,7 +4,7 @@
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot gathered **2026-12-02**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot gathered **2026-12-11**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
 Gateway include: `holidays.layer0.na.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - North America - Country** groups hold the named calendars.
 
@@ -132,7 +132,7 @@ Recorded source format: Official HTML calendar. Source confidence: Medium; date 
 
 Timezone: `America/Mexico_City`. Source: [BMV market holidays](https://www.bmv.com.mx/es/Grupo_BMV/Calendario_de_dias_festivos).
 
-The BMV page showed only its 2027 table on 2026-12-02 (its 2026 table had been replaced), so the 2027 dates are new in this refresh and the 2026 dates are retained from the earlier capture. As with 2026, the table lists the observed Monday for the three movable civic days, and lists 1 May, 12 December and 25 December even where they fall on a weekend (2027-05-01, 2027-12-12 and 2027-12-25).
+The BMV page showed only its 2027 table on 2026-12-02 and again on 2026-12-11 (its 2026 table had been replaced), so the 2026 dates are retained from the earlier capture. The 2027 dates were added on 2026-12-02 and were confirmed unchanged on 2026-12-11. As with 2026, the table lists the observed Monday for the three movable civic days, and lists 1 May, 12 December and 25 December even where they fall on a weekend (2027-05-01, 2027-12-12 and 2027-12-25).
 
 | Year | Date (DD-MM) | Holiday / closure |
 | --- | --- | --- |
@@ -266,7 +266,7 @@ Source: [Cboe options hours and holidays](https://www.cboe.com/about/hours/us-op
 Only dates with neither regular nor global trading hours. For a schedule
 that monitors regular hours only, the other holidays on the Cboe page
 also matter. Do not use this calendar for CME or CBOT futures: consult
-the [CME Group product-specific schedules](https://www.cmegroup.com/trading-hours.html). That page returned 403 to automated requests on 2026-12-02; it is a pointer, not a date source.
+the [CME Group product-specific schedules](https://www.cmegroup.com/trading-hours.html). That page returned 403 to automated requests on 2026-12-02 and was not refetched on 2026-12-11; it is a pointer, not a date source.
 
 | Year | Date (DD-MM) | Holiday / closure |
 | --- | --- | --- |

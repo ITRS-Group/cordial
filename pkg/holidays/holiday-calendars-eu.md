@@ -4,7 +4,7 @@
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot **v2026.12.02**. All Europe and UK calendars were gathered or rechecked on **2026-12-02**; every source was refetched that day and no dates changed. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot **v2026.12.11**. All Europe and UK calendars were gathered or rechecked on **2026-12-11**; every source was refetched that day. The only date change is the addition of the Hesse 2027 public holidays; no other calendar changed. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
 Gateway include: `holidays.layer0.eu.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - Europe and UK - Country** groups hold the named calendars.
 
@@ -86,7 +86,7 @@ Centre: Frankfurt, Germany.
 
 Recorded source format: Official HTML statutory guidance. Source confidence: Medium; date-rule interpretation.
 
-Timezone: `Europe/Berlin`. Source: [Hesse Ministry of the Interior](https://innen.hessen.de/buerger-staat/feiertage).
+Timezone: `Europe/Berlin`. Source: [Hesse Ministry of the Interior](https://innen.hessen.de/buerger-staat/feiertage), fetched **2026-12-11**. The page lists 2026 and 2027; the 2027 dates were added in this refresh.
 
 **Annually recurring**
 
@@ -105,6 +105,11 @@ Timezone: `Europe/Berlin`. Source: [Hesse Ministry of the Interior](https://inne
 | 2026 | 14-05 | Ascension Day |
 | 2026 | 25-05 | Whit Monday |
 | 2026 | 04-06 | Corpus Christi |
+| 2027 | 26-03 | Good Friday |
+| 2027 | 29-03 | Easter Monday |
+| 2027 | 06-05 | Ascension Day |
+| 2027 | 17-05 | Whit Monday |
+| 2027 | 27-05 | Corpus Christi |
 
 ### Exchange closures
 
@@ -152,7 +157,7 @@ Centre: Athens, Greece.
 
 Recorded source format: Official human-readable exchange table. Source confidence: Medium; market scope and half-day footnotes.
 
-Timezone: `Europe/Athens`. Source: [Euronext trading hours and holidays](https://www.euronext.com/en/trading/trading-hours-holidays), fetched **2026-12-02**.
+Timezone: `Europe/Athens`. Source: [Euronext trading hours and holidays](https://www.euronext.com/en/trading/trading-hours-holidays), fetched **2026-12-11**.
 
 Only days marked Closed for Athens are encoded; half trading days and No TAH days are not. Only 2027 is published for Athens; the 2026 table has no Athens column, so 2026 is unverified.
 
@@ -181,7 +186,7 @@ Centre: Dublin, Ireland.
 
 Recorded source format: Official human-readable exchange table. Source confidence: Medium; market scope and half-day footnotes.
 
-Timezone: `Europe/Dublin`. Source: [Euronext trading hours and holidays](https://www.euronext.com/en/trading/trading-hours-holidays), fetched **2026-12-02**.
+Timezone: `Europe/Dublin`. Source: [Euronext trading hours and holidays](https://www.euronext.com/en/trading/trading-hours-holidays), fetched **2026-12-11**.
 
 Only days marked Closed for Dublin are encoded; half trading days and No TAH days are not. 2026 and 2027 are published.
 
@@ -211,7 +216,7 @@ Centre: Milan, Italy.
 
 Recorded source format: Official human-readable exchange table. Source confidence: Medium; market scope and half-day footnotes.
 
-Timezone: `Europe/Rome`. Source: [Euronext trading hours and holidays](https://www.euronext.com/en/trading/trading-hours-holidays), fetched **2026-12-02**.
+Timezone: `Europe/Rome`. Source: [Euronext trading hours and holidays](https://www.euronext.com/en/trading/trading-hours-holidays), fetched **2026-12-11**.
 
 Only days marked Closed for Milan are encoded; half trading days and No TAH days are not. Milan is closed on 24 and 31 December 2026, which are half trading days in 2027.
 
@@ -298,7 +303,7 @@ Centre: Oslo, Norway.
 
 Recorded source format: Official human-readable exchange table. Source confidence: Medium; market scope and half-day footnotes.
 
-Timezone: `Europe/Oslo`. Source: [Euronext trading hours and holidays](https://www.euronext.com/en/trading/trading-hours-holidays), fetched **2026-12-02**.
+Timezone: `Europe/Oslo`. Source: [Euronext trading hours and holidays](https://www.euronext.com/en/trading/trading-hours-holidays), fetched **2026-12-11**.
 
 Only days marked Closed for Oslo are encoded; half trading days and No TAH days are not. Oslo also closes on 24 and 31 December in both years.
 
@@ -388,7 +393,7 @@ Centre: Belfast, United Kingdom.
 
 Recorded source format: Official GOV.UK JSON feed. Source confidence: High for bank-holiday dates.
 
-Timezone: `Europe/London`. Source: [GOV.UK bank holiday feed](https://www.gov.uk/bank-holidays.json), `northern-ireland` division, fetched **2026-12-02**.
+Timezone: `Europe/London`. Source: [GOV.UK bank holiday feed](https://www.gov.uk/bank-holidays.json), `northern-ireland` division, fetched **2026-12-11**.
 
 **Annually recurring:** None on a fixed date. The calendar follows the published bank holiday dates, including St Patrick's Day, the Battle of the Boyne and substitute days.
 
@@ -441,7 +446,7 @@ Centre: Edinburgh, United Kingdom.
 
 Recorded source format: Official GOV.UK JSON feed. Source confidence: High for bank-holiday dates.
 
-Timezone: `Europe/London`. Source: [GOV.UK bank holiday feed](https://www.gov.uk/bank-holidays.json), `scotland` division, fetched **2026-12-02**.
+Timezone: `Europe/London`. Source: [GOV.UK bank holiday feed](https://www.gov.uk/bank-holidays.json), `scotland` division, fetched **2026-12-11**.
 
 **Annually recurring:** None on a fixed date. The calendar follows the published bank holiday dates, including 2 January, St Andrew's Day and the one-off World Cup bank holiday on 15 June 2026. Scottish bank holidays differ from statutory public holidays.
 

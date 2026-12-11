@@ -4,7 +4,7 @@
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot **v2026.12.02**; every Oceania source was rescanned on **2026-12-02**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot **v2026.12.11**; every Oceania source was rescanned on **2026-12-11**. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
 Gateway include: `holidays.layer0.oc.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - Oceania - Country** groups hold the named calendars.
 
@@ -568,7 +568,7 @@ Centre: Auckland, New Zealand.
 
 Recorded source format: Official human-readable government page. Source confidence: Medium; observed-day rules require interpretation.
 
-Timezone: `Pacific/Auckland`. Sources, fetched **2026-12-02**: [govt.nz public holiday dates](https://www.govt.nz/browse/work-and-tax/public-holidays-and-work/dates-for-public-holidays-and-anniversary-days/) (last updated 21 January 2026) and [Employment New Zealand](https://www.employment.govt.nz/leave-and-holidays/public-holidays/public-holidays-and-anniversary-dates).
+Timezone: `Pacific/Auckland`. Sources, fetched **2026-12-11**: [govt.nz public holiday dates](https://www.govt.nz/browse/work-and-tax/public-holidays-and-work/dates-for-public-holidays-and-anniversary-days/) (last updated 21 January 2026) and [Employment New Zealand](https://www.employment.govt.nz/leave-and-holidays/public-holidays/public-holidays-and-anniversary-dates).
 
 The pages list national public holidays for 2026 and 2027, with the observed Monday (or Tuesday) when a holiday falls on a weekend. Only the observed dates are encoded, so a nominal weekend date is not treated as a closure. There are no annually recurring entries because every national holiday can be moved. Regional anniversary days are not encoded. New Year's Eve and Christmas Eve are not public holidays.
 
@@ -605,7 +605,7 @@ Centre: Auckland, New Zealand.
 
 Recorded source format: Official human-readable exchange page. Source confidence: Medium; full-day versus abbreviated sessions.
 
-Timezone: `Pacific/Auckland`. Source: [NZX market holidays and trading hours](https://www.nzx.com/learning/help-reference/trading-hours), fetched **2026-12-02**.
+Timezone: `Pacific/Auckland`. Source: [NZX market holidays and trading hours](https://www.nzx.com/learning/help-reference/trading-hours), fetched **2026-12-11**.
 
 The page lists closures from 25 December 2026 to 4 January 2028; earlier 2026 closures are not shown. Abbreviated trading on 24 and 31 December is not a full-day closure and is not encoded. The page does not apply to the SGX-NZX Dairy Derivatives market. It lists 3 and 4 January 2028, which the government pages do not yet cover.
 

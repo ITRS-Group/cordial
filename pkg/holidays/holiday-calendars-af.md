@@ -4,7 +4,7 @@
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Africa sources were gathered **2026-12-02**. The package snapshot is `v2026.12.02`. South African public holidays are Low and disabled this time because the JSE notices could not be read. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Africa sources were gathered **2026-12-11**. The package snapshot is `v2026.12.11`. South African public holidays are Medium and enabled again: the JSE client portal, which returned 403 on 2026-12-02, was read with headless Chromium on 2026-12-11. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
 Gateway include: `holidays.layer0.af.xml`. Under **Layer 0 - Holidays**, the **Layer 0 - Africa - Country** groups hold the named calendars.
 
@@ -28,9 +28,9 @@ Centre: Abidjan, Côte d'Ivoire. The BRVM serves the West African Economic and M
 
 Recorded source format: Official text-based PDF trading calendar. Source confidence: Medium; moon-dependent dates are marked as subject to change.
 
-Timezone: `Africa/Abidjan`. Source: [BRVM 2026 trading calendar](https://www.brvm.org/sites/default/files/20251219_-_calendar_2026_fran_-_ang.pdf), fetched **2026-12-02**. The PDF file metadata is dated 2025-12-19. The BRVM [jours fériés page](https://www.brvm.org/fr/jours-feries) was also checked.
+Timezone: `Africa/Abidjan`. Source: [BRVM 2026 trading calendar](https://www.brvm.org/sites/default/files/20251219_-_calendar_2026_fran_-_ang.pdf), fetched **2026-12-11**. The PDF file metadata is dated 2025-12-19. The BRVM [jours fériés page](https://www.brvm.org/fr/jours-feries) was also checked.
 
-Only 2026 is published; no later year is available yet. The notice lists "anticipated" public holidays. Four Islamic dates marked `(*)` as subject to change are not encoded, because they were not confirmed from an announcement: 17-03-2026, 20-03-2026 (Ramadan), 27-05-2026 (Tabaski) and 26-08-2026 (Maouloud). The BRVM web page also lists 26-12-2026, which the PDF does not, so it is not encoded. The web page and the PDF disagree here; the PDF is the dated trading calendar.
+Only 2026 is published; no later year is available yet. The notice lists "anticipated" public holidays. Four Islamic dates marked `(*)` as subject to change are not encoded, because they were not confirmed from an announcement: 17-03-2026, 20-03-2026 (Ramadan), 27-05-2026 (Tabaski) and 26-08-2026 (Maouloud). On 2026-12-02 the BRVM web page listed 26-12-2026, which the PDF does not, so it was not encoded. On 2026-12-11 the web page lists 25-12-2026, which matches the PDF, but it labels that row "Lendemain de la Noël" (the day after Christmas) and no longer lists 26-12-2026; it also still says the calendar is for 2023. The page is inconsistent with itself, so the PDF remains the dated trading calendar.
 
 | Year | Date (DD-MM) | Holiday / closure |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Centre: Lagos, Nigeria.
 
 Recorded source format: Official human-readable exchange table. Source confidence: Medium; announcement-dependent dates.
 
-Timezone: `Africa/Lagos`. Source: [NGX trading holidays](https://ngxgroup.com/exchange/trade/becoming-an-investor/trading-holidays/), fetched **2026-12-02**.
+Timezone: `Africa/Lagos`. Source: [NGX trading holidays](https://ngxgroup.com/exchange/trade/becoming-an-investor/trading-holidays/), fetched **2026-12-11**.
 
 The page lists 2026 only and says there is no trading on those days. It also says all holidays depend on public announcements from the Federal Government of Nigeria, with changes effective on confirmation. NGX lists Boxing Day as Monday 28 December, which the Federal Government may still change. 2027 is not published; the Ministry of Interior typically announces it late in December, and replacement days for weekend holidays only a few days ahead. This is an exchange calendar, not a Nigerian public or bank holiday calendar.
 
@@ -79,15 +79,9 @@ The page lists 2026 only and says there is no trading on those days. It also say
 
 Centre: Johannesburg, South Africa.
 
-Recorded source format: Official human-readable government page and statute. Source confidence: Low; the government page, the Act and the SARB notice were rescanned on 2026-12-02, but the JSE client portal returned 403, so one-off JSE declarations could not be checked (they were last read on 2026-12-01). Observed-day rules and one-off declarations need review.
+Recorded source format: Official human-readable government page and statute. Source confidence: Medium; the government page, the Act and the SARB notice were rescanned on 2026-12-11, and the JSE client portal, which returned 403 to curl on 2026-12-02, was read with headless Chromium. Observed-day rules and one-off declarations need review. The calendar was Low and disabled in the 2026-12-02 snapshot and is enabled again because every source behind it was rescanned.
 
-**Disabled by default:** To use this calendar, copy the active time into your
-own writable Gateway setup or site include under a distinct name. Check that it
-is suitable for your use, edit the dates manually if required, and enable only
-the reviewed local copy, not the distributed calendar. It can return to Medium
-once a refresh can read the JSE notices.
-
-Timezone: `Africa/Johannesburg`. Sources, fetched **2026-12-02**:
+Timezone: `Africa/Johannesburg`. Sources, fetched **2026-12-11**:
 
 - [South African Government public holidays](https://www.gov.za/about-sa/public-holidays), which lists 2026 and 2027.
 
@@ -97,7 +91,7 @@ Timezone: `Africa/Johannesburg`. Sources, fetched **2026-12-02**:
 
 Fixed-date holidays are annually recurring, following the Act. Good Friday, Family Day and Monday observed days are dated for the two published years. When a holiday falls on a Sunday the following Monday is also a public holiday; a Saturday holiday has no substitute. In 2027, 1 May and 25 December fall on Saturdays and 26 December on a Sunday. The government page does not list a Monday observed day for 26 December 2027; by the Act, 27 December 2027 would also be a holiday, but it is rule-derived and is not encoded until published. Later years lack their moving dates until published.
 
-4 November 2026 was a one-off public holiday for local government elections. It is on the SARB notice but not the government page. Other one-off declarations are not inferred.
+4 November 2026 was a one-off public holiday for local government elections. It is on the SARB notice but not the government page. The JSE client portal (read on 2026-12-11) shows JSE Market Notice 32826 for the same day and no other holiday notice among its 20 most recent notices, back to 25 November 2026. Other one-off declarations are not inferred.
 
 This is a public holiday calendar, not a JSE, SARB or settlement calendar. The JSE and SARB can also close early on 24 and 31 December.
 

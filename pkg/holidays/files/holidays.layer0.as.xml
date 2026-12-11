@@ -50,19 +50,19 @@ it is supplied disabled.-->
 								<data>CREATE TABLE holiday_calendars_asia (calendar TEXT PRIMARY KEY, kind TEXT, confidence TEXT, gathered TEXT,
     refresh TEXT, last_date TEXT, note TEXT, recurring TEXT, dated TEXT);
 INSERT INTO holiday_calendars_asia (calendar, kind, confidence, gathered, refresh, last_date, note, recurring, dated) VALUES
-    (&apos;Holidays - CN SSE - Exchange&apos;, &apos;Exchange&apos;, &apos;Low&apos;, &apos;2026-12-02&apos;, &apos;expired&apos;, &apos;2026-10-07&apos;, &apos;Every date held is in the past and the next schedule is not yet published; disabled until it is.&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-02,2026-01-03,2026-02-15,2026-02-16,2026-02-17,2026-02-18,2026-02-19,2026-02-20,2026-02-21,2026-02-22,2026-02-23,2026-04-04,2026-04-05,2026-04-06,2026-05-01,2026-05-02,2026-05-03,2026-05-04,2026-05-05,2026-06-19,2026-06-20,2026-06-21,2026-09-25,2026-09-26,2026-09-27,2026-10-01,2026-10-02,2026-10-03,2026-10-04,2026-10-05,2026-10-06,2026-10-07&apos;),
-    (&apos;Holidays - HK - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-27&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-17,2026-02-18,2026-02-19,2026-04-03,2026-04-04,2026-04-06,2026-04-07,2026-05-01,2026-05-25,2026-06-19,2026-07-01,2026-09-26,2026-10-01,2026-10-19,2026-12-25,2026-12-26,2027-01-01,2027-02-06,2027-02-08,2027-02-09,2027-03-26,2027-03-27,2027-03-29,2027-04-05,2027-05-01,2027-05-13,2027-06-09,2027-07-01,2027-09-16,2027-10-01,2027-10-08,2027-12-25,2027-12-27&apos;),
-    (&apos;Holidays - ID - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-26&apos;, &apos;&apos;, &apos;01-01,05-01,06-01,08-17,12-25&apos;, &apos;2026-01-16,2026-02-17,2026-03-19,2026-03-21,2026-03-22,2026-04-03,2026-04-05,2026-05-14,2026-05-27,2026-05-31,2026-06-16,2026-08-25,2027-01-05,2027-02-06,2027-03-08,2027-03-10,2027-03-11,2027-03-26,2027-03-28,2027-05-06,2027-05-17,2027-05-20,2027-06-06,2027-08-15,2027-12-26&apos;),
-    (&apos;Holidays - ID - Collective Leave&apos;, &apos;Collective Leave&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-24&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-02-16,2026-03-18,2026-03-20,2026-03-23,2026-03-24,2026-05-15,2026-05-28,2026-12-24,2027-02-05,2027-03-09,2027-03-12,2027-03-15,2027-03-25,2027-05-18,2027-05-19,2027-12-24&apos;),
-    (&apos;Holidays - JP - Public&apos;, &apos;Public&apos;, &apos;High&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-10-11&apos;, &apos;&apos;, &apos;01-01,02-11,02-23,04-29,05-03,05-04,05-05,08-11,11-03,11-23&apos;, &apos;2026-01-12,2026-03-20,2026-05-06,2026-07-20,2026-09-21,2026-09-22,2026-09-23,2026-10-12,2027-01-11,2027-03-21,2027-03-22,2027-07-19,2027-09-20,2027-09-23,2027-10-11&apos;),
-    (&apos;Holidays - JP JPX Cash - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, NULL, &apos;&apos;, &apos;01-02,01-03,12-31&apos;, &apos;&apos;),
-    (&apos;Holidays - MO - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-27&apos;, &apos;&apos;, &apos;01-01,05-01,10-01,10-02,11-02,12-08,12-20,12-24,12-25&apos;, &apos;2026-02-17,2026-02-18,2026-02-19,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-04-07,2026-05-24,2026-05-25,2026-06-19,2026-09-26,2026-09-28,2026-10-18,2026-10-19,2026-12-21,2026-12-22,2027-02-06,2027-02-07,2027-02-08,2027-02-09,2027-02-10,2027-03-26,2027-03-27,2027-03-29,2027-04-05,2027-05-03,2027-05-13,2027-06-09,2027-09-16,2027-10-04,2027-10-08,2027-12-22,2027-12-27&apos;),
-    (&apos;Holidays - MY Kuala Lumpur - Public&apos;, &apos;Public&apos;, &apos;Low&apos;, &apos;2026-11-20&apos;, &apos;stale&apos;, &apos;2026-11-09&apos;, &apos;Live official source unreachable on 2026-12-01 and 2026-12-02; not rescanned.&apos;, &apos;01-01,02-01,05-01,08-31,09-16,12-25&apos;, &apos;2026-02-02,2026-02-03,2026-02-17,2026-02-18,2026-03-07,2026-03-20,2026-03-21,2026-03-22,2026-03-23,2026-05-27,2026-05-31,2026-06-01,2026-06-02,2026-06-17,2026-08-25,2026-11-08,2026-11-09&apos;),
-    (&apos;Holidays - PH - Public&apos;, &apos;Public&apos;, &apos;Low&apos;, &apos;2026-12-02&apos;, &apos;partial&apos;, &apos;2027-12-30&apos;, &apos;Official Gazette and PSE could not be read; dates from LawPhil proclamations.&apos;, &apos;01-01,11-01,12-08,12-25,12-31&apos;, &apos;2026-02-17,2026-03-20,2026-04-02,2026-04-03,2026-04-04,2026-04-09,2026-05-01,2026-05-27,2026-06-12,2026-08-21,2026-08-31,2026-11-02,2026-11-30,2026-12-24,2026-12-30,2027-02-06,2027-03-25,2027-03-26,2027-03-27,2027-04-09,2027-05-01,2027-06-12,2027-08-21,2027-08-30,2027-11-02,2027-11-30,2027-12-24,2027-12-30&apos;),
-    (&apos;Holidays - SG - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-10-28&apos;, &apos;&apos;, &apos;01-01,05-01,08-09,12-25&apos;, &apos;2026-02-17,2026-02-18,2026-03-21,2026-04-03,2026-05-27,2026-05-31,2026-06-01,2026-08-10,2026-11-08,2026-11-09,2027-02-06,2027-02-07,2027-02-08,2027-03-10,2027-03-26,2027-05-17,2027-05-20,2027-10-28&apos;),
-    (&apos;Holidays - KR - Public&apos;, &apos;Public&apos;, &apos;Low&apos;, &apos;2026-12-02&apos;, &apos;partial&apos;, &apos;2027-12-27&apos;, &apos;2027 lunar dates are secondary; KASI and MOIS not readable.&apos;, &apos;01-01,03-01,05-01,05-05,06-06,07-17,08-15,10-03,10-09,12-25&apos;, &apos;2026-02-16,2026-02-17,2026-02-18,2026-03-02,2026-05-24,2026-05-25,2026-06-03,2026-08-17,2026-09-24,2026-09-25,2026-09-26,2026-10-05,2027-02-08,2027-02-09,2027-05-03,2027-05-13,2027-07-19,2027-08-16,2027-09-14,2027-09-15,2027-09-16,2027-10-04,2027-10-11,2027-12-27&apos;),
-    (&apos;Holidays - TW Government - Public&apos;, &apos;Public&apos;, &apos;High&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-31&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-15,2026-02-16,2026-02-17,2026-02-18,2026-02-19,2026-02-20,2026-02-27,2026-02-28,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-05-01,2026-06-19,2026-09-25,2026-09-28,2026-10-09,2026-10-10,2026-10-25,2026-10-26,2026-12-25,2027-01-01,2027-02-04,2027-02-05,2027-02-06,2027-02-07,2027-02-08,2027-02-09,2027-02-10,2027-02-28,2027-03-01,2027-04-04,2027-04-05,2027-04-06,2027-04-30,2027-05-01,2027-06-09,2027-09-15,2027-09-28,2027-10-10,2027-10-11,2027-10-25,2027-12-24,2027-12-25,2027-12-31&apos;),
-    (&apos;Holidays - TW TWSE - Exchange&apos;, &apos;Exchange&apos;, &apos;High&apos;, &apos;2026-12-02&apos;, &apos;ok&apos;, &apos;2027-12-31&apos;, &apos;&apos;, &apos;&apos;, &apos;2027-01-01,2027-02-02,2027-02-03,2027-02-04,2027-02-05,2027-02-06,2027-02-07,2027-02-08,2027-02-09,2027-02-10,2027-02-28,2027-03-01,2027-04-04,2027-04-05,2027-04-06,2027-04-30,2027-05-01,2027-06-09,2027-09-15,2027-09-28,2027-10-10,2027-10-11,2027-10-25,2027-12-24,2027-12-25,2027-12-31&apos;);</data>
+    (&apos;Holidays - CN SSE - Exchange&apos;, &apos;Exchange&apos;, &apos;Low&apos;, &apos;2026-12-11&apos;, &apos;expired&apos;, &apos;2026-10-07&apos;, &apos;Every date held is in the past and the next schedule is not yet published; disabled until it is.&apos;, &apos;&apos;, &apos;2026-01-01,2026-01-02,2026-01-03,2026-02-15,2026-02-16,2026-02-17,2026-02-18,2026-02-19,2026-02-20,2026-02-21,2026-02-22,2026-02-23,2026-04-04,2026-04-05,2026-04-06,2026-05-01,2026-05-02,2026-05-03,2026-05-04,2026-05-05,2026-06-19,2026-06-20,2026-06-21,2026-09-25,2026-09-26,2026-09-27,2026-10-01,2026-10-02,2026-10-03,2026-10-04,2026-10-05,2026-10-06,2026-10-07&apos;),
+    (&apos;Holidays - HK - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-12-27&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-17,2026-02-18,2026-02-19,2026-04-03,2026-04-04,2026-04-06,2026-04-07,2026-05-01,2026-05-25,2026-06-19,2026-07-01,2026-09-26,2026-10-01,2026-10-19,2026-12-25,2026-12-26,2027-01-01,2027-02-06,2027-02-08,2027-02-09,2027-03-26,2027-03-27,2027-03-29,2027-04-05,2027-05-01,2027-05-13,2027-06-09,2027-07-01,2027-09-16,2027-10-01,2027-10-08,2027-12-25,2027-12-27&apos;),
+    (&apos;Holidays - ID - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-12-26&apos;, &apos;&apos;, &apos;01-01,05-01,06-01,08-17,12-25&apos;, &apos;2026-01-16,2026-02-17,2026-03-19,2026-03-21,2026-03-22,2026-04-03,2026-04-05,2026-05-14,2026-05-27,2026-05-31,2026-06-16,2026-08-25,2027-01-05,2027-02-06,2027-03-08,2027-03-10,2027-03-11,2027-03-26,2027-03-28,2027-05-06,2027-05-17,2027-05-20,2027-06-06,2027-08-15,2027-12-26&apos;),
+    (&apos;Holidays - ID - Collective Leave&apos;, &apos;Collective Leave&apos;, &apos;Medium&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-12-24&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-02-16,2026-03-18,2026-03-20,2026-03-23,2026-03-24,2026-05-15,2026-05-28,2026-12-24,2027-02-05,2027-03-09,2027-03-12,2027-03-15,2027-03-25,2027-05-18,2027-05-19,2027-12-24&apos;),
+    (&apos;Holidays - JP - Public&apos;, &apos;Public&apos;, &apos;High&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-10-11&apos;, &apos;&apos;, &apos;01-01,02-11,02-23,04-29,05-03,05-04,05-05,08-11,11-03,11-23&apos;, &apos;2026-01-12,2026-03-20,2026-05-06,2026-07-20,2026-09-21,2026-09-22,2026-09-23,2026-10-12,2027-01-11,2027-03-21,2027-03-22,2027-07-19,2027-09-20,2027-09-23,2027-10-11&apos;),
+    (&apos;Holidays - JP JPX Cash - Exchange&apos;, &apos;Exchange&apos;, &apos;Medium&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, NULL, &apos;&apos;, &apos;01-02,01-03,12-31&apos;, &apos;&apos;),
+    (&apos;Holidays - MO - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-12-27&apos;, &apos;&apos;, &apos;01-01,05-01,10-01,10-02,11-02,12-08,12-20,12-24,12-25&apos;, &apos;2026-02-17,2026-02-18,2026-02-19,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-04-07,2026-05-24,2026-05-25,2026-06-19,2026-09-26,2026-09-28,2026-10-18,2026-10-19,2026-12-21,2026-12-22,2027-02-06,2027-02-07,2027-02-08,2027-02-09,2027-02-10,2027-03-26,2027-03-27,2027-03-29,2027-04-05,2027-05-03,2027-05-13,2027-06-09,2027-09-16,2027-10-04,2027-10-08,2027-12-22,2027-12-27&apos;),
+    (&apos;Holidays - MY Kuala Lumpur - Public&apos;, &apos;Public&apos;, &apos;Low&apos;, &apos;2026-11-20&apos;, &apos;stale&apos;, &apos;2026-11-09&apos;, &apos;Live official source unreachable on 2026-12-01, 2026-12-02 and 2026-12-11; not rescanned.&apos;, &apos;01-01,02-01,05-01,08-31,09-16,12-25&apos;, &apos;2026-02-02,2026-02-03,2026-02-17,2026-02-18,2026-03-07,2026-03-20,2026-03-21,2026-03-22,2026-03-23,2026-05-27,2026-05-31,2026-06-01,2026-06-02,2026-06-17,2026-08-25,2026-11-08,2026-11-09&apos;),
+    (&apos;Holidays - PH - Public&apos;, &apos;Public&apos;, &apos;Low&apos;, &apos;2026-12-11&apos;, &apos;partial&apos;, &apos;2027-12-30&apos;, &apos;Official Gazette and PSE could not be read; dates from LawPhil proclamations.&apos;, &apos;01-01,11-01,12-08,12-25,12-31&apos;, &apos;2026-02-17,2026-03-20,2026-04-02,2026-04-03,2026-04-04,2026-04-09,2026-05-01,2026-05-27,2026-06-12,2026-08-21,2026-08-31,2026-11-02,2026-11-30,2026-12-24,2026-12-30,2027-02-06,2027-03-25,2027-03-26,2027-03-27,2027-04-09,2027-05-01,2027-06-12,2027-08-21,2027-08-30,2027-11-02,2027-11-30,2027-12-24,2027-12-30&apos;),
+    (&apos;Holidays - SG - Public&apos;, &apos;Public&apos;, &apos;Medium&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-10-28&apos;, &apos;&apos;, &apos;01-01,05-01,08-09,12-25&apos;, &apos;2026-02-17,2026-02-18,2026-03-21,2026-04-03,2026-05-27,2026-05-31,2026-06-01,2026-08-10,2026-11-08,2026-11-09,2027-02-06,2027-02-07,2027-02-08,2027-03-10,2027-03-26,2027-05-17,2027-05-20,2027-10-28&apos;),
+    (&apos;Holidays - KR - Public&apos;, &apos;Public&apos;, &apos;Low&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-12-27&apos;, &apos;&apos;, &apos;01-01,03-01,05-01,05-05,06-06,07-17,08-15,10-03,10-09,12-25&apos;, &apos;2026-02-16,2026-02-17,2026-02-18,2026-03-02,2026-05-24,2026-05-25,2026-06-03,2026-08-17,2026-09-24,2026-09-25,2026-09-26,2026-10-05,2027-02-08,2027-02-09,2027-05-03,2027-05-13,2027-07-19,2027-08-16,2027-09-14,2027-09-15,2027-09-16,2027-10-04,2027-10-11,2027-12-27&apos;),
+    (&apos;Holidays - TW Government - Public&apos;, &apos;Public&apos;, &apos;High&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-12-31&apos;, &apos;&apos;, &apos;&apos;, &apos;2026-01-01,2026-02-15,2026-02-16,2026-02-17,2026-02-18,2026-02-19,2026-02-20,2026-02-27,2026-02-28,2026-04-03,2026-04-04,2026-04-05,2026-04-06,2026-05-01,2026-06-19,2026-09-25,2026-09-28,2026-10-09,2026-10-10,2026-10-25,2026-10-26,2026-12-25,2027-01-01,2027-02-04,2027-02-05,2027-02-06,2027-02-07,2027-02-08,2027-02-09,2027-02-10,2027-02-28,2027-03-01,2027-04-04,2027-04-05,2027-04-06,2027-04-30,2027-05-01,2027-06-09,2027-09-15,2027-09-28,2027-10-10,2027-10-11,2027-10-25,2027-12-24,2027-12-25,2027-12-31&apos;),
+    (&apos;Holidays - TW TWSE - Exchange&apos;, &apos;Exchange&apos;, &apos;High&apos;, &apos;2026-12-11&apos;, &apos;ok&apos;, &apos;2027-12-31&apos;, &apos;&apos;, &apos;&apos;, &apos;2027-01-01,2027-02-02,2027-02-03,2027-02-04,2027-02-05,2027-02-06,2027-02-07,2027-02-08,2027-02-09,2027-02-10,2027-02-28,2027-03-01,2027-04-04,2027-04-05,2027-04-06,2027-04-30,2027-05-01,2027-06-09,2027-09-15,2027-09-28,2027-10-10,2027-10-11,2027-10-25,2027-12-24,2027-12-25,2027-12-31&apos;);</data>
 							</sql>
 						</setupSql>
 						<views>
@@ -369,7 +369,7 @@ source could not be rescanned.-->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime disabled="true" name="Holidays - CN SSE - Exchange">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: Low - the official closure notices were rescanned, but every date
 held is in the past and the 2027 schedule is not yet published, so the calendar
@@ -532,7 +532,7 @@ make-up workdays and Stock Connect sessions follow different rules. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - HK - Public">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: Medium - official annual HTML tables; human-readable dates
 and substitute-day notes require interpretation.
@@ -690,7 +690,7 @@ Sunday recurrence. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - ID - Public">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: Medium - official 2026 HTML announcement and the official 2027
 joint ministerial decree, read from an image-only PDF and corroborated by an
@@ -705,6 +705,10 @@ Sources:
 
 Notes:
 Timezone: Asia/Jakarta.
+
+Re-read 2026-12-11: the decree PDF was fetched again, its image-only annex
+pages were decoded and read visually, and the national holiday and collective
+leave tables match the dates below. The 2026 announcement page is unchanged.
 
 Refreshed 2026-12-01: the 2027 joint decree (Nomor 1205, 3 and 2 of 2026,
 signed 15 September 2026) is an image-only PDF with no text layer. Its pages
@@ -846,7 +850,7 @@ National public holidays only; excludes collective leave and trading closures. -
 					</timezone>
 				</activeTime>
 				<activeTime name="Holidays - ID - Collective Leave">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: Medium - official 2026 HTML announcement and the official 2027
 joint ministerial decree, read from an image-only PDF and corroborated by an
@@ -861,6 +865,10 @@ Sources:
 
 Notes:
 Timezone: Asia/Jakarta.
+
+Re-read 2026-12-11: the decree PDF was fetched again, its image-only annex
+pages were decoded and read visually, and the national holiday and collective
+leave tables match the dates below. The 2026 announcement page is unchanged.
 
 Refreshed 2026-12-01: the 2027 joint decree (Nomor 1205, 3 and 2 of 2026,
 signed 15 September 2026) is an image-only PDF with no text layer. Its pages
@@ -953,7 +961,7 @@ No annually recurring dates. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - JP - Public">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: High - official machine-readable CSV with explicit dates;
 character encoding and published coverage still need checking.
@@ -1068,7 +1076,7 @@ Timezone: Asia/Tokyo. -->
 					</timezone>
 				</activeTime>
 				<activeTime name="Holidays - JP JPX Cash - Exchange">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: Medium - official HTML exchange calendar;
 cash-market closures must be distinguished from other sessions.
@@ -1104,7 +1112,7 @@ scope. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - MO - Public">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: Medium - official annual HTML tables; public holidays and
 compensatory rest days require interpretation.
@@ -1328,14 +1336,17 @@ dates are included.
 The Bursa Malaysia calendar is not included: a full-year cash-market closure
 list could not be verified.
 
-Checked 2026-12-01 and 2026-12-02: the live kabinet.gov.my host timed out, but the archived
+Checked 2026-12-01, 2026-12-02 and 2026-12-11: the live kabinet.gov.my host timed out each time, but the archived
 copy of the Cabinet Division PDF (Wayback Machine snapshot of 2026-01-16) was
 text-based and lists every federal date above, except that it does not list
 20 March and shows 21 and 22 March (Hari Raya Puasa, Hari Raya Qurban and
 Deepavali are marked as subject to change). The 20 March additional holiday
 rests on news reports of the Prime Minister's announcement of 15 March, not an
 official notice. Sunday replacement days follow the Holidays Act. Gathered is
-unchanged because the live primary source was not rescanned. -->
+unchanged because the live primary source was not rescanned. On 2026-12-11 the
+Kuala Lumpur listing on publicholidays.com.my was fetched again and its 2026
+dates match; it still labels its 2027 dates as estimates, which are not
+encoded. -->
 					<scheduledPeriod>
 						<date>01/01</date>
 						<override>true</override>
@@ -1438,7 +1449,7 @@ unchanged because the live primary source was not rescanned. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime disabled="true" name="Holidays - PH - Public">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: Low - human-readable proclamations reproduced by LawPhil,
 not a structured official feed. Working-day exceptions and separate Eid
@@ -1465,10 +1476,11 @@ The 2027 Eid dates are not included pending separate proclamations. Holidays
 that can move to a nearby weekday under Republic Act 9492 use the dates in the
 proclamations rather than annual overrides.
 
-Rescanned 2026-12-02: the four proclamations are unchanged and the LawPhil 2026
-index lists no other nationwide holiday. Proclamation 16-18 November 2026 is
-limited to the National Capital Region and is excluded. The Official Gazette
-(Cloudflare 403) could not be fetched, so the calendar stays Low.
+Rescanned 2026-12-11: the four proclamations are unchanged and the LawPhil 2026
+index (current to 24 September 2026) lists no other nationwide holiday.
+Proclamation 16-18 November 2026 is limited to the National Capital Region and
+is excluded. The Official Gazette returned a Cloudflare challenge to both curl
+and headless Chromium, so it could not be read and the calendar stays Low.
 
 The Philippine Stock Exchange (PSE) calendar is not included: a full-year
 cash-market closure list could not be verified. -->
@@ -1614,7 +1626,7 @@ cash-market closure list could not be verified. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - SG - Public">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: Medium - official HTML calendar; Sunday observances and
 published date changes require interpretation.
@@ -1724,10 +1736,11 @@ Sunday rest day. The MOM page (last updated 19 June 2026) lists 2025 to 2027;
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime disabled="true" name="Holidays - KR - Public">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
-Confidence: Low - official HTML regulation combined with a secondary
-HTML dated calendar. Movable holidays and substitute rules require review.
+Confidence: Low - official HTML regulation and official KASI lunar dates
+combined with a secondary HTML dated calendar (which also supplies the 2026
+local election day). Movable holidays and substitute rules require review.
 
 Disabled by default because this calendar contains Low-confidence source data.
 To use it, copy this active time to your own writable Gateway setup or site
@@ -1738,22 +1751,28 @@ Sources:
 - https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EA%B4%80%EA%B3%B5%EC%84%9C%EC%9D%98%EA%B3%B5%ED%9C%B4%EC%9D%BC%EC%97%90%EA%B4%80%ED%95%9C%EA%B7%9C%EC%A0%95 (Korean government public holiday regulation)
 - https://www.timeanddate.com/holidays/south-korea/2026 (dated 2026 calendar)
 - https://www.timeanddate.com/holidays/south-korea/2027 (dated 2027 calendar)
+- https://astro.kasi.re.kr/life/pageView/5 (KASI solar-lunar calendar, lunar date cross-check)
 
 Notes:
 Timezone: Asia/Seoul. Includes the 2026 local elections. No separate Korea
 Exchange schedule has been verified.
 
 The regulation (Presidential Decree 36290 of 30 April 2026, in force 11 May
-2026) was read from the law.go.kr article text on 2026-12-01. It lists Labour
+2026) was read from the law.go.kr article text on 2026-12-01 and again on
+2026-12-11 with headless Chromium (unchanged). It lists Labour
 Day (1 May) as a public holiday and treats Constitution Day as a national day,
 so 01/05 is now annual. Substitute days follow Article 3: a Sunday or Saturday
 overlap of a national day, Buddha's Birthday, Labour Day, Children's Day or
 Christmas, and a Sunday overlap of Seollal or Chuseok, moves to the next
 non-holiday. The 2027 entries apply those rules to lunar dates from the
 timeanddate.com 2027 page (Seollal 7 February in Korea time, Buddha's Birthday
-13 May, Chuseok 15 September). They are not corroborated by KASI, whose site
-could not be reached. 2028 is not encoded: the secondary page omits Seollal
-eve and the Chuseok substitute day. -->
+13 May, Chuseok 15 September). On 2026-12-11 the KASI solar-lunar conversion
+page confirmed those 2027 lunar dates (lunar 1 January is 7 February 2027,
+lunar 8 April is 13 May 2027, lunar 15 August is 15 September 2027) and the
+2026 ones (17 February, 24 May, 25 September). The 2026 local election day
+(3 June) still rests on the secondary calendar, so the calendar stays Low.
+2028 is not encoded: the secondary page omits Seollal eve and the Chuseok
+substitute day. -->
 					<scheduledPeriod>
 						<date>01/01</date>
 						<override>true</override>
@@ -1900,7 +1919,7 @@ eve and the Chuseok substitute day. -->
 Named calendars retain their own scope and timezone; a group is not a business-hours schedule.
 Confidence varies by calendar; see the source comments and holiday-calendars-as.md. -->
 				<activeTime name="Holidays - TW Government - Public">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: High - official government CSV calendar resources linked
 from the data catalogue. Named holidays must be separated from ordinary
@@ -1912,7 +1931,8 @@ Sources:
 Notes:
 Timezone: Asia/Taipei. Includes named holidays and adjustments, not ordinary
 unnamed weekends. The 115 (2026) and 116 (2027) DGPA CSV files were rechecked
-on 2026-12-01 and match; the 117 (2028) file is not yet published. -->
+on 2026-12-01 and 2026-12-11 and match; the 117 (2028) file is not yet
+published. -->
 					<scheduledPeriod>
 						<date>01/01/2026</date>
 						<override>true</override>
@@ -2102,7 +2122,7 @@ on 2026-12-01 and match; the 117 (2028) file is not yet published. -->
 					</timezone>
 				</activeTime>
 				<activeTime name="Holidays - TW TWSE - Exchange">
-					<!-- Gathered: 2026-12-02
+					<!-- Gathered: 2026-12-11
 
 Confidence: High - official machine-readable JSON holiday schedule;
 structured notes still need interpreting to distinguish trading closures
@@ -2114,7 +2134,8 @@ Sources:
 Notes:
 Timezone: Asia/Taipei. February 2 and 3 are closed for trading even though
 clearing and settlement remain open. The 2027 schedule was rechecked on
-2026-12-02 and is unchanged. The queryYear parameter is now ignored (2026 and 2028
+2026-12-11 and is unchanged. The queryYear parameter was observed to be ignored on
+2026-12-02 (2026 and 2028
 both returned the 2027 schedule); date=YYYY0101 selects the year. -->
 					<scheduledPeriod>
 						<date>01/01/2027</date>
@@ -2398,7 +2419,7 @@ by the package tests.-->
 				</targets>
 			</kba>
 			<kba>
-				<label>Source: Cabinet Division&apos;s 2026 schedule</label>
+				<label>Source: Cabinet Division's 2026 schedule</label>
 				<urlElements>
 					<urlElement>
 						<literal>https://www.kabinet.gov.my/storage/2025/08/HKA-2026.pdf</literal>
@@ -2442,7 +2463,7 @@ by the package tests.-->
 				</targets>
 			</kba>
 			<kba>
-				<label>Source: Presidential Proclamation 1189 for Eid&apos;l Fitr (LawPhil copy)</label>
+				<label>Source: Presidential Proclamation 1189 for Eid'l Fitr (LawPhil copy)</label>
 				<urlElements>
 					<urlElement>
 						<literal>https://lawphil.net/executive/proc/proc2026/proc_1189_2026.html</literal>
@@ -2453,7 +2474,7 @@ by the package tests.-->
 				</targets>
 			</kba>
 			<kba>
-				<label>Source: Presidential Proclamation 1264 for Eid&apos;l Adha (LawPhil copy)</label>
+				<label>Source: Presidential Proclamation 1264 for Eid'l Adha (LawPhil copy)</label>
 				<urlElements>
 					<urlElement>
 						<literal>https://lawphil.net/executive/proc/proc2026/proc_1264_2026.html</literal>
@@ -2534,6 +2555,17 @@ by the package tests.-->
 				<urlElements>
 					<urlElement>
 						<literal>https://www.timeanddate.com/holidays/south-korea/2027</literal>
+					</urlElement>
+				</urlElements>
+				<targets>
+					<target>/geneos/gateway/directory/probe/managedEntity/sampler[(@name=&quot;Holidays Status - Asia&quot;)]/dataview[(@name=&quot;Holidays Status - Asia&quot;)]/rows/row[(@name=&quot;Holidays - KR - Public&quot;)]/cell[(@column=&quot;kind&quot;)]</target>
+				</targets>
+			</kba>
+			<kba>
+				<label>Source: KASI solar-lunar calendar, lunar date cross-check</label>
+				<urlElements>
+					<urlElement>
+						<literal>https://astro.kasi.re.kr/life/pageView/5</literal>
 					</urlElement>
 				</urlElements>
 				<targets>

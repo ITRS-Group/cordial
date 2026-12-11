@@ -4,7 +4,7 @@
 >
 > These calendars were built with AI/LLM assistance and have not been validated by humans. Verify dates and suitability before use, and review the [refresh runbook](RUNBOOK.md).
 
-Snapshot of the India sources rescanned **2026-12-02** (UTC); the other regions have their own gather dates. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
+Snapshot of the India sources rescanned **2026-12-11** (UTC); the other regions have their own gather dates. See the [overall holiday calendar guide](README.md) for date formats, coverage limits, source-confidence grades and Geneos scheduling examples.
 
 Gateway include: `holidays.layer0.in.xml`. The **Layer 0 - India - India** group holds city-specific bank calendars and the NSE cash-market calendar, all using `Asia/Kolkata`.
 
@@ -169,7 +169,7 @@ The [RBI holiday matrix](https://www.rbi.org.in/Scripts/HolidayMatrixDisplay.asp
 
 The RBI page uses an ASP.NET form. Select the regional office, **All Months**, and **2026**, then submit. Its fields are `drRegionalOffice`, `drMonth` (`0` for All Months), and `drYear`. Automated retrieval needs the current hidden form state; query-string-only filtering was not verified.
 
-The RBI year selector offered **2026 and earlier**, not 2027, when rechecked on 2026-12-02 (a POST for 2027 was rejected with a 302). The NSE `CM` feed and holiday page also covered 2026 only on that date. All four calendars were rescanned on 2026-12-02 with unchanged dates (RBI row counts 23, 22 and 16; NSE `CM` 20 listed dates, 19 full-day closures). RBI and NSE normally publish the next year late in the calendar year, so recheck in mid to late December and in January. No 2027-2031 dates have been verified from these sources; missing future coverage is not evidence that there are no holidays.
+The RBI year selector offered **2026 and earlier**, not 2027, when rechecked on 2026-12-11 (a 2027 POST was rejected with a 302 on 2026-12-02; on 2026-12-11 only the 2026 form was submitted because the selector listed nothing later). The NSE `CM` feed and holiday page also covered 2026 only on that date. All four calendars were rescanned on 2026-12-11 with unchanged dates (RBI row counts 23, 22 and 16; NSE `CM` 20 listed dates, 19 full-day closures). RBI and NSE normally publish the next year late in the calendar year, so recheck in mid to late December and in January. No 2027-2031 dates have been verified from these sources; missing future coverage is not evidence that there are no holidays.
 
 The source scopes are distinct:
 

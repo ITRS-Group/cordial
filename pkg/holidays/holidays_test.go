@@ -45,7 +45,6 @@ func TestHolidayIncludeOverrides(t *testing.T) {
 		"Holidays - MY Kuala Lumpur - Public": true,
 		"Holidays - PH - Public":              true,
 		"Holidays - KR - Public":              true,
-		"Holidays - ZA - Public":              true,
 	}
 	calendars := make(map[string]map[string]bool)
 	regions := make(map[string]string)
