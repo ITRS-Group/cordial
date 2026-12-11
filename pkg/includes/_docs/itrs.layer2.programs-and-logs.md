@@ -1,5 +1,8 @@
 # ITRS Layer 2 Programs and Logs
 
+>[!NOTE]
+>The [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/) explains how to plan, add and override these includes. See [Using Best Practice Includes](https://itrs-group.github.io/geneos-best-practice/guide/05-configuration/03-using-best-practice-includes.html).
+
 ## Overview
 
 The ITRS Layer 2 Programs and Logs include file provides a shared baseline for application monitoring through a single Gateway Type, `Layer 2 - Application Baseline`. The Type adds three samplers to a Managed Entity: `Logs` (File Keyword Monitor), `Processes` and `Services` (Windows Services).

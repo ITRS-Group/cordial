@@ -31,7 +31,7 @@ The [`geneos`](tools/geneos/README.md) command brings common management tasks in
 
 - **Security by default:** New deployments use TLS. Unless you provide your own certificates or choose insecure mode, `geneos` establishes a private certificate authority and issues certificates for Geneos components. This gives you a consistent foundation for protected communications without building a separate certificate workflow.
 
-- **Faster common setups:** Ready-made Gateway include files based on Geneos best practices, together with profiles, help you deploy common monitoring scenarios without building each configuration from scratch.
+- **Faster common setups:** Ready-made Gateway include files based on Geneos best practices (see the [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/)), together with profiles, help you deploy common monitoring scenarios without building each configuration from scratch.
 
 - **Operational audit:** Selected command invocations and instance actions are recorded in global and per-instance logs. You can review who ran a command, what action it took, and whether it succeeded. Recognized sensitive values are redacted from logged command details.
 

@@ -1,5 +1,8 @@
 # ITRS Layer 0 Foundation
 
+>[!NOTE]
+>The [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/) explains how to plan, add and override these includes. See [Using Best Practice Includes](https://itrs-group.github.io/geneos-best-practice/guide/05-configuration/03-using-best-practice-includes.html).
+
 ## Overview
 
 The ITRS Layer 0 Foundation include file provides baseline Gateway configuration that the other ITRS Geneos Best Practice includes build on. It covers Gateway self-monitoring, configuration validation, rules for the Gateway's own data, common history periods, persistence and Self-Announcing Netprobe (SAN) settings. It does not define any Managed Entities, Types or Environments.

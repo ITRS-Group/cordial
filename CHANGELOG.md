@@ -3,7 +3,25 @@
 ## Version v1.32.0
 
 > [!NOTE]
-> **In development** - Please report issues via [github](https://github.com/ITRS-Group/cordial/issues) or the [ITRS Community Forum](https://community.itrsgroup.com/)
+> **Released 2026-12-11** - Please report issues via [github](https://github.com/ITRS-Group/cordial/issues) or the [ITRS Community Forum](https://community.itrsgroup.com/)
+
+## Version v1.32.0 At A Glance
+
+* **Geneos 7.13.0 Netprobe JRE options:** `geneos package`, `init` and `deploy` support the Netprobe packages with or without the bundled Java 21 runtime, chosen with `--jre yes|no|auto`. Releases for a different platform, operating system or architecture can also be downloaded.
+
+* **Root-started instances:** Instances started as root are found by other users, and the global `allow-root` setting now works.
+
+* **Safer file handling:** `tls export -o` always writes mode `0600`, and `~/` works in more file path settings.
+
+* **Gateway includes v2.1.0:** `LOCATION` is added after `ENVIRONMENT` in the Severity Count view paths and the Severity Data attribute columns of `itrs.layer0.foundation`, and the Attribute Validation example now uses `ENVIRONMENT`, `LOCATION` and `CATEGORY`. Severity views for existing installations change path when the include is updated.
+
+* **Gateway includes v2.1.0:** The Logs sampler triggers on each matching line, and the Layer 0 severity views gain `LOCATION`.
+
+* **Active Dashboards:** `geneos adb clean` attribute actions update filters, labels and startup data as well.
+
+* **Best Practice Guide:** The include documentation now links to the [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/), including its chapter on using the Best Practice Includes.
+
+See [highlights](HIGHLIGHTS.md#v1320) for more context and [update notes](UPDATENOTES.md#v1320) for all breaking and upgrade-sensitive changes.
 
 ## Version v1.32.0 New Features
 
@@ -34,6 +52,10 @@
 * **Gateway includes v2.1.0:** The Logs sampler (`fkm`) in the `itrs.layer2.programs-and-logs` include now uses the `MULTIPLE` trigger mode instead of `MULTIPLE_GROUPED_TRIGGER`. Previously, multiple matching lines in one sample were combined into a single grouped trigger; now each match triggers separately. Review any Gateway rules or actions that depend on the trigger mode, then update the include with `geneos includes update`.
 
 ## Version v1.32.0 Fixes
+
+* **`geneos adb clean` attribute actions:** Attribute actions now also update modifier filter paths, text layout labels such as `managedEntity(DASHBOARD=PROD)` and data item paths in kept `.dbo` startup data, so converted dashboards no longer carry the old attribute value in unused places.
+
+* **`geneos gateway` setup URLs:** The documentation now says that a Gateway setup file cannot be a URL, only include files can, and describes how the Gateway caches and refreshes a remote include.
 
 * **PFX/PKCS#12 password documentation:** The `geneos init` documentation named the environment variable `ITRS_SIGNING_BUNDLE_PASSWORD`, but the program has always read `ITRS_CERTS_PASSWORD`, for `init`, `deploy` and `add`. The documentation and the `--signing-bundle-password`, `--certs-password` help now name the right variable. The `geneos tls import` documentation now describes how to pass the `--password` value from an environment variable with `'${env:NAME}'` in scripts, and notes that the command has no variable of its own.
 

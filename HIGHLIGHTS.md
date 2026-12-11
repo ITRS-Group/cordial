@@ -8,11 +8,15 @@ New features and notable capabilities, grouped by version, newest first. Version
 ## [v1.32.0](CHANGELOG.md#version-v1320)
 
 > [!NOTE]
-> Built with Go 1.27.4.
+> Built with Go 1.27.5.
 
 ### New capabilities and business value
 
+* **Geneos 7.13.0 Netprobe JRE options:** From 7.13.0 the standard and minimal Netprobe packages come with or without a bundled Java 21 runtime. `geneos package install`, `package update`, `init` and `deploy` now support both forms, and the `--jre yes|no|auto` option (or a `jre` entry in a profile) chooses between them. Both forms of a release can be installed side by side, and `package update` keeps to the form you choose. Also new: releases for another operating system, platform or architecture can be downloaded, and `package install --all` skips components that are not on the download site instead of stopping.
+
 * **See and protect instances that run as root:** `geneos` run by an ordinary user now recognises an instance that was deliberately started as root. It no longer reports it as stopped, and `reset` refuses to remove files from under it. A world-readable PID file in the instance directory, which `reset` removes and `backup` ignores, makes this work even when `/proc` hides other users' processes. The global `allow-root` setting, which was documented but ignored, now works.
+
+* **Simpler configuration paths:** `~/` now works for the file paths in more settings, including `dv2email`, `gateway-reporter`, `gdna`, `ims-gateway`, `servicenow` and `sso-diag`.
 
 * **Safer certificate exports:** `geneos tls export -o` always writes its file with mode `0600` and keeps any existing file under a timestamped name with group and other access removed, instead of overwriting it.
 

@@ -1,5 +1,8 @@
 # ITRS Layer 1 Server Health
 
+>[!NOTE]
+>The [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/) explains how to plan, add and override these includes. See [Using Best Practice Includes](https://itrs-group.github.io/geneos-best-practice/guide/05-configuration/03-using-best-practice-includes.html).
+
 ## Overview
 
 The ITRS Layer 1 Server Health include file provides pre-configured, best practice monitoring of server CPU, disk, memory, hardware and network interfaces through a single Gateway Type, `Layer 1 - Server Health`. It is embedded in the `geneos` program and can be added to any Gateway. The `demo` and `health-gateway` profiles add it to the Gateway they create, and the `health-agent` profile attaches the Type to its Self-Announcing Netprobe (SAN).

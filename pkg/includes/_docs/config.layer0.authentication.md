@@ -1,5 +1,8 @@
 # Layer 0 Authentication Configuration
 
+>[!NOTE]
+>The [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/) explains how to plan, add and override these includes. See [Using Best Practice Includes](https://itrs-group.github.io/geneos-best-practice/guide/05-configuration/03-using-best-practice-includes.html).
+
 ## Overview
 
 `config.layer0.authentication.xml` is a Gateway setup template containing the standard authentication starting point: user authentication is turned on, a catch-all user gives system-authenticated users the `Administrators` role, and there are two roles and two user groups with disabled example users. It is a starting point for local configuration, not a functional include.

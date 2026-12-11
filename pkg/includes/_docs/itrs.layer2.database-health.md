@@ -1,5 +1,8 @@
 # ITRS Layer 2 Database Health
 
+>[!NOTE]
+>The [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/) explains how to plan, add and override these includes. See [Using Best Practice Includes](https://itrs-group.github.io/geneos-best-practice/guide/05-configuration/03-using-best-practice-includes.html).
+
 ## Overview
 
 `itrs.layer2.database-health.xml` provides baseline and extended SQL Toolkit

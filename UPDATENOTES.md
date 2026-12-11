@@ -5,7 +5,13 @@ This records breaking and other upgrade-sensitive changes in Cordial. When updat
 ## [v1.32.0](CHANGELOG.md#version-v1320)
 
 > [!NOTE]
-> Built with Go 1.27.4.
+> Built with Go 1.27.5.
+
+### `geneos` Netprobe packages with a JRE
+
+* **The default `netprobe` package now has a bundled JRE:** The ITRS download site returns the package with a bundled Java 21 runtime first, for release 7.13.0 and later, so `geneos package install netprobe` now installs `geneos-netprobe-standard-jre-7.13.0-...` where before it installed the package without one. The package is installed as version `7.13.0+jre`, not `7.13.0`, and a `package update` or `deploy` of a `netprobe` or a `san` or `floating` Netprobe selects that version. For the `minimal` type the default is unchanged: the package without a JRE, installed as `7.13.0`. A Netprobe now prefers a `jre` folder next to it, or one set with `-java-home`, over `JAVA_HOME`, so a Netprobe on a `+jre` package no longer uses the `JAVA_HOME` of the instance. If you want the earlier behaviour use `--jre=no`, or `jre: no` in a profile entry. Releases before 7.13.0 have no JRE package and are installed as before.
+
+* **Version names:** An installed package with a JRE has `+jre` added to the version, and `.jre` after any platform, for example `7.13.0+el9.jre`. Scripts that compare the `version` of an instance, or the `active_prod` link, with a plain `7.13.0` need to allow for this. Installing the other form of a release that is already installed creates a second directory and does not change the base link until you run `package update`, with `--jre` if you want to choose.
 
 ### `geneos` instances started as root
 
@@ -15,17 +21,25 @@ This records breaking and other upgrade-sensitive changes in Cordial. When updat
 
 * **PID file housekeeping:** `*.pid` is added to the default `purge` list for all component types, so `geneos reset` removes the file and `geneos backup` does not include it. A plain `geneos clean` leaves it, and `geneos stop` removes it. Files that match `*.pid` in your own instance directories are also now removed by `reset` and left out of backups. If you keep a file of your own in an instance directory with that name, rename it.
 
-### `geneos` Netprobe packages with a JRE
+### `geneos` package downloads
 
-* **The default `netprobe` package now has a bundled JRE:** The ITRS download site returns the package with a bundled Java 21 runtime first, for release 7.13.0 and later, so `geneos package install netprobe` now installs `geneos-netprobe-standard-jre-7.13.0-...` where before it installed the package without one. The package is installed as version `7.13.0+jre`, not `7.13.0`, and a `package update` or `deploy` of a `netprobe` or a `san` or `floating` Netprobe selects that version. For the `minimal` type the default is unchanged: the package without a JRE, installed as `7.13.0`. A Netprobe now prefers a `jre` folder next to it, or one set with `-java-home`, over `JAVA_HOME`, so a Netprobe on a `+jre` package no longer uses the `JAVA_HOME` of the instance. If you want the earlier behaviour use `--jre=no`, or `jre: no` in a profile entry. Releases before 7.13.0 have no JRE package and are installed as before.
+* **`package install --all` skips unavailable components:** Before, when no component type was given, the first component not found on the download site, such as `md-gateway` or `tr-gateway`, which are only on Nexus, stopped the command. Now it is skipped and listed at the end, and the others are installed or downloaded. Check the output, not only the exit status, if a script depends on every component arriving. Naming a component that is not available is still an error.
 
-* **Version names:** An installed package with a JRE has `+jre` added to the version, and `.jre` after any platform, for example `7.13.0+el9.jre`. Scripts that compare the `version` of an instance, or the `active_prod` link, with a plain `7.13.0` need to allow for this. Installing the other form of a release that is already installed creates a second directory and does not change the base link until you run `package update`, with `--jre` if you want to choose.
+* **New `--download` options:** `--platform`/`-P`, `--os`/`-o` and `--arch`/`-a` fetch a release for a different server type and are only valid with `--download`. `-P none` selects the generic release.
+
+### Gateway includes v2.1.0
+
+* **Logs sampler trigger mode:** The `fkm` sampler in `itrs.layer2.programs-and-logs` now uses `MULTIPLE` instead of `MULTIPLE_GROUPED_TRIGGER`. Before, several matching lines in one sample were combined into one grouped trigger. Now each match triggers separately, so rules and actions that count or group triggers can fire more often. Review them, then run `geneos includes update`.
+
+* **`LOCATION` in the Layer 0 severity views:** `itrs.layer0.foundation` adds `LOCATION` after `ENVIRONMENT` in the Severity Count view paths and the Severity Data attribute columns. After the include is updated, those dataviews appear under a different path, so dashboards, rules and reports that refer to the old path need the extra level. The Attribute Validation example now uses `ENVIRONMENT`, `LOCATION` and `CATEGORY`, as `APPLICATION` is not set for infrastructure entities.
 
 ### `geneos` global settings and options
 
 * **The `allow-root` setting is now used:** The root guard documented a global `allow-root` configuration option, but only checked the `--allow-root` flag. Before, `geneos config set allow-root=true` had no effect and every command run as root still failed. Now, the setting has the same effect as the flag. The setting applies to every command run as root by anyone who reads that configuration file, so avoid setting it in a shared `/etc/geneos/geneos.json`. The error message now names both the flag and the setting. Commands that were already allowed to run as root, such as `ls`, are unchanged.
 
 * **`geneos tls export -o` file permissions:** Before, the output file was created with mode `0600` only if it did not already exist, so an existing file was overwritten in place and kept its old mode, for example `0644`, which exposed a private key. Now, the new file is always `0600`, whatever the umask. If the file already exists, it is first renamed by adding its modification time to the name, for example `file-20261207093000.pem`, and the new name is printed. Group and other access is removed from the renamed file, as it can contain a private key, if you own it. Output to something that is not a regular file, such as `/dev/stdout`, is unchanged. A script that repeated `tls export -o file.pem` will now leave the earlier files beside the new one, so remove them if you do not want them.
+
+* **`~/` in file paths:** A leading `~/` is now expanded in more file path settings (see the CHANGELOG for the list). Before, it was used as a directory name relative to the current directory, so a setting that worked by accident that way now points at the home directory instead. A `gateway-reporter` output format that starts with `~/` is now absolute and ignores `output.directory`.
 
 * **`geneos package install --download`:** Before, `--download` used the first positional argument as the destination directory but the help said it downloaded to the current directory, and a `--archive`/`-A` value was used as the destination if there was no directory, which created a directory named after the URL. Now, the help and documentation describe the destination, which is the current directory or a single directory given on the command line, and which is created if it does not exist. `--archive`/`-A` is rejected with `--download`, whether it is a local path or a URL, and more than one destination directory is an error. For example, `geneos package install --download gateway /srv/geneos/releases` is unchanged.
 

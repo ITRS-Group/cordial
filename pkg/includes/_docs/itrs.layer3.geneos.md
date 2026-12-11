@@ -1,5 +1,8 @@
 # ITRS Layer 3 Geneos Documentation
 
+>[!NOTE]
+>The [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/) explains how to plan, add and override these includes. See [Using Best Practice Includes](https://itrs-group.github.io/geneos-best-practice/guide/05-configuration/03-using-best-practice-includes.html).
+
 ## Overview
 
 `itrs.layer3.geneos.xml` defines reusable Types, samplers, sampler includes, a process descriptor, commands, rules and an exported data set for monitoring Geneos itself: the Geneos installation and instances on a host, individual Geneos components, Gateway load, and Gateway information. It contains no Managed Entity hierarchy; the matching `config.layer3.geneos.xml` provides an example configuration. It is embedded in the `geneos` program and used by the `health-gateway` and `health-agent` profiles.

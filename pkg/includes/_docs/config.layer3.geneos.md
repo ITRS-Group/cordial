@@ -1,5 +1,8 @@
 # Layer 3 Geneos Configuration Example
 
+>[!NOTE]
+>The [Geneos Best Practice Guide](https://itrs-group.github.io/geneos-best-practice/) explains how to plan, add and override these includes. See [Using Best Practice Includes](https://itrs-group.github.io/geneos-best-practice/guide/05-configuration/03-using-best-practice-includes.html).
+
 `config.layer3.geneos.xml` contains an example Managed Entity hierarchy for the Types defined by `itrs.layer3.geneos.xml`. It is a configuration template, not a live monitoring definition.
 
 For the site name `acme`, the installed file is `gateway/includes/acme-config/acme-config.layer3.geneos.xml`; if the site name is unset, it is `gateway/includes/local-config/local-config.layer3.geneos.xml`. The file is copied only when absent and is never overwritten by later installations.
