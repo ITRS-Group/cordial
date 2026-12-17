@@ -104,11 +104,20 @@ func ExecuteTemplate(i geneos.Instance, outputPath string, name string, defaultT
 
 	outputPathTmp := outputPath + ".new"
 
-	t, err := parseTemplates(h, h.PathTo(i.Type(), "templates", "*.gotmpl"))
+	// replace any unmodified earlier default templates, which may not
+	// work with this version, before they are used
+	if err := geneos.UpgradeTemplates(h, i.Type()); err != nil {
+		i.Log().Warn("cannot update earlier default templates", slog.Any("error", err))
+	}
+
+	templateDir := h.PathTo(i.Type(), "templates")
+	fromDisk := true
+	t, err := parseTemplates(h, h.Join(templateDir, "*.gotmpl"))
 	if err == nil && t.Lookup(name) == nil {
 		err = fmt.Errorf("template %q not found", name)
 	}
 	if err != nil {
+		fromDisk = false
 		i.Log().Warn("Cannot parse template(s)", slog.Any("error", err))
 		t = template.New(name).Funcs(templateFuncMap(h)).Option("missingkey=zero")
 		// if there are no templates, use internal as a fallback
@@ -386,6 +395,9 @@ func ExecuteTemplate(i geneos.Instance, outputPath string, name string, defaultT
 
 	if err = t.ExecuteTemplate(out, name, m); err != nil {
 		i.Log().Error("Cannot create configuration from template(s)", slog.Any("error", err))
+		if fromDisk {
+			err = fmt.Errorf("%w (if the templates in %s on %s were changed for an earlier version, update them or run `geneos init templates` to replace them with the current defaults)", err, templateDir, h)
+		}
 		// close the file first so Windows systems do not break on Remove
 		out.Close()
 		return

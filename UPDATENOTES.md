@@ -17,6 +17,10 @@ This records breaking and other upgrade-sensitive changes in Cordial. When updat
 
 * **`tls migrate` error text:** The errors for missing or unreadable certificates, keys, keystores, truststores and configuration files are reworded, and a missing certificate chain or private key file is now reported in the output. A script that matches the old messages, such as `no valid instance certificate found` or `keystore: ...`, needs updating.
 
+### `geneos` default templates
+
+* **Unchanged default templates are replaced:** A default template in an installation's `templates` directories, such as `netprobe/templates/floating.setup.xml.gotmpl`, that is an unchanged copy of one written by an earlier version is now replaced with the current default the next time it is used, and the earlier file is kept with a timestamped `.old` suffix. The configuration files built from it, such as `netprobe.setup.xml`, can change on the next rebuild. A template that you have changed is not replaced; if it stops working, compare it with the new default and update it, or run `geneos init templates`.
+
 ### `geneos` Netprobe `secureport`
 
 * **New `secureport` parameter:** `secureport` on a `netprobe` or `minimal` instance changes how the Netprobe is started only if it is set, the instance has a certificate, and the Netprobe release is 7.12.0 or later. Then `-secure-port N` is used instead of `-secure`, so `port` becomes a plain listener and a Gateway that connected to it with TLS must use `secureport` instead. Otherwise nothing changes. If you used the workaround of removing the `tls.*` settings and passing `-secure-port` and the certificate options in `options`, remove those `options`, set `secureport` and run `geneos tls new` for the instance to restore its TLS settings.

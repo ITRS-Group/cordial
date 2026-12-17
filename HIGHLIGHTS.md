@@ -18,6 +18,8 @@ New features and notable capabilities, grouped by version, newest first. Version
 
 * **Self-contained profiles:** A profile can now import the shared files its instances use, such as Gateway include files, into the component directory with a `component.imports` list, so a deploy no longer needs a separate `geneos import --common` step first.
 
+* **Default templates kept up to date:** Configuration templates that `geneos` wrote to disk in an earlier release, and which have not been changed since, are now replaced with the current defaults when they are next used, with the earlier copy kept alongside. Older installations no longer generate broken Floating Netprobe and SAN setup files, and changed templates are left alone, with errors that say how to refresh them.
+
 * **Clearer TLS messages:** `geneos tls migrate` names each missing certificate, key, keystore or configuration file and what to do next, and `geneos tls init` says when there is nothing to do.
 
 ## [v1.32.0](CHANGELOG.md#version-v1320)
