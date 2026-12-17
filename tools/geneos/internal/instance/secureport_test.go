@@ -19,9 +19,7 @@ import (
 // plain, in both the new and the old TLS layouts (issue #340)
 func TestSecureArgsSecurePort(t *testing.T) {
 	root := newTestRoot(t)
-	if err := os.MkdirAll(filepath.Join(root, "packages", "netprobe", "active_prod"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	useNetprobeRelease(t, root, "7.12.1")
 
 	for _, legacy := range []bool{false, true} {
 		name := "new-layout"
@@ -126,5 +124,81 @@ func TestGetAllPortsIncludesSecurePort(t *testing.T) {
 
 	if _, ok := instance.GetAllPorts(geneos.LOCAL)[7999]; !ok {
 		t.Error("GetAllPorts() does not include the secureport")
+	}
+}
+
+// useNetprobeRelease makes the netprobe active_prod package a link to
+// an installed release directory, so that the instance version is
+// version, or there is no release if version is empty
+func useNetprobeRelease(t *testing.T, root, version string) {
+	t.Helper()
+	packages := filepath.Join(root, "packages", "netprobe")
+	link := filepath.Join(packages, "active_prod")
+	if err := os.MkdirAll(packages, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.RemoveAll(link)
+	if version == "" {
+		if err := os.Mkdir(link, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if err := os.MkdirAll(filepath.Join(packages, version), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(version, link); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestSecurePortVersionGate checks that `-secure-port` is only used for
+// a Netprobe release that supports it, 7.12.0 or later, and that older
+// or unknown releases keep the legacy `-secure`
+func TestSecurePortVersionGate(t *testing.T) {
+	root := newTestRoot(t)
+	useNetprobeRelease(t, root, "7.12.1")
+
+	i, err := instance.Add(geneos.LOCAL, &netprobe.Component, "secureport-version", instance.Insecure(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = i.Unload() })
+	cf := i.Config()
+	config.Set(cf, "port", 8037)
+	config.Set(cf, cf.Join(instance.TLSBASE, instance.CERTIFICATE), "cert.pem")
+	config.Set(cf, instance.SECUREPORT, 7037)
+
+	for _, tc := range []struct {
+		version    string
+		securePort bool
+	}{
+		{version: "7.11.2"},
+		{version: "7.12.0", securePort: true},
+		{version: "7.12.1", securePort: true},
+		{version: "8.0.0", securePort: true},
+		{version: ""}, // no release installed, version unknown
+	} {
+		t.Run("release "+tc.version, func(t *testing.T) {
+			useNetprobeRelease(t, root, tc.version)
+			args, _, _, err := instance.SecureArgs(i)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := slices.Contains(args, "-secure-port"); got != tc.securePort {
+				t.Errorf("args = %v, -secure-port used = %v, want %v", args, got, tc.securePort)
+			}
+			if got := slices.Contains(args, "-secure"); got == tc.securePort {
+				t.Errorf("args = %v, -secure used = %v, want %v", args, got, !tc.securePort)
+			}
+		})
+	}
+
+	// a secureport that is the same as port is only an error when it
+	// would be used
+	config.Set(cf, instance.SECUREPORT, 8037)
+	useNetprobeRelease(t, root, "7.11.2")
+	if _, _, _, err := instance.SecureArgs(i); err != nil {
+		t.Errorf("older release with secureport equal to port error = %v, want none", err)
 	}
 }
