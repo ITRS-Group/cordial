@@ -209,6 +209,63 @@ func TestDeployProfileImportsOnce(t *testing.T) {
 	}
 }
 
+// TestDeployProfileReportsProfilePort checks that a member instance is
+// created, and reported, on the port that the profile sets for it and
+// not on the default port (issue #344)
+func TestDeployProfileReportsProfilePort(t *testing.T) {
+	newProfileTestRoot(t)
+	const profileName = "port-test"
+	previousProfiles, previousCmdProfiles := profile.Profiles, cmd.Profiles
+	t.Cleanup(func() {
+		for _, member := range instance.Instances(geneos.LOCAL, nil) {
+			_ = member.Unload()
+		}
+		profile.Profiles, cmd.Profiles = previousProfiles, previousCmdProfiles
+	})
+	pf := config.New(config.WithDefaults([]byte(`profiles:
+  `+profileName+`:
+    licd:
+      - name: port-licd
+        params:
+          - port=9041
+`), "yaml"))
+	profile.Profiles, cmd.Profiles = pf, pf
+	profile.SetExpandOptions(geneos.LOCAL, pf, nil, nil)
+
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	output := make(chan string)
+	go func() {
+		b, _ := io.ReadAll(r)
+		output <- string(b)
+	}()
+	previous := os.Stdout
+	os.Stdout = w
+	err = profile.DeployProfile(geneos.LOCAL, profileName,
+		profile.WithFlags(pflag.NewFlagSet("test", pflag.ContinueOnError)),
+		profile.WithInsecure(true),
+	)
+	os.Stdout = previous
+	w.Close()
+	out := <-output
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := `licd "port-licd" added, port 9041`; !strings.Contains(out, want) {
+		t.Errorf("deploy output does not contain %q:\n%s", want, out)
+	}
+	member, err := instance.GetWithHost(geneos.LOCAL, geneos.ParseComponent("licd"), "port-licd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if port := config.Get[uint16](member.Config(), "port"); port != 9041 {
+		t.Errorf("member port = %d, want 9041", port)
+	}
+}
+
 func TestDeployProfileInsecureJavaComponents(t *testing.T) {
 	for _, component := range []string{"webserver", "sso-agent"} {
 		t.Run(component, func(t *testing.T) {

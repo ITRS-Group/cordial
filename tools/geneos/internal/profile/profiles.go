@@ -366,6 +366,24 @@ func ApplyCommonParams(pf *config.Config, name string, common *Common, lookup ma
 	return
 }
 
+// ParamsPort returns the port set by the first `port=N` entry in params,
+// or zero if there is none. An entry that is not a valid port is an
+// error.
+func ParamsPort(params []string) (uint16, error) {
+	pos := slices.IndexFunc(params, func(e string) bool {
+		return strings.HasPrefix(e, "port=")
+	})
+	if pos < 0 {
+		return 0, nil
+	}
+	p := strings.TrimSpace(strings.TrimPrefix(params[pos], "port="))
+	pv, err := strconv.ParseUint(p, 10, 16)
+	if err != nil {
+		return 0, fmt.Errorf("invalid port %q: must be a number between 0 and 65535", p)
+	}
+	return uint16(pv), nil
+}
+
 // ApplyInstance applies the given common parameters and values to the
 // specified instance. Parameters listed in clearKeys are removed from
 // the instance configuration before applying new values. The
@@ -382,16 +400,8 @@ func ApplyInstance(h *geneos.Host, pf *config.Config, ct *geneos.Component, name
 	if len(instances) == 0 {
 		// create here
 		var port uint16
-		pos := slices.IndexFunc(vals.Params, func(e string) bool {
-			return strings.HasPrefix(e, "port=")
-		})
-		if pos >= 0 {
-			p := strings.TrimSpace(strings.TrimPrefix(vals.Params[pos], "port="))
-			pv, err := strconv.ParseUint(p, 10, 16)
-			if err != nil {
-				return fmt.Errorf("invalid port %q for instance %q: must be a number between 0 and 65535", p, name)
-			}
-			port = uint16(pv)
+		if port, err = ParamsPort(vals.Params); err != nil {
+			return fmt.Errorf("instance %q: %w", name, err)
 		}
 		i, err = instance.Add(h, ct, name,
 			instance.WithValues(vals),
