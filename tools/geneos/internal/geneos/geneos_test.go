@@ -191,6 +191,53 @@ func TestTLSInitKeepsExistingRoot(t *testing.T) {
 	})
 }
 
+// TestTLSInitToReportsNoChange checks that TLSInitTo says when nothing
+// is done because TLS is already initialised (issue #276)
+func TestTLSInitToReportsNoChange(t *testing.T) {
+	confDir := useTestConfigDir(t)
+	useTestComponents(t)
+	setTestHosts(t, t.TempDir())
+
+	var out strings.Builder
+	if err := TLSInitTo(&out, LOCALHOST, false, certs.DefaultKeyType); err != nil {
+		t.Fatal(err)
+	}
+	if out.Len() != 0 {
+		t.Errorf("first initialisation wrote a no-change message: %q", out.String())
+	}
+	created := readCAFiles(t, confDir)
+
+	t.Run("complete", func(t *testing.T) {
+		var out strings.Builder
+		if err := TLSInitTo(&out, LOCALHOST, false, certs.DefaultKeyType); err != nil {
+			t.Fatal(err)
+		}
+		sameCAFiles(t, readCAFiles(t, confDir), created)
+		for _, want := range []string{"already initialised", "no changes made", filepath.Join(confDir, caFiles[0]), filepath.Join(confDir, caFiles[2]), "--force"} {
+			if !strings.Contains(out.String(), want) {
+				t.Errorf("output does not contain %q:\n%s", want, out.String())
+			}
+		}
+	})
+
+	t.Run("root without private key", func(t *testing.T) {
+		for _, f := range caFiles[1:] {
+			if err := os.Remove(filepath.Join(confDir, f)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var out strings.Builder
+		if err := TLSInitTo(&out, LOCALHOST, false, certs.DefaultKeyType); err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"has no private key", "no changes made", filepath.Join(confDir, caFiles[0])} {
+			if !strings.Contains(out.String(), want) {
+				t.Errorf("output does not contain %q:\n%s", want, out.String())
+			}
+		}
+	})
+}
+
 func readFileOrEmpty(t *testing.T, path string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(path)

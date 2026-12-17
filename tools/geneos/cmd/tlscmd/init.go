@@ -19,6 +19,7 @@ package tlscmd
 
 import (
 	_ "embed"
+	"os"
 
 	"github.com/spf13/cobra"
 
@@ -55,7 +56,7 @@ var initCmd = &cobra.Command{
 		cmd.CmdRequireHome: "false",
 	},
 	RunE: func(command *cobra.Command, _ []string) (err error) {
-		return geneos.TLSInit(geneos.LOCALHOST, initCmdOverwrite, keyTypeOrDefault(initCmdKeyType))
+		return geneos.TLSInitTo(os.Stdout, geneos.LOCALHOST, initCmdOverwrite, keyTypeOrDefault(initCmdKeyType))
 	},
 }
 

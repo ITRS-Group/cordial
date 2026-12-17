@@ -488,6 +488,13 @@ func importRootsOnly(w io.Writer, h *Host, source string, roots []*x509.Certific
 // This is also called from `init`, which must never overwrite the
 // user-wide certificates.
 func TLSInit(hostname string, overwrite bool, keytype certs.KeyType) (err error) {
+	return TLSInitTo(io.Discard, hostname, overwrite, keytype)
+}
+
+// TLSInitTo is [TLSInit] but writes a message to w when an existing
+// root certificate means that nothing is changed. TLSInit is silent in
+// that case, for the commands that initialise TLS as a side effect.
+func TLSInitTo(w io.Writer, hostname string, overwrite bool, keytype certs.KeyType) (err error) {
 	confDir := config.AppConfigDir()
 	if confDir == "" {
 		return config.ErrNoUserConfigDir
@@ -498,12 +505,16 @@ func TLSInit(hostname string, overwrite bool, keytype certs.KeyType) (err error)
 		switch {
 		case err == nil:
 			defer clear(rootKey)
+			rootPath, _ := RootCertificatePath()
 			if _, err := readSigningCertificate(); err == nil {
 				log.Debug("root and signing certificates already exist, skipping TLS initialisation")
+				signingPath, _ := SigningCertificatePath()
+				fmt.Fprintf(w, "TLS is already initialised, no changes made:\n  root certificate:    %s\n  signing certificate: %s\nUse --force to replace them, or `%s tls renew --signing` to renew only the signing certificate\n", rootPath, signingPath, cordial.ExecutableName())
 				return nil
 			}
 			if rootKey == nil {
 				log.Debug("root certificate exists without a private key, skipping TLS initialisation")
+				fmt.Fprintf(w, "the root certificate %s has no private key, so a signing certificate cannot be created, no changes made\nUse --force to replace the root certificate, which breaks the trust chain of certificates already issued by it\n", rootPath)
 				return nil
 			}
 			return createSigningCert(hostname, confDir, rootCert, rootKey)
