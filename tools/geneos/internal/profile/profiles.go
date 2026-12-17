@@ -191,6 +191,7 @@ type Common struct {
 	CertBundle         string            `yaml:"cert-bundle,omitempty"` // path or PEM
 	CertBundlePassword config.Secret     `yaml:"cert-bundle-password,omitempty"`
 	Imports            []string          `yaml:"imports,omitempty"`
+	Component          ComponentSettings `yaml:"component,omitempty"`
 }
 
 // Apply applies the profile `name` to the local configuration. It
@@ -202,6 +203,12 @@ func Apply(h *geneos.Host, pf *config.Config, name string, forceRebuild bool) er
 	if !found {
 		log.Error("profile not found", slog.String("profile", name))
 		return fmt.Errorf("profile %q not found", name)
+	}
+
+	// files shared by the instances of a component type are put in
+	// place before any instance is created, changed or rebuilt
+	if err := ImportComponentFiles(h, pf, name); err != nil {
+		return err
 	}
 
 	for _, component := range slices.Sorted(maps.Keys(components)) {

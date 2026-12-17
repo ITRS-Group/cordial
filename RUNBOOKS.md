@@ -49,6 +49,7 @@ geneos init all --signing-bundle bundle.pem        # CHANGED: warns if a fresh i
 geneos package install gateway -A a.tgz -A b.tgz   # BREAKING: --archive/-A (repeatable); -A used to mean --all
 geneos package install --all                       # was: package install -A (--all has no short form now)
 geneos deploy profile P1                           # CHANGED (v1.32.1): members start on the profile's port=, deploy fails if it is taken
+geneos deploy profile P1                           # NEW (v1.32.1): component.imports puts shared files (e.g. gateway/includes) in place
 ```
 
 Details: [Initialising a new installation](#initialising-a-new-installation), [Deploying into a fresh installation](#deploying-into-a-fresh-installation), [Packages and releases](#packages-and-releases), [Profiles and Monitoring Health](#profiles-and-monitoring-health).
@@ -734,6 +735,18 @@ Changing a profile:
 
 > [!WARNING]
 > **Behaviour change (v1.32.1): `deploy profile` ports.** A member whose profile entry sets `port=` is now created on that port, and the `added, port N` message shows it. If another instance already uses the port, that member fails to deploy with `port N is already in use`, where before it was created and then moved onto the same port. Check the ports in your profiles are free on each host.
+
+> **New in v1.32.1: shared files from a profile.** A profile entry can list files to import into a subdirectory of the component directory, for example the include files a Gateway refers to as `../../includes/...`:
+>
+> ```yaml
+> gateway:
+>   - name: ${hostname}
+>     component:
+>       imports:
+>         - includes/=https://example.com/includes/itrs.layer0.foundation.xml
+> ```
+>
+> This replaces a separate `geneos import gateway --common includes ...` step. A destination directory is required, and a directory of instances such as `gateway/gateways` is refused. The files are imported each time the profile is applied. A changed file is replaced and the old one kept with a `.old` suffix, so take care if another profile, or a manual import, manages the same file. Two entries in one profile that give one destination different sources are an error, and nothing is imported. See [Component Files](tools/geneos/internal/component/profile/profile.md#component-files).
 
 `geneos profile install` writes the embedded default profiles. An existing profile file is backed up first, and nothing changes if it already matches.
 
