@@ -54,6 +54,28 @@ RUN --mount=type=cache,target=/go/pkg/mod/ \
     go build -trimpath -tags sqlite_omit_load_extension,netgo,osusergo --ldflags '-s -w -linkmode external -extldflags=-static'; \
     GOOS=windows go build -trimpath --ldflags '-s -w';
 
+# run vet and tests as a named non-root user (uid 1000) with a real passwd entry:
+# - the tlscmd tests refuse to run as root
+# - the pkg/host and pkg/process tests need the uid to resolve to a user
+# - PID 1 must stay root-owned, because pkg/host TestSSHRemoteSignal expects
+#   EPERM when it signals PID 1; so the tests are started with su from a root
+#   RUN step rather than with USER, which would make the build shell PID 1
+FROM golang:${GOVERSION} AS cordial-test
+RUN useradd -m -u 1000 build
+WORKDIR /home/build/cordial
+# .git is excluded by .dockerignore; the caches match the cache mount targets
+ENV GOFLAGS=-buildvcs=false \
+    GOCACHE=/home/build/.cache/go-build \
+    GOMODCACHE=/home/build/go/pkg/mod
+COPY --chown=build go.mod go.sum ./
+RUN --mount=type=cache,target=/home/build/go/pkg/mod,uid=1000,gid=1000 \
+    su build -s /bin/sh -c 'go mod download'
+COPY --chown=build . .
+# su without "-" keeps the environment, including PATH and the ENV values above
+RUN --mount=type=cache,target=/home/build/go/pkg/mod,uid=1000,gid=1000 \
+    --mount=type=cache,target=/home/build/.cache/go-build,uid=1000,gid=1000 \
+    su build -s /bin/sh -c 'go vet ./... && go test ./... && sh utils/ci/release-state_test.sh && sh utils/ci/release_test.sh'
+
 # build non-static binaries (shared libs) with UBI8 for GLIBC backward compatibility
 FROM redhat/ubi8 AS build-ubi8
 RUN --mount=type=cache,id=ubi8-dnf,target=/var/cache/dnf,sharing=locked \
