@@ -15,6 +15,8 @@
 
 ## Version v1.32.1 Fixes
 
+* **`geneos package` "not found" for Netprobes:** Installing or downloading a `netprobe` release that is not on the download site, such as `geneos package install -D netprobe -V 9.9.9`, failed with `refusing to follow a redirect from https to http` instead of saying that the release was not found. The site redirects the second, older, download path for the Netprobe to `http`, and the error from that redirect replaced the "not found" from the first path. The "not found" is now reported.
+
 * **`geneos deploy profile` ports:** A member instance is now created on the port that its profile sets with `port=`, unless `--port` is given. Before, it was created on the default port, which the `added, port N` message showed, and moved to the profile port in a second step, so the message was wrong, for example `added, port 7036` for an instance on 9036. ([#344](https://github.com/ITRS-Group/cordial/issues/344))
 
 * **`geneos tls init` output:** The command now says when it changes nothing. If the root and signing certificates already exist, it names both files and suggests `--force`, or `geneos tls renew --signing` to renew only the signing certificate. If the root certificate has no private key, so no signing certificate can be created, it says so. Before, it printed nothing in both cases. `geneos init` and `geneos tls create --force`, which initialise TLS as a side effect, are unchanged. ([#276](https://github.com/ITRS-Group/cordial/issues/276))
