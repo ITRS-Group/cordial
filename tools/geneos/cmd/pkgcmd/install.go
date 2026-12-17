@@ -57,7 +57,7 @@ func init() {
 
 	installCmd.Flags().BoolVarP(&installCmdLocal, "local", "L", false, "Install from local files only.\n* Implied if files or directories are given on command line.")
 	installCmd.Flags().BoolVarP(&installCmdNoSave, "nosave", "n", false, "Do not save a local copy of any downloads.\n* Implied if files or directories are given on command line.")
-	installCmd.Flags().BoolVarP(&installCmdDownloadOnly, "download", "D", false, "Download only, to the current directory or to a single DIRECTORY given on the command line.\nCannot be combined with --nosave, --local or --archive")
+	installCmd.Flags().BoolVarP(&installCmdDownloadOnly, "download", "D", false, "Download only, to the current directory or to a single DIRECTORY given on the command line.\nCannot be combined with --nosave, --local or --archive.\nPrefer the geneos package download command, which is also needed for RPM packages")
 
 	// note that "local" and "nosave" together are fine. illogical, but fine.
 	installCmd.MarkFlagsMutuallyExclusive("nosave", "download")

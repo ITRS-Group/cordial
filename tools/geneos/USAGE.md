@@ -250,9 +250,29 @@ $ geneos package install -L /tmp/downloads/geneos-gateway-5.14.3-linux-x64.tar.g
 installed "geneos-gateway-5.14.3-linux-x64.tar.gz" to "/opt/geneos/packages/gateway/5.14.3"
 ```
 
-Conversely, the `--download` / `-D` flag tells the command to only download the release but not to install. You will then be able to find the downloaded release in the current directory.
+Conversely, to download a release without installing it, use the `geneos package download` command, below. The older `--download` / `-D` flag of `geneos package install` also only downloads the release, to the current directory.
 
 The `geneos package install` command has a number of other useful options, too many to mention in this guide. Please use the `geneos help COMMAND` or `--help`/`-h` flags to find out more.
+
+### `geneos package download`
+
+The `geneos package download` command downloads release packages from the ITRS download site and saves them without installing them. Use it to fill a local software archive or a shared drive, or to fetch packages for servers that cannot reach the download site. It does not need a Geneos installation, and it uses the same credentials as `geneos package install`, such as those saved by `geneos login`.
+
+Give a component type, or `--all`, and optionally a directory, which defaults to the current directory. The `--version`/`-V`, `--platform`/`-P`, `--os`/`-o`, `--arch`/`-a` and `--jre` options select the package, so you can fetch packages for other types of server:
+
+```bash
+geneos package download gateway /srv/archive
+geneos package download --all -P el9 /srv/archive
+```
+
+For sites that install Netprobes with `dnf` or `rpm`, `--format rpm` downloads the Netprobe RPM package instead of the `tar.gz` archive, for the `netprobe` and `minimal` types on Linux `amd64`. `geneos` never installs an RPM:
+
+```bash
+geneos package download netprobe -V 7.13.0 -P el9 --format rpm /srv/archive
+geneos package download minimal -P none --format rpm /srv/archive
+```
+
+There is no `el8` RPM after 7.11.1; use `-P none` for the generic RPM, which also supports RHEL 8. The RPM packages are not signed, so check them with a checksum where you can.
 
 ### `geneos package update`
 
