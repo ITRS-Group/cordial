@@ -4,7 +4,7 @@ A task-oriented guide for the people who run `geneos`, `gdna`, `servicenow2`, `i
 
 The [UPDATENOTES](UPDATENOTES.md) are complete, but they are organised by component and version. This guide is organised by the **job you are doing**: renew a certificate, take a backup, restart a service. Each section shows what has changed in the command line and, where a new option lets you drop steps from an existing procedure, how.
 
-It covers v1.32.0 and the releases back to v1.26.1, where the TLS rework landed. Where a change is older than v1.32.0 the section says which release introduced it.
+It covers v1.32.1 and the releases back to v1.26.1, where the TLS rework landed. Where a change is older than v1.32.0 the section says which release introduced it, and changes in v1.32.1 are marked too.
 
 This guide is a companion to, not a replacement for, the [UPDATENOTES](UPDATENOTES.md), [HIGHLIGHTS](HIGHLIGHTS.md) and [CHANGELOG](CHANGELOG.md). When in doubt, the generated command reference (`geneos help COMMAND`, or the `docs` directory for each program) is authoritative for flags.
 
@@ -48,9 +48,10 @@ geneos init all --site acme                        # NEW: --site/-s sets the sit
 geneos init all --signing-bundle bundle.pem        # CHANGED: warns if a fresh install has no signing bundle
 geneos package install gateway -A a.tgz -A b.tgz   # BREAKING: --archive/-A (repeatable); -A used to mean --all
 geneos package install --all                       # was: package install -A (--all has no short form now)
+geneos deploy profile P1                           # CHANGED (v1.32.1): members start on the profile's port=, deploy fails if it is taken
 ```
 
-Details: [Initialising a new installation](#initialising-a-new-installation), [Deploying into a fresh installation](#deploying-into-a-fresh-installation), [Packages and releases](#packages-and-releases).
+Details: [Initialising a new installation](#initialising-a-new-installation), [Deploying into a fresh installation](#deploying-into-a-fresh-installation), [Packages and releases](#packages-and-releases), [Profiles and Monitoring Health](#profiles-and-monitoring-health).
 
 #### Start, stop, reset and import
 
@@ -90,6 +91,9 @@ geneos tls renew --within 60                       # NEW: change the window
 geneos tls renew gateway GW1 --force               # NEW: renew regardless (also --signing)
 geneos tls list --long                             # CHANGED: new Origin column (local or external)
 geneos tls info --long                             # BREAKING: first column is now named Source
+geneos tls migrate                                 # CHANGED (v1.32.1): names missing files, reports a missing chain or key
+geneos tls init                                    # CHANGED (v1.32.1): prints a message when there is nothing to do
+geneos set netprobe NP1 secureport=7037            # NEW (v1.32.1): plain on port, TLS on secureport (Netprobe 7.12.0+)
 ```
 
 Details: [TLS certificates](#tls-certificates), starting at [Add a root certificate](#add-a-root-certificate-to-the-trust-store).
@@ -591,7 +595,12 @@ Earlier output changes (v1.27.0) already reordered and renamed `tls info` column
 
 - `geneos tls migrate` and `tls new` respect protection, `tls migrate` accepts `--dry-run`, and `tls migrate` completes external chains from roots already in the ca-bundle rather than failing (v1.31.0).
 
-- `geneos tls init --force` keeps the replaced files with a `.old` suffix.
+- `geneos tls init --force` keeps the replaced files with a `.old` suffix. Without `--force`, `tls init` now says when the certificates already exist and nothing is done (v1.32.1).
+
+- `geneos tls migrate` names each missing certificate, key, keystore, truststore or configuration file, and the setting that refers to it, and reports a missing certificate chain or private key file instead of skipping it silently (v1.32.1). Scripts that match its old error messages need updating.
+
+> [!TIP]
+> **New in v1.32.1: plain and TLS on one Netprobe.** For a Netprobe that must accept TLS from a Gateway and plain connections from a client that cannot use TLS, set `secureport` instead of moving the certificate options into `options`. With Netprobe 7.12.0 or later, `geneos set netprobe NP1 secureport=7037` and a restart start it with `-port` plain and `-secure-port 7037` for TLS, and the certificate stays in `geneos tls list` and `tls renew`. A Gateway that connected with TLS to `port` must then use `secureport`. On older releases `secureport` is ignored with a warning in the log.
 
 > [!WARNING]
 > **Behaviour change (v1.32.0): `geneos tls export -o FILE`.** Before, a file that already existed was overwritten in place and kept its old mode, for example `0644`, even though it held a private key. Now the new file is always `0600`, and an existing file is first renamed by adding its modification time, for example `FILE-20261207093000.pem`, with its group and other access removed. A script that exports repeatedly to the same name will accumulate the old files, so add your own pruning.
@@ -722,6 +731,9 @@ Changing a profile:
 > **Behaviour change (v1.31.0).** `set profile` and `unset profile` now change the profile's *saved options* and **reapply the profile**, instead of modifying members directly. For a lasting change to members, edit the profile YAML or its saved options. Reapplying also removes environment entries the profile no longer defines.
 >
 > Reapplying follows the saved `insecure` option, including for existing members. A saved insecure profile removes TLS parameters from members even if you enabled TLS by hand (certificate files are kept, and a Web Dashboard keystore gets a `.disabled` suffix). A secure profile needs a usable signing certificate. Review saved options before a deploy, rebuild or set.
+
+> [!WARNING]
+> **Behaviour change (v1.32.1): `deploy profile` ports.** A member whose profile entry sets `port=` is now created on that port, and the `added, port N` message shows it. If another instance already uses the port, that member fails to deploy with `port N is already in use`, where before it was created and then moved onto the same port. Check the ports in your profiles are free on each host.
 
 `geneos profile install` writes the embedded default profiles. An existing profile file is backed up first, and nothing changes if it already matches.
 

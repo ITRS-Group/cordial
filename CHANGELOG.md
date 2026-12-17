@@ -1,5 +1,24 @@
 # Change Log
 
+## Version v1.32.1
+
+> [!NOTE]
+> **Not yet released** - Please report issues via [github](https://github.com/ITRS-Group/cordial/issues) or the [ITRS Community Forum](https://community.itrsgroup.com/)
+
+## Version v1.32.1 New Features
+
+* **`geneos` Netprobe plain and TLS listeners together:** The new `secureport` parameter for `netprobe` and `minimal` instances starts the Netprobe with `-secure-port N` instead of the legacy `-secure` option. The Netprobe then listens for plain connections on `port` and for TLS connections on `secureport`, in the same process. This is for setups where one client, such as a Gateway, only connects with TLS and another, such as an integration that pushes data to an API sampler, cannot use TLS. The certificate stays under `geneos tls` management, so it is listed, its expiry is reported and it is renewed as before, and `tls new` and `tls renew` no longer undo a hand-made workaround. Set it with `geneos set netprobe NAME secureport=7037`. `-secure-port` is only in Netprobe releases 7.12.0 and later: for an older release, or one whose version cannot be determined, `secureport` is ignored with a warning in the log and `-secure` is used on `port` as before. `secureport` must be different from `port`, and new instances are not given a port that another instance uses as its `secureport`. ([#340](https://github.com/ITRS-Group/cordial/issues/340))
+
+## Version v1.32.1 Fixes
+
+* **`geneos deploy profile` ports:** A member instance is now created on the port that its profile sets with `port=`, unless `--port` is given. Before, it was created on the default port, which the `added, port N` message showed, and moved to the profile port in a second step, so the message was wrong, for example `added, port 7036` for an instance on 9036. ([#344](https://github.com/ITRS-Group/cordial/issues/344))
+
+* **`geneos tls init` output:** The command now says when it changes nothing. If the root and signing certificates already exist, it names both files and suggests `--force`, or `geneos tls renew --signing` to renew only the signing certificate. If the root certificate has no private key, so no signing certificate can be created, it says so. Before, it printed nothing in both cases. `geneos init` and `geneos tls create --force`, which initialise TLS as a side effect, are unchanged. ([#276](https://github.com/ITRS-Group/cordial/issues/276))
+
+* **`geneos tls migrate` messages:** Each missing file is now named, relative to the instance directory where possible, with the setting that refers to it. This covers the instance certificate, the `config/security.properties` and `conf/sso-agent.conf` files, and Web Server and SSO Agent keystores and truststores. A keystore or truststore that exists but cannot be read, for example because of a wrong password, is reported separately from one that is missing. An instance with no certificate setting failed with only `does not exist`; it now gets a message that lists what was checked and suggests `geneos tls new` or `geneos tls import`. A missing certificate chain file (`certchain`) or private key file still does not stop the migration, but it is now reported. A relative `certchain` path is now resolved against the instance directory. ([#342](https://github.com/ITRS-Group/cordial/issues/342))
+
+---
+
 ## Version v1.32.0
 
 > [!NOTE]

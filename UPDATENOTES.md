@@ -2,6 +2,27 @@
 
 This records breaking and other upgrade-sensitive changes in Cordial. When updating across multiple versions, review every relevant section between your installed version and the version you are installing. Versions without selected update notes are omitted; their omission does not guarantee that an update needs no attention. See the [CHANGELOG](CHANGELOG.md) for notable changes and fixes, and [HIGHLIGHTS](HIGHLIGHTS.md) for release highlights.
 
+## [v1.32.1](CHANGELOG.md#version-v1321)
+
+> [!NOTE]
+> Built with Go 1.27.5.
+
+### `geneos deploy profile` ports
+
+* **Members are created on the profile port:** A member instance whose profile entry sets `port=` is now created on that port, not on the default port first. If another instance already uses the port, the deploy of that member now fails with `port N is already in use`. Before, the member was created on a free port and then moved to the profile port, which could give two instances the same port. Check that the ports in your profiles are free on each host, or give `--port` for a profile with one component.
+
+### `geneos tls` output
+
+* **`tls init` prints a message when it does nothing:** When the root and signing certificates already exist, or the root certificate has no private key, `geneos tls init` now writes a message to standard output instead of nothing. The exit status is unchanged. A script that treats any output from `tls init` as a change needs updating.
+
+* **`tls migrate` error text:** The errors for missing or unreadable certificates, keys, keystores, truststores and configuration files are reworded, and a missing certificate chain or private key file is now reported in the output. A script that matches the old messages, such as `no valid instance certificate found` or `keystore: ...`, needs updating.
+
+### `geneos` Netprobe `secureport`
+
+* **New `secureport` parameter:** `secureport` on a `netprobe` or `minimal` instance changes how the Netprobe is started only if it is set, the instance has a certificate, and the Netprobe release is 7.12.0 or later. Then `-secure-port N` is used instead of `-secure`, so `port` becomes a plain listener and a Gateway that connected to it with TLS must use `secureport` instead. Otherwise nothing changes. If you used the workaround of removing the `tls.*` settings and passing `-secure-port` and the certificate options in `options`, remove those `options`, set `secureport` and run `geneos tls new` for the instance to restore its TLS settings.
+
+* **Port allocation:** A port set as `secureport` on any instance is now treated as in use, so it is not given to a new instance.
+
 ## [v1.32.0](CHANGELOG.md#version-v1320)
 
 > [!NOTE]
