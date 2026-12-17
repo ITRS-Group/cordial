@@ -200,6 +200,7 @@ Keys that start with `_` are not treated as component entries. The top-level `ve
 | `env` | List of `NAME=VALUE` strings. Sets the process environment for the instance. |
 | `params` | List of `KEY=VALUE` strings. Sets instance configuration parameters, such as `port`, `gatewayname`, or `logfile`. The available parameters depend on the component. |
 | `imports` | List of `[DEST=]PATH\|URL` strings. Imports files into the instance directory. `DEST` must be relative to, and below, that directory. Without `DEST`, the source file name is used. |
+| `component` | Settings for the component directory shared by all instances of the type, rather than for the instance. See [Component Files](#component-files). |
 | `jre` | `yes`, `no` or `auto`. For `netprobe` and `minimal` entries, selects the release package that bundles a Java runtime (`yes`) or not (`no`) when the package is installed by `deploy` or `init`. The default, `auto`, is `yes` for `netprobe` and `no` for `minimal`. The `--jre` command-line option overrides this. Ignored for other components and for releases before 7.13.0. |
 | `cert-bundle` | Certificate bundle source: a file path or PEM data. Used to import instance certificates. |
 | `cert-bundle-password` | Password for a password-protected certificate bundle. Supports cordial secret expansion. |
@@ -216,6 +217,32 @@ netprobe:
     imports:
       - application.conf=/opt/itrs/config/application.conf
 ```
+
+### Component Files
+
+The `import` list under `component` imports files into the component directory, the directory two levels above each instance's working directory. For example, this is `gateway` for a Gateway and `netprobe` for a Netprobe or a Minimal Netprobe. It works like `geneos import TYPE --common`, so a profile can put in place the include files and other shared files that its instances use.
+
+Each entry has the same `[DEST=]PATH|URL` form as `imports`, and supports the same expansion. `DEST` must be relative to, and below, the component directory, and must not be inside a directory of instances such as `gateway/gateways`. A `DEST` that ends in `/` is a directory, and the source file name is used in it. Without `DEST`, the file is imported into the component directory itself. Give `DEST` for a URL, because the file name sent by the web server can differ from the last part of the URL.
+
+```yaml
+gateway:
+  - name: ${hostname}
+    component:
+      import:
+        - includes/=https://example.com/includes/itrs.layer0.foundation.xml
+        - includes/${site}-config/=/opt/itrs/includes/${site}-config.layer0.foundation.xml
+    includes:
+      10000: ../../includes/itrs.layer0.foundation.xml
+      500: ../../includes/${site}-config/${site}-config.layer0.foundation.xml
+```
+
+The files are imported each time the profile is applied, before its instances are created, changed or rebuilt:
+
+* A destination with the same contents is left alone.
+
+* A destination with different contents is replaced, and the old file is kept with a timestamped `.old` suffix.
+
+The files are shared, so take care when more than one profile, or something other than a profile, manages the same file. A profile cannot import two different sources to the same file. All the entries in the profile are checked before any file is imported, and if two entries give the same destination with different sources then nothing is imported and an error names both entries. Entries that repeat both the destination and the source are imported once.
 
 For component parameters, see the [show command reference](../../../docs/geneos_show.md) and [set command reference](../../../docs/geneos_set.md). Profiles record their name in each applied instance's `config.profile` setting.
 
@@ -275,7 +302,7 @@ The `--secure`/`-s` and `--secureenv`/`-E` options of `geneos set profile` encod
 
 Use `${option:...}`, not `${flag:...}`. Arbitrary flags are not available to option expressions. The `insecure` and `minimal` options are booleans, so use them as conditions, for example `${option:insecure?8080:8443}`; the options saved with a profile keep their types when it is rebuilt.
 
-External lookup expansion is disabled: `${file:...}` and `${https://...}` do not read external content. This does not prevent `imports` from using a path or URL. Expansion errors can produce empty values; inspect the applied configuration before start-up.
+External lookup expansion is disabled: `${file:...}` and `${https://...}` do not read external content. This does not prevent `imports` or `component.import` from using a path or URL. Expansion errors can produce empty values; inspect the applied configuration before start-up.
 
 ## Gateway Configuration
 
@@ -295,7 +322,7 @@ gateway:
 
 Lower numbers have higher priority. The main setup file normally has priority `1`. Spaces around `|` are removed. Includes with the same group path are placed in those groups by the Gateway template.
 
-An include entry references a file; it does not import that file. Use `imports` if you need to copy a file into the instance directory. Relative paths are interpreted by the Gateway in its runtime setup context, not relative to the profile YAML file. Check the generated setup file and make sure the paths are accessible.
+An include entry references a file; it does not import that file. Use `imports` if you need to copy a file into the instance directory, or `component.import` to copy it into the `gateway` directory for all Gateways. Relative paths are interpreted by the Gateway in its runtime setup context, not relative to the profile YAML file. Check the generated setup file and make sure the paths are accessible.
 
 ### Variables
 
