@@ -43,7 +43,7 @@ func init() {
 	packageCmd.AddCommand(downloadCmd)
 
 	downloadCmd.Flags().StringVarP(&downloadCmdVersion, "version", "V", "latest", "Download this `VERSION`, defaults to latest")
-	downloadCmd.Flags().StringVar(&downloadCmdFormat, "format", "tar.gz", "Package `FORMAT`, tar.gz or rpm.\nrpm is only for the netprobe and minimal types on linux amd64")
+	downloadCmd.Flags().StringVar(&downloadCmdFormat, "format", "archive", "Package `FORMAT`: archive (tar.gz, or zip for windows), rpm or setup.\nrpm (linux) and setup (windows setup.zip) are only for the netprobe\nand minimal types on amd64, and imply --os and --arch")
 	downloadCmd.Flags().StringVarP(&downloadCmdPlatform, "platform", "P", "", "Fetch for platform `ID` (e.g. el8, el9) instead of the local host's.\nUse `none` for the generic release")
 	downloadCmd.Flags().StringVarP(&downloadCmdOS, "os", "o", "", "Fetch for operating system `OS` (linux or windows) instead of the local host's")
 	downloadCmd.Flags().StringVarP(&downloadCmdArch, "arch", "a", "", "Fetch for CPU architecture `ARCH` (amd64 or arm64) instead of the local host's")
@@ -70,6 +70,7 @@ var downloadCmd = &cobra.Command{
 geneos package download gateway
 geneos package download netprobe -V 7.13.0 -P el9 --format rpm /srv/archive
 geneos package download minimal --jre --format rpm
+geneos package download netprobe --format setup /srv/archive
 geneos package download --all -P el9 /srv/archive
 `, "|", "`"),
 	SilenceUsage: true,
@@ -112,8 +113,18 @@ geneos package download --all -P el9 /srv/archive
 		if ct == nil && !downloadCmdAllTypes {
 			return errors.New("give a component TYPE to download, or --all for all types")
 		}
-		if downloadCmdFormat == "rpm" && !geneos.RPMSupported(ct) {
-			return fmt.Errorf("--format rpm needs the TYPE netprobe or minimal, the only types with RPM packages")
+		osname, arch := downloadCmdOS, downloadCmdArch
+		if formatOS := geneos.PackageFormatOS(downloadCmdFormat); formatOS != "" {
+			if !geneos.NetprobePackage(ct) {
+				return fmt.Errorf("--format %s needs the TYPE netprobe or minimal, the only types published in that format", downloadCmdFormat)
+			}
+			// the format is only published for one OS and amd64
+			if osname == "" {
+				osname = formatOS
+			}
+			if arch == "" {
+				arch = "amd64"
+			}
 		}
 
 		username, password, prompted, err := downloadCredentials(downloadCmdUsername)
@@ -136,7 +147,7 @@ geneos package download --all -P el9 /srv/archive
 			geneos.Variant(variant),
 			geneos.JRE(downloadCmdJRE),
 			geneos.PackageFormat(downloadCmdFormat),
-			geneos.TargetPlatform(downloadCmdPlatform, downloadCmdOS, downloadCmdArch),
+			geneos.TargetPlatform(downloadCmdPlatform, osname, arch),
 		}
 
 		log.Debug("downloading", slog.String("version", downloadCmdVersion), slog.String("ct", ct.String()), slog.String("dest", dest), slog.String("format", downloadCmdFormat))
@@ -157,19 +168,21 @@ func checkDownloadFlags() error {
 		return fmt.Errorf("invalid --arch %q, must be amd64 or arm64", downloadCmdArch)
 	}
 	switch downloadCmdFormat {
-	case "tar.gz":
-	case "rpm":
-		if downloadCmdNexus || downloadCmdSnapshot {
-			return errors.New("--format rpm cannot be used with --nexus or --snapshots, RPM packages are only on the ITRS download site")
-		}
-		if downloadCmdOS != "" && downloadCmdOS != "linux" {
-			return errors.New("--format rpm is only for --os linux")
-		}
-		if downloadCmdArch != "" && geneos.ValidArch(downloadCmdArch) && downloadCmdArch != "amd64" && downloadCmdArch != "x86_64" && downloadCmdArch != "x64" {
-			return fmt.Errorf("--format rpm is only for --arch amd64, there are no RPM packages for %s", downloadCmdArch)
-		}
-	default:
-		return fmt.Errorf("invalid --format %q, must be tar.gz or rpm", downloadCmdFormat)
+	case "archive", "tar.gz", "zip":
+		return nil
+	}
+	formatOS := geneos.PackageFormatOS(downloadCmdFormat)
+	if formatOS == "" {
+		return fmt.Errorf("invalid --format %q, must be archive, %s", downloadCmdFormat, strings.Join(geneos.PackageFormats(), " or "))
+	}
+	if downloadCmdNexus || downloadCmdSnapshot {
+		return fmt.Errorf("--format %s cannot be used with --nexus or --snapshots, these packages are only on the ITRS download site", downloadCmdFormat)
+	}
+	if downloadCmdOS != "" && downloadCmdOS != formatOS {
+		return fmt.Errorf("--format %s is only for --os %s", downloadCmdFormat, formatOS)
+	}
+	if downloadCmdArch != "" && downloadCmdArch != "amd64" && downloadCmdArch != "x86_64" && downloadCmdArch != "x64" {
+		return fmt.Errorf("--format %s is only for --arch amd64, there are no packages in that format for %s", downloadCmdFormat, downloadCmdArch)
 	}
 	return nil
 }

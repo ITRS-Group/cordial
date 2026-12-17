@@ -88,8 +88,8 @@ func OpenArchive(h *Host, ct *Component, options ...GeneosOption) (body io.ReadC
 
 	opts := evalOptions(options...)
 
-	if opts.format == "rpm" && !opts.downloadonly {
-		return nil, "", 0, fmt.Errorf("%w: RPM packages can only be downloaded, not installed", ErrInvalidArgs)
+	if opts.format != "" && !opts.downloadonly {
+		return nil, "", 0, fmt.Errorf("%w: %s packages can only be downloaded, not installed", ErrInvalidArgs, opts.format)
 	}
 
 	if !opts.downloadonly {

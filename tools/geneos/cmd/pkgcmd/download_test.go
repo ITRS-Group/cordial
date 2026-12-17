@@ -96,7 +96,10 @@ func TestPackageDownloadArgs(t *testing.T) {
 	}{
 		{[]string{}, "give a component TYPE"},
 		{[]string{"gateway", "--format", "rpm"}, "--format rpm needs the TYPE netprobe or minimal"},
-		{[]string{"netprobe", "--format", "zip"}, `invalid --format "zip"`},
+		{[]string{"netprobe", "--format", "exe"}, `invalid --format "exe"`},
+		{[]string{"gateway", "--format", "setup"}, "--format setup needs the TYPE netprobe or minimal"},
+		{[]string{"netprobe", "--format", "setup", "-o", "linux"}, "only for --os windows"},
+		{[]string{"netprobe", "--format", "setup", "-V", "7.12.1"}, "no Windows setup packages before 7.13.0"},
 		{[]string{"netprobe", "--format", "rpm", "-N"}, "cannot be used with --nexus"},
 		{[]string{"netprobe", "--format", "rpm", "-a", "arm64"}, "only for --arch amd64"},
 		{[]string{"netprobe", "--format", "rpm", "-o", "windows"}, "only for --os linux"},

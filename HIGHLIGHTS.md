@@ -14,7 +14,7 @@ New features and notable capabilities, grouped by version, newest first. Version
 
 * **Plain and TLS Netprobe connections together:** A Netprobe can now serve a Gateway that only connects with TLS and an integration that cannot use TLS, from the same process. Set `secureport` on a `netprobe` or `minimal` instance, with Netprobe 7.12.0 or later, and its certificate stays under normal `geneos tls` management, with expiry reporting and renewal.
 
-* **Netprobe RPM downloads:** The new `geneos package download` command fetches release packages without installing them, and with `--format rpm` it fetches the Netprobe RPM packages that sites install with `dnf` or `rpm`, for a chosen version, platform and JRE, using the same ITRS login as other downloads.
+* **Netprobe RPM downloads:** The new `geneos package download` command fetches release packages without installing them, and with `--format rpm` or `--format setup` it fetches the Netprobe Linux RPM packages that sites install with `dnf` or `rpm`, or the Windows setup packages, for a chosen version, platform and JRE, using the same ITRS login as other downloads.
 
 * **Self-contained profiles:** A profile can now import the shared files its instances use, such as Gateway include files, into the component directory with a `component.imports` list, so a deploy no longer needs a separate `geneos import --common` step first.
 

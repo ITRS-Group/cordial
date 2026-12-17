@@ -49,6 +49,7 @@ geneos init all --signing-bundle bundle.pem        # CHANGED: warns if a fresh i
 geneos package install gateway -A a.tgz -A b.tgz   # BREAKING: --archive/-A (repeatable); -A used to mean --all
 geneos package install --all                       # was: package install -A (--all has no short form now)
 geneos package download netprobe -P el9 --format rpm DIR  # NEW (v1.32.1): download only; RPMs for netprobe/minimal
+geneos package download netprobe --format setup DIR       # NEW (v1.32.1): Windows Netprobe .setup.zip (installer)
 geneos deploy profile P1                           # CHANGED (v1.32.1): members start on the profile's port=, deploy fails if it is taken
 geneos deploy profile P1                           # NEW (v1.32.1): component.imports puts shared files (e.g. gateway/includes) in place
 ```
@@ -335,7 +336,7 @@ New and changed behaviour:
 
 - `package upgrade` is an alias of `package update` (since v1.26.1).
 
-- **`package download` (v1.32.1)** downloads packages without installing them, like `package install --download`, with only the options that select a package. `--format rpm` fetches the Netprobe and Minimal Netprobe RPM packages for Linux `amd64`, for example `geneos package download netprobe -V 7.13.0 -P el9 --format rpm /srv/archive`, which replaces a manual download from the portal. A full version can be combined with `--platform` for an RPM. There is no `el8` RPM after 7.11.1: use `-P none` for the generic RPM, which supports RHEL 8. The RPMs are unsigned, so check them with a checksum. `geneos` never installs an RPM.
+- **`package download` (v1.32.1)** downloads packages without installing them, like `package install --download`, with only the options that select a package. `--format rpm` fetches the Netprobe and Minimal Netprobe RPM packages for Linux `amd64`, for example `geneos package download netprobe -V 7.13.0 -P el9 --format rpm /srv/archive`, which replaces a manual download from the portal. A full version can be combined with `--platform` for an RPM. There is no `el8` RPM after 7.11.1: use `-P none` for the generic RPM, which supports RHEL 8. The RPMs are unsigned, so check them with a checksum. `--format setup` fetches the Windows Netprobe setup package (`.setup.zip`, containing the installer), from 7.13.0, which is a different file from the `.zip` release archive. `geneos` never installs an RPM or a setup package.
 
 Older changes still worth checking in install scripts:
 

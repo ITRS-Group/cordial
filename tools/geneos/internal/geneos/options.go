@@ -175,16 +175,15 @@ func DownloadOnly(download bool) GeneosOption {
 }
 
 // PackageFormat selects the file format of a download from the ITRS
-// download site. The default, an empty string or "tar.gz", is the
-// release archive. "rpm" selects the RPM package, which is only
-// published for the Linux x64 Netprobes and can only be downloaded,
-// with DownloadOnly, never installed.
+// download site. The default, an empty string, "archive", "tar.gz" or
+// "zip", is the release archive for the target operating system. "rpm"
+// selects the Linux RPM package and "setup" (or "setup.zip") the
+// Windows setup package. These are only published for the x64
+// Netprobes and can only be downloaded, with DownloadOnly, never
+// installed.
 func PackageFormat(format string) GeneosOption {
 	return func(d *geneosOptions) {
-		if format == "tar.gz" {
-			format = ""
-		}
-		d.format = format
+		d.format = normalisePackageFormat(format)
 	}
 }
 

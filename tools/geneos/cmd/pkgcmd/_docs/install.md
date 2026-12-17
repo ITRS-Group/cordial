@@ -32,7 +32,7 @@ For internal ITRS users there are the `--nexus`/`-N` and `--snapshot`/`-S` optio
 
 Installations can be limited to a specific host with the global `--host`/`-H` option otherwise the installation is done to all configured hosts.
 
-💡 To download releases without installing them, for example to put them on a shared drive or in a local software archive, use the `geneos package download` command. It has only the options that select a package, and it is the only way to download the Netprobe RPM packages, with `--format rpm`. It can also combine a full release version with a platform for RPM packages. See `geneos package download --help`.
+💡 To download releases without installing them, for example to put them on a shared drive or in a local software archive, use the `geneos package download` command. It has only the options that select a package, and it is the only way to download the Netprobe Linux RPM packages, with `--format rpm`, and Windows setup packages, with `--format setup`. It can also combine a full release version with a platform for RPM packages. See `geneos package download --help`.
 
 Finally, the `--download`/`-D` option of this command also downloads releases without installing them, and is kept for existing scripts. This will download the selected releases to the current directory, or if you give a single directory on the command line then to that directory, which is created if it does not exist. More than one directory is an error. Downloads come from the download site only, so `--archive`/`-A` cannot be used with this option. Note that this option makes no sense with a number of other command line options and will error if those are given, e.g. `--local/-L` and so on.
 

@@ -274,6 +274,12 @@ geneos package download minimal -P none --format rpm /srv/archive
 
 There is no `el8` RPM after 7.11.1; use `-P none` for the generic RPM, which also supports RHEL 8. The RPM packages are not signed, so check them with a checksum where you can.
 
+For Windows, `--format setup` downloads the Netprobe setup package, a `.setup.zip` file that contains the installer program, instead of the `.zip` release archive. Setup packages are published from 7.13.0:
+
+```bash
+geneos package download netprobe --format setup /srv/archive
+```
+
 ### `geneos package update`
 
 The `geneos package update` command lets you control when instances are updated, which installed release versions to use and more.

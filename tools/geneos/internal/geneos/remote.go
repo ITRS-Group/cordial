@@ -28,11 +28,11 @@ func openRemoteArchive(ct *Component, options ...GeneosOption) (filename string,
 	opts := evalOptions(options...)
 
 	switch {
-	case opts.format == "rpm":
+	case opts.format != "":
 		if opts.downloadtype == "nexus" {
-			return "", nil, fmt.Errorf("%w: RPM packages are only downloaded from the ITRS download site, not Nexus", ErrInvalidArgs)
+			return "", nil, fmt.Errorf("%w: %s packages are only downloaded from the ITRS download site, not Nexus", ErrInvalidArgs, opts.format)
 		}
-		if source, resp, err = openRemoteRPM(ct, opts); err != nil {
+		if source, resp, err = openRemotePackage(ct, opts); err != nil {
 			return
 		}
 

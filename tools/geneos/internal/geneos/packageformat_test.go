@@ -31,6 +31,11 @@ var rpmTestFiles = map[string][]string{
 		"geneos-netprobe-standard-7.11.1-el8-linux-x64.tar.gz",
 		"geneos-netprobe-standard-7.11.1-el8-linux-x64.rpm",
 		"geneos-netprobe-standard-7.11.1-linux-x64.rpm",
+		"geneos-netprobe-standard-jre-7.13.0-windows-x64.zip",
+		"geneos-netprobe-standard-7.13.0-windows-x64.zip",
+		"geneos-netprobe-standard-jre-7.13.0-windows-x64.setup.zip",
+		"geneos-netprobe-standard-7.13.0-windows-x64.setup.zip",
+		"geneos-netprobe-standard-7.12.1-windows-x64.zip",
 	},
 	"minimal": {
 		"geneos-netprobe-minimal-jre-7.13.0-linux-x64.tar.gz",
@@ -38,6 +43,8 @@ var rpmTestFiles = map[string][]string{
 		"geneos-netprobe-minimal-jre-7.13.0-el10-linux-x64.rpm",
 		"geneos-netprobe-minimal-7.13.0-el10-linux-x64.rpm",
 		"geneos-netprobe-minimal-7.13.0-linux-x64.rpm",
+		"geneos-netprobe-minimal-7.13.0-windows-x64.zip",
+		"geneos-netprobe-minimal-7.13.0-windows-x64.setup.zip",
 	},
 }
 
@@ -62,8 +69,9 @@ func rpmTestServer(t *testing.T) (requested *[]string) {
 			files = rpmTestFiles["minimal"]
 		}
 		title := r.URL.Query().Get("title")
+		osname := r.URL.Query().Get("os")
 		for _, f := range files {
-			if !strings.Contains(f, title) {
+			if !strings.Contains(f, title) || (osname != "" && !strings.Contains(f, "-"+osname+"-")) {
 				continue
 			}
 			if r.Method == http.MethodGet {
@@ -100,11 +108,16 @@ var (
 
 func downloadRPM(t *testing.T, ct *Component, version, platform, jre string, extra ...GeneosOption) (filename string, err error) {
 	t.Helper()
+	return downloadPackage(t, ct, "rpm", "linux", version, platform, jre, extra...)
+}
+
+func downloadPackage(t *testing.T, ct *Component, format, osname, version, platform, jre string, extra ...GeneosOption) (filename string, err error) {
+	t.Helper()
 	dest := t.TempDir()
 	options := append([]GeneosOption{
 		DownloadOnly(true), Source(dest), Version(version), Onto(LOCAL),
 		Username("user"), Password(config.Secret("secret")),
-		JRE(jre), PackageFormat("rpm"), TargetPlatform(platform, "linux", "amd64"),
+		JRE(jre), PackageFormat(format), TargetPlatform(platform, osname, "amd64"),
 	}, extra...)
 	body, filename, _, err := OpenArchive(LOCAL, ct, options...)
 	if err != nil {
@@ -113,7 +126,7 @@ func downloadRPM(t *testing.T, ct *Component, version, platform, jre string, ext
 	body.Close()
 	got, rerr := os.ReadFile(filepath.Join(dest, filename))
 	if rerr != nil || string(got) != "contents of "+filename {
-		t.Fatalf("%s in %s = %q, %v; want the downloaded RPM", filename, dest, got, rerr)
+		t.Fatalf("%s in %s = %q, %v; want the downloaded package", filename, dest, got, rerr)
 	}
 	return
 }
@@ -202,6 +215,67 @@ func TestDownloadRPMErrors(t *testing.T) {
 			}
 			for _, f := range *requested {
 				if strings.HasSuffix(f, ".rpm") {
+					t.Fatalf("downloaded %s despite the error", f)
+				}
+			}
+		})
+	}
+}
+
+func TestDownloadSetup(t *testing.T) {
+	tests := []struct {
+		name    string
+		ct      *Component
+		format  string
+		version string
+		jre     string
+		want    string
+	}{
+		{"version, default JRE", rpmTestNetprobe, "setup", "7.13.0", "", "geneos-netprobe-standard-jre-7.13.0-windows-x64.setup.zip"},
+		{"version, no JRE", rpmTestNetprobe, "setup.zip", "7.13.0", "no", "geneos-netprobe-standard-7.13.0-windows-x64.setup.zip"},
+		{"latest", rpmTestNetprobe, "setup", "latest", "yes", "geneos-netprobe-standard-jre-7.13.0-windows-x64.setup.zip"},
+		{"minimal latest", rpmTestMinimal, "setup", "latest", "", "geneos-netprobe-minimal-7.13.0-windows-x64.setup.zip"},
+		// the release archive is not the setup package
+		{"archive", rpmTestNetprobe, "zip", "7.13.0", "no", "geneos-netprobe-standard-7.13.0-windows-x64.zip"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rpmTestServer(t)
+			got, err := downloadPackage(t, tc.ct, tc.format, "windows", tc.version, "none", tc.jre)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Fatalf("downloaded %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestDownloadSetupErrors(t *testing.T) {
+	tests := []struct {
+		name     string
+		ct       *Component
+		osname   string
+		version  string
+		platform string
+		want     error
+	}{
+		{"before 7.13.0", rpmTestNetprobe, "windows", "7.12.1", "none", ErrInvalidArgs},
+		{"linux", rpmTestNetprobe, "linux", "7.13.0", "none", ErrInvalidArgs},
+		{"platform", rpmTestNetprobe, "windows", "7.13.0", "el9", ErrInvalidArgs},
+		{"not a Netprobe", rpmTestGateway, "windows", "latest", "none", ErrInvalidArgs},
+		{"not on the site", rpmTestNetprobe, "windows", "7.13.1", "none", fs.ErrNotExist},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			requested := rpmTestServer(t)
+			got, err := downloadPackage(t, tc.ct, "setup", tc.osname, tc.version, tc.platform, "")
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("downloaded %q, err = %v; want %v", got, err, tc.want)
+			}
+			for _, f := range *requested {
+				if strings.HasSuffix(f, ".setup.zip") {
 					t.Fatalf("downloaded %s despite the error", f)
 				}
 			}
