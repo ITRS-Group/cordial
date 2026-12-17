@@ -202,12 +202,21 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions, title string) 
 
 	client := newDownloadClient(downloadTimeout(cf), headerNames(opts.headers)...)
 
+	// the last unsuccessful response from the site, returned if a later
+	// source fails with an error, so that, for example, a "not found" is
+	// not replaced by the error from a redirect that cannot be followed.
+	// For a redirect that is refused the client returns the redirect
+	// response as well as the error.
+	var lastResp *http.Response
+	var lastSource string
+
 	for bp := range strings.FieldsFuncSeq(ct.DownloadBase.Default, func(r rune) bool {
 		return unicode.IsSpace(r) || r == ','
 	}) {
 		// close any unsuccessful response from the previous source
 		if resp != nil {
 			resp.Body.Close()
+			lastResp, lastSource = resp, source
 			resp = nil
 		}
 
@@ -369,6 +378,13 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions, title string) 
 		}
 
 		log.Debug("source not found, trying next if configured", slog.Int("status", resp.StatusCode), slog.String("url", source))
+	}
+	if lastResp != nil && (resp == nil || err != nil) {
+		if resp != nil {
+			resp.Body.Close()
+		}
+		log.Debug("using the last response from the download site", slog.String("url", lastSource), slog.Int("status", lastResp.StatusCode), slog.Any("error", err))
+		return lastSource, lastResp, nil
 	}
 	if resp == nil && err == nil {
 		err = fmt.Errorf("no download source configured for %s: %w", ct, ErrInvalidArgs)

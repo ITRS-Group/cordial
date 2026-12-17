@@ -49,6 +49,14 @@ func rpmTestServer(t *testing.T) (requested *[]string) {
 	t.Helper()
 	requested = new([]string)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// the site redirects the old Netprobe path and the redirect is
+		// refused, as the real site's redirect from https to http is.
+		// Here it is a loop, which is also refused, with the redirect
+		// response returned along with the error.
+		if strings.HasSuffix(r.URL.Path, "/Netprobe") {
+			http.Redirect(w, r, r.URL.RequestURI(), http.StatusMovedPermanently)
+			return
+		}
 		files := rpmTestFiles["standard"]
 		if strings.Contains(r.URL.Path, "Minimal") {
 			files = rpmTestFiles["minimal"]
@@ -85,7 +93,7 @@ func rpmTestServer(t *testing.T) (requested *[]string) {
 }
 
 var (
-	rpmTestNetprobe = &Component{Name: "netprobe", DownloadInfix: "netprobe-standard", JRE: true, JREDefault: true, DownloadBase: DownloadBases{Default: "Netprobe+-+Standard"}}
+	rpmTestNetprobe = &Component{Name: "netprobe", DownloadInfix: "netprobe-standard", JRE: true, JREDefault: true, DownloadBase: DownloadBases{Default: "Netprobe+-+Standard, Netprobe"}}
 	rpmTestMinimal  = &Component{Name: "minimal", DownloadInfix: "netprobe-minimal", JRE: true, DownloadBase: DownloadBases{Default: "Netprobe+-+Minimal"}}
 	rpmTestGateway  = &Component{Name: "gateway", DownloadBase: DownloadBases{Default: "Gateway"}}
 )
