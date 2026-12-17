@@ -12,6 +12,10 @@ The following steps are performed during migration:
 
 3. The instance parameters are updates to use the new names and the old parameters are deleted.
 
+If a file that the migration needs is missing, the instance is not changed and the message names the file, relative to the instance directory where possible, and the setting that refers to it. This applies to the instance certificate, the `config/security.properties` or `conf/sso-agent.conf` file, and a keystore or truststore. A keystore or truststore that exists but cannot be read, for example because of a wrong password, is reported separately. If the instance has no certificate, create one with `geneos tls new` or import one with `geneos tls import`.
+
+A missing certificate chain file (`certchain`) or private key file does not stop the migration, but it is reported in the output. An instance without its private key cannot use its certificate as a TLS server until a new certificate and key are created.
+
 The instance parameters are updated as follows:
 
 | Old Parameter         | New Parameter              | Des                                                                     |
