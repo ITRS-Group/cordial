@@ -27,6 +27,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"text/template"
 
@@ -397,6 +398,10 @@ var certFiles = []string{
 func SecureArgs(i geneos.Instance) (args []string, env []string, fileChecks []string, err error) {
 	cf := i.Config()
 
+	if err = checkSecurePort(i); err != nil {
+		return
+	}
+
 	// has this instance been migrated to the new TLS parameters?
 	if !cf.IsSet(cf.Join(TLSBASE, CERTIFICATE)) {
 		args = setSecureArgsLegacy(i)
@@ -417,11 +422,11 @@ func SecureArgs(i geneos.Instance) (args []string, env []string, fileChecks []st
 	//   tls.ca-bundle 		--> -ssl-certificate-chain (--final)
 
 	if cert := PathTo(i, config.Join(TLSBASE, CERTIFICATE)); cert != "" {
-		if IsA(i, "minimal", "netprobe", "fa2", "fileagent", "licd") {
-			args = append(args, "-secure")
-		}
+		args = append(args, secureListenArgs(i)...)
 		args = append(args, "-ssl-certificate", cert)
 		fileChecks = append(fileChecks, cert)
+	} else if securePort(i) != 0 {
+		i.Log().Warn("secureport is set but the instance has no certificate, so no secure listener is started", slog.Int("secureport", int(securePort(i))))
 	}
 
 	if privkey := PathTo(i, config.Join(TLSBASE, PRIVATEKEY)); privkey != "" {
@@ -477,14 +482,15 @@ func setSecureArgsLegacy(i geneos.Instance) (args []string) {
 
 	files := PathsTo(i, CERTIFICATE, PRIVATEKEY, CERTCHAIN)
 	if len(files) == 0 || files[0] == "" {
+		if securePort(i) != 0 {
+			i.Log().Warn("secureport is set but the instance has no certificate, so no secure listener is started", slog.Int("secureport", int(securePort(i))))
+		}
 		return
 	}
 	cert, privkey, chain := files[0], files[1], files[2]
 
 	if cert != "" {
-		if IsA(i, "minimal", "netprobe", "fa2", "fileagent", "licd") {
-			args = append(args, "-secure")
-		}
+		args = append(args, secureListenArgs(i)...)
 		args = append(args, "-ssl-certificate", cert)
 	}
 	if privkey != "" {
@@ -828,4 +834,41 @@ func NoReload() ConfigOption {
 	return func(opts *configOptions) {
 		opts.noReload = true
 	}
+}
+
+// securePortTypes are the component types that support a separate TLS
+// listener port with `-secure-port`
+var securePortTypes = []string{"minimal", "netprobe"}
+
+// securePort returns the `secureport` of instance i, or zero if it is
+// not set or i does not support a separate TLS listener port
+func securePort(i geneos.Instance) uint16 {
+	if !IsA(i, securePortTypes...) {
+		return 0
+	}
+	return config.Get[uint16](i.Config(), SECUREPORT)
+}
+
+// checkSecurePort returns an error if the `secureport` of instance i is
+// the same as its `port`, as both listeners cannot use one port
+func checkSecurePort(i geneos.Instance) error {
+	sp := securePort(i)
+	if sp != 0 && sp == config.Get[uint16](i.Config(), "port") {
+		return fmt.Errorf("%w: %s %d is the same as port, they must be different", geneos.ErrInvalidArgs, SECUREPORT, sp)
+	}
+	return nil
+}
+
+// secureListenArgs returns the arguments that make instance i listen
+// for TLS connections. With a `secureport` that is a separate listener,
+// otherwise the legacy `-secure` makes the `port` listener secure, for
+// the component types that need it.
+func secureListenArgs(i geneos.Instance) []string {
+	if sp := securePort(i); sp != 0 {
+		return []string{"-secure-port", strconv.Itoa(int(sp))}
+	}
+	if IsA(i, "minimal", "netprobe", "fa2", "fileagent", "licd") {
+		return []string{"-secure"}
+	}
+	return nil
 }

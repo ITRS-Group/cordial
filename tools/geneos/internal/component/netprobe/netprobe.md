@@ -32,6 +32,10 @@ The parameters described below are specific to the Netprobe component.
 
   The file name of the Collection Agent log file, relative to the `home` directory or an absolute path. This is only used if the Collection Agent is enabled for the Netprobe. This parameter does not control the actual log file created by the Collection Agent, which is defined in a `logback.xml` file, but is used for the `geneos logs` command to locate and display the Collection Agent logs.
 
+* `secureport` (Default: Unset)
+
+  A separate port for TLS connections, passed to the Netprobe as `-secure-port`. When it is set, and the instance has a certificate (the `tls.certificate` parameter), the Netprobe listens for plain connections on `port` and for TLS connections on `secureport`, in the same process. This is for setups where some clients cannot use TLS, for example a Gateway that only connects with TLS and an integration that pushes data to an API sampler without TLS. Without `secureport` the certificate makes the `port` listener secure, using the legacy `-secure` option. The certificate is still managed with the `geneos tls` commands. `secureport` must be different from `port`, and it needs a Netprobe that supports `-secure-port`, such as GA7.12.1. It is ignored if the instance has no certificate.
+
 * `listenip` (Default: Unset)
 
   The IP address to listen on, which is passed to the Netprobe as `-listenip`. If not set then the Netprobe listens on all available interfaces.

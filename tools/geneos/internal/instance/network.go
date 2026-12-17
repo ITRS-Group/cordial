@@ -49,8 +49,10 @@ func GetAllPorts(h *geneos.Host) (ports map[uint16]struct{}) {
 			c.Log().Error("cannot load configuration for instance")
 			continue
 		}
-		if port := config.Get[int](c.Config(), "port"); port != 0 {
-			ports[uint16(port)] = struct{}{}
+		for _, key := range []string{"port", SECUREPORT} {
+			if port := config.Get[int](c.Config(), key); port != 0 {
+				ports[uint16(port)] = struct{}{}
+			}
 		}
 	}
 

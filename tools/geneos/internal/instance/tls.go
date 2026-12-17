@@ -55,6 +55,12 @@ const (
 	// TRUSTSTORE_PASSWORD TODO: Describe its purpose and intended use.
 	TRUSTSTORE_PASSWORD = "truststore-password"
 
+	// SECUREPORT is the instance parameter for a separate TLS listener
+	// port for Netprobes, passed as `-secure-port`. When it is set the
+	// `port` listener stays plain, instead of being made secure with
+	// the legacy `-secure` option.
+	SECUREPORT = "secureport"
+
 	// CERTCHAIN TODO: Describe its purpose and intended use.
 	CERTCHAIN = "certchain" // deprecated, old parameter
 	// USECHAIN TODO: Describe its purpose and intended use.
