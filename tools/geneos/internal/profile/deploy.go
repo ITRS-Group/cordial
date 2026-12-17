@@ -216,8 +216,18 @@ func deployComponent(h *geneos.Host, pf *config.Config, opts *profileDeployOptio
 	extras.Params = []string{}
 	extras.SecureParams = values.SecureValues{}
 
+	// create the instance on the port the profile sets for it, unless
+	// one was given on the command line, so that the port reported by
+	// Add is the one the instance ends up with when the profile is
+	// applied. An invalid port is reported when the profile is applied.
+	port := opts.port
+	if port == 0 {
+		params := config.Get[[]string](pi.Config, "params", config.NoExpand())
+		port, _ = ParamsPort(pf.ExpandStringSlice(params))
+	}
+
 	_, err = instance.Add(h, ct, pi.Name,
-		instance.WithPort(opts.port),
+		instance.WithPort(port),
 		instance.WithValues(extras),
 		instance.WithTemplate(opts.template),
 		instance.Base(opts.base),
