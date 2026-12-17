@@ -25,6 +25,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -99,6 +100,8 @@ var migrateCmd = &cobra.Command{
 // parameters and old parameters are cleared.
 func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 	var truststorePath, keystorePath string
+	// the settings that name the truststore and keystore, for messages
+	var truststoreSetting, keystoreSetting string
 	var truststorePassword, keystorePassword config.Secret
 
 	resp = responses.New[responses.General](i)
@@ -127,10 +130,13 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 	switch {
 	case i.Type().IsA("sso-agent"):
 		ssoConf := config.New()
-		if err := ssoConf.MergeHOCONFile(instance.HomeRel(i, "conf/sso-agent.conf")); err != nil {
-			resp.Err = fmt.Errorf("reading %s: %w", instance.HomeRel(i, "conf/sso-agent.conf"), err)
+		const ssoConfPath = "conf/sso-agent.conf"
+		if err := ssoConf.MergeHOCONFile(instance.HomeRel(i, ssoConfPath)); err != nil {
+			resp.Err = configFileError(ssoConfPath, err)
 			return
 		}
+		truststoreSetting = "server.trust_store.location in " + ssoConfPath
+		keystoreSetting = "server.key_store.location in " + ssoConfPath
 
 		truststorePath = config.Get[string](ssoConf, ssoConf.Join("server", "trust_store", "location"), config.NoExpand())
 		truststorePassword = config.Get[config.Secret](ssoConf, ssoConf.Join("server", "trust_store", "password"), config.NoExpand())
@@ -139,14 +145,17 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 		keystorePassword = config.Get[config.Secret](ssoConf, ssoConf.Join("server", "key_store", "password"), config.NoExpand())
 		defer clear(keystorePassword)
 	case i.Type().IsA("webserver"):
-		spPath := instance.HomeRel(i, "config/security.properties")
+		const spRelPath = "config/security.properties"
+		spPath := instance.HomeRel(i, spRelPath)
 
 		// load the security.properties file, update the port and use the keystore values later
 		sp, err := instance.ReadKVConfig(h, spPath)
 		if err != nil {
-			resp.Err = fmt.Errorf("reading %s: %w", spPath, err)
+			resp.Err = configFileError(spRelPath, err)
 			return
 		}
+		truststoreSetting = "trustStore in " + spRelPath
+		keystoreSetting = "keyStore in " + spRelPath
 
 		truststorePath = sp["trustStore"]
 		truststorePassword = cf.ExpandToPassword(sp["trustStorePassword"])
@@ -166,8 +175,8 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 	// changed
 	if truststorePath != "" {
 		truststorePath = instance.HomeRel(i, truststorePath)
-		if _, err := instance.ReadKeyStore(h, truststorePath, truststorePassword); err != nil {
-			resp.Err = fmt.Errorf("truststore: %w", err)
+		if _, err := readStore(i, "truststore", truststoreSetting, truststorePath, truststorePassword); err != nil {
+			resp.Err = err
 			return
 		}
 		updated, err := certs.UpdateCACertsFileFromTrustStore(h, truststorePath, truststorePassword, geneos.PathToCABundle(h))
@@ -186,9 +195,9 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 	// is rebuilt later (in instance Rebuild())
 	if keystorePath != "" {
 		keystorePath = instance.HomeRel(i, keystorePath)
-		k, err := instance.ReadKeyStore(h, keystorePath, keystorePassword)
+		k, err := readStore(i, "keystore", keystoreSetting, keystorePath, keystorePassword)
 		if err != nil {
-			resp.Err = fmt.Errorf("keystore: %w", err)
+			resp.Err = err
 			return
 		}
 		for _, alias := range k.Aliases() {
@@ -237,24 +246,29 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 	// primary file, before migration, or they have just been created
 	// from a Java keystore above
 	instanceCertChain, err := instance.ReadCertificates(i)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		resp.Err = err
+	if err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, geneos.ErrNotExist) {
+		resp.Err = fmt.Errorf("reading instance certificate %s: %w", relToHome(i, certificatePath(i)), err)
 		return
 	}
 	if len(instanceCertChain) == 0 {
-		resp.Err = fmt.Errorf("no valid instance certificate found")
+		resp.Err = noCertificateError(i, keystorePath)
 		return
 	}
 
-	if certchain, ok := config.Lookup[string](cf, instance.CERTCHAIN); ok {
+	if certchain := instance.PathTo(i, instance.CERTCHAIN); certchain != "" {
 		chain, err := certs.ReadCertificates(h, certchain)
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			resp.Err = err
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			resp.ResultText = append(resp.ResultText, fmt.Sprintf("%s: certificate chain file %s (set by %s) not found, migrating without it", i, relToHome(i, certchain), instance.CERTCHAIN))
+		case err != nil:
+			resp.Err = fmt.Errorf("reading certificate chain file %s (set by %s): %w", relToHome(i, certchain), instance.CERTCHAIN, err)
 			return
+		default:
+			instanceCertChain = append(instanceCertChain, chain...)
 		}
-		instanceCertChain = append(instanceCertChain, chain...)
 	}
 
+	var noLocalRoot string
 	if !slices.ContainsFunc(instanceCertChain, certs.IsValidRootCA) {
 		// try to make sure we have a full chain by adding the
 		// candidate roots: the local root certificate and those
@@ -267,6 +281,8 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 		}
 		if rootCert != nil {
 			instanceCertChain = append(instanceCertChain, rootCert)
+		} else if rootPath, err := geneos.RootCertificatePath(); err == nil {
+			noLocalRoot = fmt.Sprintf(", the local root certificate %s was not found", rootPath)
 		}
 		if bundle, err := certs.ReadCertificates(h, geneos.PathToCABundlePEM(h)); err == nil {
 			for _, c := range bundle {
@@ -280,7 +296,7 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 	// parse the cert chain to get leaf, intermediates and root
 	leaf, intermediates, root, err := certs.ParseCertChain(instanceCertChain...)
 	if err != nil {
-		resp.Err = fmt.Errorf("%w (if the certificate is from another CA, add its root certificate with `geneos tls import --roots-only` and try again)", err)
+		resp.Err = fmt.Errorf("%w%s (if the certificate is from another CA, add its root certificate with `geneos tls import --roots-only` and try again)", err, noLocalRoot)
 		return
 	}
 
@@ -322,7 +338,87 @@ func migrateInstanceTLS(i geneos.Instance, _ ...any) (resp *responses.General) {
 	config.Delete(cf, instance.TRUSTSTORE)
 	config.Delete(cf, instance.TRUSTSTORE_PASSWORD)
 
+	// a missing private key does not stop the migration, as the
+	// certificate is still useful for trust, but say so
+	if note := privateKeyNote(i); note != "" {
+		resp.ResultText = append(resp.ResultText, note)
+	}
+
 	resp = responses.MergeResponse(resp, instance.Write(i))
 
 	return
+}
+
+// relToHome returns path relative to the home directory of instance i
+// if it is inside it, otherwise path unchanged, for messages
+func relToHome(i geneos.Instance, path string) string {
+	if rel, ok := strings.CutPrefix(path, i.Home()+"/"); ok {
+		return rel
+	}
+	return path
+}
+
+// configFileError returns the error for a component configuration file,
+// at rel in the instance home, that cannot be read
+func configFileError(rel string, err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s not found, it is needed to find the keystore and truststore of the instance", rel)
+	}
+	return fmt.Errorf("reading %s: %w", rel, err)
+}
+
+// readStore reads the Java keystore or truststore (kind) at path, which
+// is set by setting. The error says whether the file is missing or
+// exists but cannot be read.
+func readStore(i geneos.Instance, kind, setting, path string, password config.Secret) (*certs.KeyStore, error) {
+	ks, err := instance.ReadKeyStore(i.Host(), path, password)
+	switch {
+	case err == nil:
+		return ks, nil
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, fmt.Errorf("%s %s (set by %s) not found: correct the setting or restore the file and try again", kind, relToHome(i, path), setting)
+	default:
+		return nil, fmt.Errorf("%s %s (set by %s) cannot be read, check its password and that it is a Java keystore: %w", kind, relToHome(i, path), setting, err)
+	}
+}
+
+// certificatePath returns the path of the instance certificate file
+// from the new or the old layout parameter, or an empty string
+func certificatePath(i geneos.Instance) string {
+	if p := instance.PathTo(i, config.Join(instance.TLSBASE, instance.CERTIFICATE)); p != "" {
+		return p
+	}
+	return instance.PathTo(i, instance.CERTIFICATE)
+}
+
+// noCertificateError returns the error for an instance with no
+// certificate to migrate, listing what was checked
+func noCertificateError(i geneos.Instance, keystorePath string) error {
+	var checked []string
+	if p := certificatePath(i); p != "" {
+		checked = append(checked, fmt.Sprintf("the certificate file %s is missing or empty", relToHome(i, p)))
+	} else {
+		checked = append(checked, fmt.Sprintf("no certificate file is set (parameter %s)", instance.CERTIFICATE))
+	}
+	if keystorePath != "" {
+		checked = append(checked, fmt.Sprintf("the keystore %s has no private key entry with a certificate", relToHome(i, keystorePath)))
+	}
+	return fmt.Errorf("no instance certificate found: %s. Create a new certificate with `geneos tls new %s %s` or import one with `geneos tls import %s %s --file FILE`",
+		strings.Join(checked, ", and "), i.Type(), i.Name(), i.Type(), i.Name())
+}
+
+// privateKeyNote returns a message if the migrated instance has no
+// private key, or its file is missing, otherwise an empty string
+func privateKeyNote(i geneos.Instance) string {
+	p := instance.PathTo(i, config.Join(instance.TLSBASE, instance.PRIVATEKEY))
+	if p == "" {
+		p = instance.PathTo(i, instance.PRIVATEKEY)
+	}
+	if p == "" {
+		return fmt.Sprintf("%s: no private key is set, so the instance cannot use its certificate as a TLS server. Create a new certificate and key with `geneos tls new %s %s`", i, i.Type(), i.Name())
+	}
+	if _, err := i.Host().Stat(p); errors.Is(err, fs.ErrNotExist) {
+		return fmt.Sprintf("%s: the private key file %s was not found, so the instance cannot use its certificate as a TLS server. Create a new certificate and key with `geneos tls new %s %s`", i, relToHome(i, p), i.Type(), i.Name())
+	}
+	return ""
 }

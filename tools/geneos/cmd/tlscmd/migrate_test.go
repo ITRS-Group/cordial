@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/itrs-group/cordial/pkg/certs"
@@ -98,4 +99,147 @@ func TestTLSMigrateExternalChain(t *testing.T) {
 			}
 		})
 	}
+}
+
+// oldLayoutGateway creates gateway gw1 and changes it to the old TLS
+// layout with the given parameters, returning its home directory
+func oldLayoutGateway(t *testing.T, root string, params ...string) string {
+	t.Helper()
+	if res := cmdtest.Run(t, cmd.Cmd, "tls", "init"); res.Err != nil {
+		t.Fatalf("tls init: %v", res.Err)
+	}
+	if res := cmdtest.Run(t, cmd.Cmd, "add", "gateway", "gw1"); res.Err != nil {
+		t.Fatalf("add: %v\n%s", res.Err, res.Stderr)
+	}
+	home := filepath.Join(root, "gateway", "gateways", "gw1")
+	if res := cmdtest.Run(t, cmd.Cmd, "unset", "gateway", "gw1", "-k", "tls"); res.Err != nil {
+		t.Fatalf("unset: %v\n%s", res.Err, res.Stderr)
+	}
+	if len(params) > 0 {
+		args := append([]string{"set", "gateway", "gw1"}, params...)
+		if res := cmdtest.Run(t, cmd.Cmd, args...); res.Err != nil {
+			t.Fatalf("set: %v\n%s", res.Err, res.Stderr)
+		}
+	}
+	return home
+}
+
+func wantOutput(t *testing.T, res cmdtest.Result, wants ...string) {
+	t.Helper()
+	out := res.Stdout + res.Stderr
+	for _, want := range wants {
+		if !strings.Contains(out, want) {
+			t.Errorf("output does not contain %q:\n%s", want, out)
+		}
+	}
+}
+
+// TestTLSMigrateReportsMissingFiles checks that migrate names the
+// missing certificate, chain and key files (issue #342)
+func TestTLSMigrateReportsMissingFiles(t *testing.T) {
+	t.Run("no certificate set", func(t *testing.T) {
+		root := cmdtest.Env(t)
+		oldLayoutGateway(t, root)
+		res := cmdtest.Run(t, cmd.Cmd, "tls", "migrate", "gateway", "gw1")
+		if res.Err == nil {
+			t.Fatalf("migrate succeeded without a certificate:\n%s", res.Stdout)
+		}
+		wantOutput(t, res, "no instance certificate found", "no certificate file is set", "geneos tls new gateway gw1")
+	})
+
+	t.Run("certificate file missing", func(t *testing.T) {
+		root := cmdtest.Env(t)
+		home := filepath.Join(root, "gateway", "gateways", "gw1")
+		oldLayoutGateway(t, root, "certificate="+filepath.Join(home, "missing.pem"))
+		res := cmdtest.Run(t, cmd.Cmd, "tls", "migrate", "gateway", "gw1")
+		if res.Err == nil {
+			t.Fatalf("migrate succeeded without a certificate:\n%s", res.Stdout)
+		}
+		wantOutput(t, res, "the certificate file missing.pem is missing or empty")
+	})
+
+	t.Run("chain and key missing", func(t *testing.T) {
+		root := cmdtest.Env(t)
+		home := filepath.Join(root, "gateway", "gateways", "gw1")
+		// keep the certificate from add, but not the key
+		oldLayoutGateway(t, root,
+			"certificate="+filepath.Join(home, "gateway.pem"),
+			"certchain="+filepath.Join(home, "chain.pem"),
+			"privatekey="+filepath.Join(home, "nokey.key"))
+		res := cmdtest.Run(t, cmd.Cmd, "tls", "migrate", "gateway", "gw1")
+		if res.Err != nil {
+			t.Fatalf("migrate: %v\n%s%s", res.Err, res.Stdout, res.Stderr)
+		}
+		wantOutput(t, res,
+			"certificate chain file chain.pem (set by certchain) not found, migrating without it",
+			"the private key file nokey.key was not found")
+	})
+}
+
+// TestTLSMigrateReportsMissingKeystore checks that a missing web server
+// keystore is named, and told apart from one that cannot be read
+func TestTLSMigrateReportsMissingKeystore(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		keystore []byte // nil for a missing file
+		want     string
+	}{
+		{name: "missing", want: "keystore config/missing.jks (set by keyStore in config/security.properties) not found"},
+		{name: "unreadable", keystore: []byte("not a keystore"), want: "keystore config/missing.jks (set by keyStore in config/security.properties) cannot be read"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := cmdtest.Env(t)
+			if res := cmdtest.Run(t, cmd.Cmd, "tls", "init"); res.Err != nil {
+				t.Fatalf("tls init: %v", res.Err)
+			}
+			pkgConfig := filepath.Join(root, "packages", "webserver", "active_prod", "config")
+			if err := os.MkdirAll(pkgConfig, 0o775); err != nil {
+				t.Fatal(err)
+			}
+			for name, content := range map[string]string{"config.xml.min.tmpl": "<config/>\n", "security.properties": "# none\n"} {
+				if err := os.WriteFile(filepath.Join(pkgConfig, name), []byte(content), 0o664); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if res := cmdtest.Run(t, cmd.Cmd, "add", "webserver", "ws1", "--insecure"); res.Err != nil {
+				t.Fatalf("add: %v\n%s", res.Err, res.Stderr)
+			}
+			home := filepath.Join(root, "webserver", "webservers", "ws1")
+			if err := os.WriteFile(filepath.Join(home, "config", "security.properties"), []byte("keyStore=config/missing.jks\nkeyStorePassword=changeit\n"), 0o664); err != nil {
+				t.Fatal(err)
+			}
+			if tc.keystore != nil {
+				if err := os.WriteFile(filepath.Join(home, "config", "missing.jks"), tc.keystore, 0o664); err != nil {
+					t.Fatal(err)
+				}
+			}
+			res := cmdtest.Run(t, cmd.Cmd, "tls", "migrate", "webserver", "ws1")
+			if res.Err == nil {
+				t.Fatalf("migrate succeeded:\n%s", res.Stdout)
+			}
+			wantOutput(t, res, tc.want)
+		})
+	}
+}
+
+func TestTLSMigrateReportsMissingSecurityProperties(t *testing.T) {
+	root := cmdtest.Env(t)
+	if res := cmdtest.Run(t, cmd.Cmd, "tls", "init"); res.Err != nil {
+		t.Fatalf("tls init: %v", res.Err)
+	}
+	pkgConfig := filepath.Join(root, "packages", "webserver", "active_prod", "config")
+	if err := os.MkdirAll(pkgConfig, 0o775); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{"config.xml.min.tmpl": "<config/>\n", "security.properties": "# none\n"} {
+		if err := os.WriteFile(filepath.Join(pkgConfig, name), []byte(content), 0o664); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if res := cmdtest.Run(t, cmd.Cmd, "add", "webserver", "ws1", "--insecure"); res.Err != nil {
+		t.Fatalf("add: %v\n%s", res.Err, res.Stderr)
+	}
+	_ = os.Remove(filepath.Join(root, "webserver", "webservers", "ws1", "config", "security.properties"))
+	res := cmdtest.Run(t, cmd.Cmd, "tls", "migrate", "webserver", "ws1")
+	wantOutput(t, res, "config/security.properties not found, it is needed to find the keystore and truststore")
 }
