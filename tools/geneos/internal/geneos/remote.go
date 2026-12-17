@@ -27,8 +27,16 @@ func openRemoteArchive(ct *Component, options ...GeneosOption) (filename string,
 
 	opts := evalOptions(options...)
 
-	switch opts.downloadtype {
-	case "nexus":
+	switch {
+	case opts.format == "rpm":
+		if opts.downloadtype == "nexus" {
+			return "", nil, fmt.Errorf("%w: RPM packages are only downloaded from the ITRS download site, not Nexus", ErrInvalidArgs)
+		}
+		if source, resp, err = openRemoteRPM(ct, opts); err != nil {
+			return
+		}
+
+	case opts.downloadtype == "nexus":
 		source, resp, err = openRemoteNexusArchive(ct, opts)
 		if err != nil {
 			return
@@ -146,7 +154,11 @@ func openRemoteDefaultArchive(ct *Component, opts *geneosOptions, title string) 
 
 	v := url.Values{}
 
-	if ct.DownloadParams == nil {
+	if ct.DownloadParams == nil && title != "" {
+		// an exact file name, the search restrictions below do not
+		// apply
+		v.Set("os", osname)
+	} else if ct.DownloadParams == nil {
 		v.Set("os", osname)
 
 		// special handling for el8 platform and versions less than 7.12, for everything else just don't use el8 platform ID

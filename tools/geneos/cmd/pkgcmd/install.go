@@ -316,21 +316,11 @@ geneos package install -N md-gateway-EXCH --update
 
 		// don't look for credentials if we are only installing fom local sources
 		if !installCmdLocal {
-			cf := config.Global()
-			if installCmdUsername == "" {
-				installCmdUsername = config.Get[string](cf, cf.Join("download", "username"))
+			var prompted bool
+			if installCmdUsername, installCmdPassword, prompted, err = downloadCredentials(installCmdUsername); err != nil {
+				return
 			}
-
-			installCmdPassword = config.Get[config.Secret](cf, cf.Join("download", "password"))
-
-			if installCmdUsername != "" && len(installCmdPassword) == 0 {
-				installCmdPassword, err = config.ReadPasswordInput(false, 0)
-				if err != nil {
-					if errors.Is(err, config.ErrNotInteractive) {
-						err = fmt.Errorf("%w and password required", err)
-					}
-					return
-				}
+			if prompted {
 				// ok to defer clear here as the options are used before returning to caller
 				defer clear(installCmdPassword)
 			}
@@ -492,6 +482,34 @@ func install(h *geneos.Host, ct *geneos.Component, explicitSource bool, options 
 			return fmt.Errorf("no matching release installed: %w", fs.ErrNotExist)
 		}
 		return fmt.Errorf("no matching release installed")
+	}
+	return
+}
+
+// downloadCredentials returns the username and password for downloads.
+// The username is the one given, or else the `download.username`
+// setting, and the password is the `download.password` setting. If
+// there is a username but no password then the password is read from
+// the terminal and prompted is true, so the caller can clear it after
+// use.
+func downloadCredentials(username string) (user string, password config.Secret, prompted bool, err error) {
+	cf := config.Global()
+	user = username
+	if user == "" {
+		user = config.Get[string](cf, cf.Join("download", "username"))
+	}
+
+	password = config.Get[config.Secret](cf, cf.Join("download", "password"))
+
+	if user != "" && len(password) == 0 {
+		password, err = config.ReadPasswordInput(false, 0)
+		if err != nil {
+			if errors.Is(err, config.ErrNotInteractive) {
+				err = fmt.Errorf("%w and password required", err)
+			}
+			return
+		}
+		prompted = true
 	}
 	return
 }
