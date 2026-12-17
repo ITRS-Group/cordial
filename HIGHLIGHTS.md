@@ -5,6 +5,17 @@ New features and notable capabilities, grouped by version, newest first. Version
 > [!NOTE]
 > This is a short list of the most significant changes only. The [CHANGELOG](CHANGELOG.md) records notable features, changes and fixes; the [update notes](UPDATENOTES.md) cover breaking and upgrade-sensitive changes.
 
+## [v1.32.1](CHANGELOG.md#version-v1321)
+
+> [!NOTE]
+> Built with Go 1.27.5.
+
+### New capabilities and business value
+
+* **Plain and TLS Netprobe connections together:** A Netprobe can now serve a Gateway that only connects with TLS and an integration that cannot use TLS, from the same process. Set `secureport` on a `netprobe` or `minimal` instance, with Netprobe 7.12.0 or later, and its certificate stays under normal `geneos tls` management, with expiry reporting and renewal.
+
+* **Clearer TLS messages:** `geneos tls migrate` names each missing certificate, key, keystore or configuration file and what to do next, and `geneos tls init` says when there is nothing to do.
+
 ## [v1.32.0](CHANGELOG.md#version-v1320)
 
 > [!NOTE]
