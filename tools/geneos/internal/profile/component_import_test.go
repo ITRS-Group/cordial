@@ -74,15 +74,15 @@ func TestDeployProfileImportsComponentFiles(t *testing.T) {
         params:
           - port=7141
         component:
-          import:
+          imports:
             - includes/=${option:src}/foundation.xml
             - includes/${site}-config/site.xml=${option:src}/site.xml
-            - ${option:src}/notes.txt
+            - notes/=${option:src}/notes.txt
       - name: two
         params:
           - port=7142
         component:
-          import:
+          imports:
             - includes/foundation.xml=${option:src}/foundation.xml
 `), "yaml"))
 	profile.Profiles, cmd.Profiles = pf, pf
@@ -105,7 +105,7 @@ func TestDeployProfileImportsComponentFiles(t *testing.T) {
 	foundation := filepath.Join(licd, "includes", "foundation.xml")
 	wantFile(t, foundation, "foundation")
 	wantFile(t, filepath.Join(licd, "includes", geneos.SiteName()+"-config", "site.xml"), "site")
-	wantFile(t, filepath.Join(licd, "notes.txt"), "notes")
+	wantFile(t, filepath.Join(licd, "notes", "notes.txt"), "notes")
 
 	for _, name := range []string{"one", "two"} {
 		if _, err := instance.GetWithHost(geneos.LOCAL, geneos.ParseComponent("licd"), name); err != nil {
@@ -145,22 +145,22 @@ func TestImportComponentFilesConflict(t *testing.T) {
     gateway:
       - name: first
         component:
-          import:
+          imports:
             - includes/common.xml=`+filepath.Join(root, "a.xml")+`
     minimal:
       - name: second
         component:
-          import:
+          imports:
             - includes/common.xml=`+filepath.Join(root, "b.xml")+`
     netprobe:
       - name: third
         component:
-          import:
+          imports:
             - includes/first.xml=`+filepath.Join(root, "a.xml")+`
             - includes/common.xml=`+filepath.Join(root, "a.xml")+`
       - name: fourth
         component:
-          import:
+          imports:
             - includes/common.xml=`+filepath.Join(root, "b.xml")+`
 `), "yaml"))
 
@@ -196,12 +196,12 @@ func TestImportComponentFilesDuplicate(t *testing.T) {
     minimal:
       - name: one
         component:
-          import:
+          imports:
             - includes/=`+source+`
     netprobe:
       - name: two
         component:
-          import:
+          imports:
             - includes/a.xml=`+source+`
 `), "yaml"))
 
@@ -228,6 +228,14 @@ func TestImportComponentFilesBadDestination(t *testing.T) {
 		"includes/=",
 		"gateways/a.xml=" + source,
 		"gateways/=" + source,
+		"gateways/gw/a.xml=" + source,
+		"./gateways/other/=" + source,
+		"includes/../gateways/gw/a.xml=" + source,
+		source,
+		"a.xml=" + source,
+		"./a.xml=" + source,
+		"includes/..=" + source,
+		"https://example.com/a.xml",
 	} {
 		t.Run(item, func(t *testing.T) {
 			pf := config.New()
@@ -235,7 +243,7 @@ func TestImportComponentFilesBadDestination(t *testing.T) {
 				"bad": map[string]any{
 					"gateway": []any{map[string]any{
 						"name":      "gw",
-						"component": map[string]any{"import": []any{item}},
+						"component": map[string]any{"imports": []any{item}},
 					}},
 				},
 			})
@@ -247,5 +255,24 @@ func TestImportComponentFilesBadDestination(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "gateway")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("gateway directory created for rejected imports, stat err = %v", err)
+	}
+
+	// minimal and netprobe instances are both under the netprobe
+	// directory, in their own directories of instances
+	for _, item := range []string{"minimals/=" + source, "netprobes/probe/=" + source} {
+		t.Run("minimal "+item, func(t *testing.T) {
+			pf := config.New()
+			config.Set(pf, "profiles", map[string]any{
+				"bad": map[string]any{
+					"minimal": []any{map[string]any{
+						"name":      "probe",
+						"component": map[string]any{"imports": []any{item}},
+					}},
+				},
+			})
+			if err := profile.ImportComponentFiles(geneos.LOCAL, pf, "bad"); !errors.Is(err, geneos.ErrInvalidArgs) {
+				t.Fatalf("err = %v, want ErrInvalidArgs", err)
+			}
+		})
 	}
 }

@@ -220,15 +220,23 @@ netprobe:
 
 ### Component Files
 
-The `import` list under `component` imports files into the component directory, the directory two levels above each instance's working directory. For example, this is `gateway` for a Gateway and `netprobe` for a Netprobe or a Minimal Netprobe. It works like `geneos import TYPE --common`, so a profile can put in place the include files and other shared files that its instances use.
+The `imports` list under `component` imports files into a subdirectory of the component directory, the directory two levels above each instance's working directory. For example, the component directory is `gateway` for a Gateway and `netprobe` for a Netprobe or a Minimal Netprobe. It works like `geneos import TYPE --common`, so a profile can put in place the include files and other shared files that its instances use.
 
-Each entry has the same `[DEST=]PATH|URL` form as `imports`, and supports the same expansion. `DEST` must be relative to, and below, the component directory, and must not be inside a directory of instances such as `gateway/gateways`. A `DEST` that ends in `/` is a directory, and the source file name is used in it. Without `DEST`, the file is imported into the component directory itself. Give `DEST` for a URL, because the file name sent by the web server can differ from the last part of the URL.
+Each entry has the form `DEST=PATH|URL` and supports the same expansion as the instance `imports`. Unlike the instance `imports`, `DEST` is required:
+
+* `DEST` must name a subdirectory of the component directory, either as `DIR/`, to use the source file name in that directory, or as `DIR/FILE`. A file can't be written to the component directory itself.
+
+* `DEST` must be relative to, and below, the component directory.
+
+* `DEST` must not be in a directory of instances, such as `gateway/gateways` or `netprobe/minimals`, so that a profile can't change the files of an instance this way.
+
+Give the file name in `DEST` for a URL, because the file name sent by the web server can differ from the last part of the URL.
 
 ```yaml
 gateway:
   - name: ${hostname}
     component:
-      import:
+      imports:
         - includes/=https://example.com/includes/itrs.layer0.foundation.xml
         - includes/${site}-config/=/opt/itrs/includes/${site}-config.layer0.foundation.xml
     includes:
@@ -302,7 +310,7 @@ The `--secure`/`-s` and `--secureenv`/`-E` options of `geneos set profile` encod
 
 Use `${option:...}`, not `${flag:...}`. Arbitrary flags are not available to option expressions. The `insecure` and `minimal` options are booleans, so use them as conditions, for example `${option:insecure?8080:8443}`; the options saved with a profile keep their types when it is rebuilt.
 
-External lookup expansion is disabled: `${file:...}` and `${https://...}` do not read external content. This does not prevent `imports` or `component.import` from using a path or URL. Expansion errors can produce empty values; inspect the applied configuration before start-up.
+External lookup expansion is disabled: `${file:...}` and `${https://...}` do not read external content. This does not prevent `imports` or `component.imports` from using a path or URL. Expansion errors can produce empty values; inspect the applied configuration before start-up.
 
 ## Gateway Configuration
 
@@ -322,7 +330,7 @@ gateway:
 
 Lower numbers have higher priority. The main setup file normally has priority `1`. Spaces around `|` are removed. Includes with the same group path are placed in those groups by the Gateway template.
 
-An include entry references a file; it does not import that file. Use `imports` if you need to copy a file into the instance directory, or `component.import` to copy it into the `gateway` directory for all Gateways. Relative paths are interpreted by the Gateway in its runtime setup context, not relative to the profile YAML file. Check the generated setup file and make sure the paths are accessible.
+An include entry references a file; it does not import that file. Use `imports` if you need to copy a file into the instance directory, or `component.imports` to copy it into the `gateway` directory for all Gateways. Relative paths are interpreted by the Gateway in its runtime setup context, not relative to the profile YAML file. Check the generated setup file and make sure the paths are accessible.
 
 ### Variables
 

@@ -40,9 +40,10 @@ import (
 // working directory, for example `gateway` for a Gateway or `netprobe`
 // for a Minimal Netprobe.
 type ComponentSettings struct {
-	// Import is a list of `[DEST=]SOURCE` entries, as for `geneos
-	// import`, with each DEST relative to the component directory.
-	Import []string `yaml:"import,omitempty"`
+	// Imports is a list of `DEST=SOURCE` entries, as for `geneos
+	// import`, with each DEST a path in a subdirectory of the component
+	// directory.
+	Imports []string `yaml:"imports,omitempty"`
 }
 
 // componentImport is one file or directory to import into a component
@@ -55,7 +56,7 @@ type componentImport struct {
 	entry  string // the profile entry, for messages
 }
 
-// ImportComponentFiles imports the files listed under `component.import`
+// ImportComponentFiles imports the files listed under `component.imports`
 // in every entry of profile name into the component directories on
 // host h.
 //
@@ -63,7 +64,8 @@ type componentImport struct {
 // that repeats the destination and source of another is imported only
 // once. Two entries that give the same destination with different
 // sources are an error, as is a destination that is not a descending
-// relative path or that is inside a directory of instances.
+// relative path in a subdirectory of the component directory, or that
+// is inside a directory of instances.
 //
 // A destination that already has the same contents is left alone. One
 // with different contents is replaced and the old file is kept with a
@@ -108,7 +110,7 @@ func componentImports(h *geneos.Host, pf *config.Config, name string) (imports [
 
 		root := h.PathTo(ct)
 		for idx, common := range commons {
-			if len(common.Component.Import) == 0 {
+			if len(common.Component.Imports) == 0 {
 				continue
 			}
 			entry := fmt.Sprintf("%s entry %d", key, idx+1)
@@ -116,7 +118,7 @@ func componentImports(h *geneos.Host, pf *config.Config, name string) (imports [
 				entry = fmt.Sprintf("%s %q", key, n)
 			}
 
-			for _, item := range pf.ExpandStringSlice(common.Component.Import) {
+			for _, item := range pf.ExpandStringSlice(common.Component.Imports) {
 				dest, source, err := componentImportDest(item)
 				if err != nil {
 					return nil, fmt.Errorf("profile %q: %s: component import %q: %w", name, entry, item, err)
@@ -142,26 +144,28 @@ func componentImports(h *geneos.Host, pf *config.Config, name string) (imports [
 }
 
 // componentImportDest splits item into a cleaned destination, relative
-// to the component directory, and the source. With no DEST, or a DEST
-// ending in `/`, the base name of the source is used, as `geneos
-// import` does.
+// to the component directory, and the source. A DEST is required and
+// must name a subdirectory, so that no file is written to the component
+// directory itself. With a DEST ending in `/` the base name of the
+// source is used in that directory, as `geneos import` does.
 func componentImportDest(item string) (dest, source string, err error) {
-	source = item
-	if d, s, ok := strings.Cut(item, "="); ok && !strings.Contains(d, "://") {
-		if d == "" {
-			return "", "", fmt.Errorf("%w: empty destination", geneos.ErrInvalidArgs)
-		}
-		dest, source = d, s
+	d, s, ok := strings.Cut(item, "=")
+	if !ok || strings.Contains(d, "://") || d == "" {
+		return "", "", fmt.Errorf("%w: a destination directory is required, as DIR/=SOURCE or DIR/FILE=SOURCE", geneos.ErrInvalidArgs)
 	}
+	dest, source = d, s
 	if source == "" {
 		return "", "", fmt.Errorf("%w: empty source", geneos.ErrInvalidArgs)
 	}
 
-	if dest == "" || strings.HasSuffix(dest, "/") {
+	if strings.HasSuffix(dest, "/") {
 		dest += sourceBase(source)
 	}
 	if dest, err = geneos.CleanRelativePath(dest); err != nil || dest == "." {
 		return "", "", fmt.Errorf("%w: destination must be a descending relative path", geneos.ErrInvalidArgs)
+	}
+	if !strings.Contains(dest, "/") {
+		return "", "", fmt.Errorf("%w: destination %q must be in a subdirectory of the component directory", geneos.ErrInvalidArgs, dest)
 	}
 	return
 }
