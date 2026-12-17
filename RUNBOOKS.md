@@ -311,7 +311,7 @@ Related changes if you script `init` or `deploy`:
 > [!WARNING]
 > **Behaviour change (v1.31.0).** Profile reloads now reach all members, and a forced profile rebuild reloads even when the generated files are unchanged. Rebuild-driven reloads skip instances with `config.rebuild=never`.
 
-Run `geneos init templates` after upgrading to pick up new Gateway and Self-Announcing Netprobe templates (needed since v1.27.0 and v1.30.1). Back up and compare any customised templates first.
+Run `geneos init templates` after upgrading to pick up new Gateway and Self-Announcing Netprobe templates (needed since v1.27.0 and v1.30.1). Back up and compare any customised templates first. From v1.32.1 a default template that has not been changed is replaced automatically the next time it is used, with the earlier file kept as `.old`, so this is only needed for customised templates.
 
 ## Packages and releases
 
