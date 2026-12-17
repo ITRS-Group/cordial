@@ -14,6 +14,8 @@ New features and notable capabilities, grouped by version, newest first. Version
 
 * **Plain and TLS Netprobe connections together:** A Netprobe can now serve a Gateway that only connects with TLS and an integration that cannot use TLS, from the same process. Set `secureport` on a `netprobe` or `minimal` instance, with Netprobe 7.12.0 or later, and its certificate stays under normal `geneos tls` management, with expiry reporting and renewal.
 
+* **Self-contained profiles:** A profile can now import the shared files its instances use, such as Gateway include files, into the component directory with a `component.imports` list, so a deploy no longer needs a separate `geneos import --common` step first.
+
 * **Clearer TLS messages:** `geneos tls migrate` names each missing certificate, key, keystore or configuration file and what to do next, and `geneos tls init` says when there is nothing to do.
 
 ## [v1.32.0](CHANGELOG.md#version-v1320)
