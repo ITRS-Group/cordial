@@ -14,7 +14,7 @@ GENERATED_DOC_DIRS = tools/geneos/docs gdna/docs tools/dv2email/docs tools/ims-g
 	integrations/servicenow/docs integrations/servicenow2/docs integrations/pagerduty/docs
 export DOCKER_BUILDKIT = 1
 
-.PHONY: all base build release release-fast include holidays gdna docs clean
+.PHONY: all base build release package release-fast include holidays gdna docs clean
 
 all: base
 
@@ -27,7 +27,11 @@ build:
 	docker build --tag cordial-build:$(VERSION) --target cordial-build .
 
 release: build gdna include holidays docs
+	$(MAKE) package
 	$(MAKE) base
+
+# assemble release-$(VERSION)/ with Docker only; no host Go or credentials needed, used by CI
+package: build include holidays docs-image
 	mkdir -p release-$(VERSION)/
 	-docker rm cordial-build-$(VERSION)
 	docker create --name cordial-build-$(VERSION) cordial-build:$(VERSION)
@@ -83,7 +87,7 @@ gdna:
 	docker image tag gdna $(NAMESPACE)/gdna:release
 
 # Documentation targets
-.PHONY: docs last-docs-build
+.PHONY: docs docs-image last-docs-build
 
 last-docs-build:
 	@if [ ! -f ./.last-docs-timestamp ]; then \
@@ -102,10 +106,13 @@ last-docs-build:
 	fi
 
 docs: last-docs-build
+	$(MAKE) docs-image
+
+docs-image:
 	docker build --tag cordial-docs:$(VERSION) --tag cordial-docs --target cordial-docs .
 
 # Diagnostic and cleanup targets - all using Docker containers for environment control
-.PHONY: check-version check-cross check-examples test-images clean force-rebuild build-all
+.PHONY: check-version check-cross check-examples test test-images clean force-rebuild build-all
 
 check-version:
 	@if ! tr -d '[:space:]' < VERSION | cmp -s - VERSION; then \
@@ -132,10 +139,14 @@ force-rebuild:
 	$(MAKE) clean
 	docker build --tag cordial-build:$(VERSION) --target cordial-build .
 
+# vet and test in a container; --progress=plain keeps test output in the CI log
+test:
+	docker build --progress=plain --tag cordial-test:$(VERSION) --target cordial-test .
+
 build-all: check-cross
 	@echo "Running cross-platform build checks..."
 	$(MAKE) check-cross
 
 clean:
 	-docker rm cordial-build-$(VERSION) cordial-docs-$(VERSION) geneos-includes-$(INCLUDES_VERSION) geneos-holidays-include-$(HOLIDAYS_VERSION)
-	-docker image rm cordial-build:$(VERSION) cordial-docs:$(VERSION) geneos-includes:$(INCLUDES_VERSION) geneos-holidays-include:$(HOLIDAYS_VERSION)
+	-docker image rm cordial-build:$(VERSION) cordial-docs:$(VERSION) geneos-includes:$(INCLUDES_VERSION) geneos-holidays-include:$(HOLIDAYS_VERSION) cordial-test:$(VERSION)
