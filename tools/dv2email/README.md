@@ -227,6 +227,10 @@ When a server runs many Gateways as the same user you do not need a `dv2email.ya
 
    `dv2email` then looks up `gateway:MyGateway` and falls back to a plain `gateway` credential if there is none.
 
+> [!CAUTION]
+>
+> The environment from step 3 is only passed to Actions and Effects that run on the Gateway host. A script Action with `runLocation` set to `netprobe` runs under the Netprobe, so it sees the Netprobe's environment instead and `dv2email` will not get the Gateway's port or name. Use `runLocation` `gateway`, which is the default, for `dv2email` Actions and Effects.
+
 You can still put a `dv2email.yaml` in any Gateway's working directory to change settings, such as templates, for that Gateway only. It is merged over the shared file. The `DV2EMAIL_` environment variables override both files.
 
 #### Environment Variables For Settings
