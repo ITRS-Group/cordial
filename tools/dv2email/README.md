@@ -181,6 +181,88 @@ Replace `PATH-TO` with the installation directory, or if you have put the binary
 
 While there are some command line flags, you will not need to use them in normal operation as all the details are either in the configuration file(s) and the environment variables set by Geneos for Actions and Effects.
 
+### Many Gateways On One Server
+
+When a server runs many Gateways as the same user you do not need a `dv2email.yaml` in each Gateway's working directory. Use one shared configuration file, store the credentials once, and let `geneos` pass each Gateway's port to `dv2email` through the environment.
+
+1. Put the settings that are the same for every Gateway in `${HOME}/.config/geneos/dv2email.yaml`, leaving out `gateway.port`:
+
+   ```yaml
+   gateway:
+     host: localhost
+     use-tls: true
+     allow-insecure: true
+
+   email:
+     smtp: smtp.example.com
+     from: geneos@example.com
+     subject: Geneos Alert
+   ```
+
+2. Store the Gateway and SMTP credentials once, as the user that runs the Gateways:
+
+   ```bash
+   geneos login gateway -u readonly
+   geneos login smtp.example.com -u USERNAME
+   ```
+
+   Use plain `gateway`, not `gateway:*`. With no `gateway.name` set, `dv2email` looks up `gateway`, which `gateway:*` does not match. The SMTP credential must be stored under the same string as `email.smtp`, so if `email.smtp` is an IPv4 address then use that address in `geneos login`. IPv6 addresses cannot be used as credential names.
+
+3. Pass each Gateway's own port to `dv2email` using an environment variable that `geneos` sets when it starts the Gateway:
+
+   ```bash
+   geneos set gateway -e 'DV2EMAIL_GATEWAY_PORT=${config:port}'
+   ```
+
+   Use single quotes so that your shell does not expand `${config:port}`. The value is stored as given and `geneos` expands it with each Gateway's own `port` when it starts the Gateway. Without instance names the setting applies to every Gateway. You can check the result with `geneos command gateway`, which shows the environment for each Gateway.
+
+   Restart the Gateways to pick up the new environment. `dv2email` inherits it when run from an Action or Effect. The `env` setting is not used for Gateways on Windows hosts.
+
+4. If each Gateway has its own REST user, also pass the Gateway name and store one credential for each Gateway:
+
+   ```bash
+   geneos set gateway -e 'DV2EMAIL_GATEWAY_NAME=${config:name}'
+   geneos login gateway:MyGateway -u readonly
+   ```
+
+   `dv2email` then looks up `gateway:MyGateway` and falls back to a plain `gateway` credential if there is none.
+
+> [!CAUTION]
+>
+> The environment from step 3 is only passed to Actions and Effects that run on the Gateway host. A script Action with `runLocation` set to `netprobe` runs under the Netprobe, so it sees the Netprobe's environment instead and `dv2email` will not get the Gateway's port or name. Use `runLocation` `gateway`, which is the default, for `dv2email` Actions and Effects.
+
+You can still put a `dv2email.yaml` in any Gateway's working directory to change settings, such as templates, for that Gateway only. It is merged over the shared file. The `DV2EMAIL_` environment variables override both files.
+
+#### Environment Variables For Settings
+
+Any setting can be given as an environment variable. Take the setting name, replace `.` and `-` with `_`, and add the `DV2EMAIL_` prefix. Case does not matter. For example:
+
+| Setting                  | Environment Variable              |
+| ------------------------ | --------------------------------- |
+| `gateway.host`           | `DV2EMAIL_GATEWAY_HOST`           |
+| `gateway.port`           | `DV2EMAIL_GATEWAY_PORT`           |
+| `gateway.name`           | `DV2EMAIL_GATEWAY_NAME`           |
+| `gateway.use-tls`        | `DV2EMAIL_GATEWAY_USE_TLS`        |
+| `gateway.allow-insecure` | `DV2EMAIL_GATEWAY_ALLOW_INSECURE` |
+
+These override all the configuration files. Other environment variables, without the prefix, are also copied into the configuration for use in `${...}` expansion and templates, but only as top-level names, so `GATEWAY_PORT` does not change `gateway.port`.
+
+The SMTP connection can also be set with the `_SMTP_SERVER`, `_SMTP_PORT`, `_SMTP_USERNAME` and `_SMTP_PASSWORD` environment variables, which override both the configuration files and stored credentials. Avoid setting `_SMTP_PASSWORD` with `geneos set gateway -e`, as it is then stored as plain text in each Gateway's configuration.
+
+#### How Credentials Are Matched
+
+`dv2email` only looks for stored credentials when no `username` is set in its configuration. Stored credentials are matched against a search string: `gateway:NAME` (or `gateway` if no name is set) for the Gateway, and the `email.smtp` value for the SMTP server. A credential matches if its name is contained anywhere in the search string, or matches it as a wildcard pattern. If more than one matches, the longest name wins. This has some side effects:
+
+* A credential for `gateway` is used for every Gateway that does not have its own `gateway:NAME` credential.
+
+* A credential for `gateway:g1` also matches `gateway:g10` if `gateway:g10` has no credential of its own.
+
+* A credential for `10.1.2.3` also matches the SMTP servers `10.1.2.30` and `110.1.2.3`.
+
+* A domain credential such as `itrsgroup.com`, used for downloads, matches the SMTP server `smtp.itrsgroup.com` unless a longer name, for example `smtp.itrsgroup.com` itself, is stored.
+
+* A `gateway` credential also matches any download URL that contains `gateway` when `geneos package` looks for credentials, unless a longer name such as `itrsgroup.com` matches first. If this is a concern, store `gateway:*` instead and set `DV2EMAIL_GATEWAY_NAME` as in step 4 above.
+
 ## How It Works
 
 The program has been designed to primarily run from a Geneos Gateway Action or Effect and work with the environment variables that the Gateway sets when running an Action from a Rule or an Effect from an Alert.
@@ -197,7 +279,7 @@ To control the source, destinations and subject of the email `dv2email` looks fo
 
 Note that the `_FROM` address is the *envelope* sender and is not directly related to the username of the authentication used for connecting to the SMTP server.
 
-If any of these are set on the command line they override environment variables, which in turn override the configuration file settings.
+If any of these are set on the command line they override environment variables, which in turn override the configuration file settings. See [Order Of Precedence](#order-of-precedence) for the full order and the [Command Line Reference](#command-line-reference) for all flags.
 
 The primary difference for `dv2email` is that when running from an `Alert` and `Effect` some of the email headers are automatically set based on the Notification set-up. `dv2email` will recognise these and process them as expected. For `Actions` the `To`, `From`, `Subject` items must be set. You can define defaults in the configuration files and override them using `userdata` functions in the Rule, e.g. (in the Geneos configuration):
 
@@ -223,16 +305,19 @@ The contents of the email are assembled from the two templates (text and HTML), 
 
 To run the `dv2email` program as a right-click style command, allowing users to email dataviews, you have to use command line arguments to extract the XPath components from the command target. These command line arguments are:
 
-```bash
-  -E, --entity string     entity name
-  -S, --sampler string    sampler name
-  -T, --type string       type name
-  -D, --dataview string   dataview name
+```text
+  -E, --entity NAME          entity name
+  -S, --sampler NAME         sampler name
+  -T, --type NAME            sampler type name
+  -D, --dataview NAME        dataview name
 
-  -t, --to string         To as comma-separated emails
-  -c, --cc string         Cc as comma-separated emails
-  -b, --bcc string        Bcc as comma-separated emails
+  -t, --to "ADDR, ..."       To as comma-separated emails
+  -c, --cc "ADDR, ..."       Cc as comma-separated emails
+  -b, --bcc "ADDR, ..."      Bcc as comma-separated emails
+  -s, --subject "TEXT"       Subject of the email
 ```
+
+See the [Command Line Reference](#command-line-reference) for details of all flags.
 
 A typical command (XML below) would be set-up like this. Remember to set the path to the program correctly!
 
@@ -294,7 +379,7 @@ A typical command (XML below) would be set-up like this. Remember to set the pat
 
 The other mode of operation is to write the Dataview(s) to local files. To do this use the `dv2email export` sub-command.
 
-The `dv2email export` command will accept the same environment variables settings, allowing it to be run as an Action or Effect, or you can also set additional parameters for headline/row/column selection and ordering through command line flags, as below:
+The `dv2email export` command will accept the same environment variables settings for Dataview selection, allowing it to be run as an Action or Effect, or you can also set additional parameters for headline/row/column selection and ordering through command line flags, as below. Unlike sending an email, `export` does not read the `__HEADLINES`, `__ROWS`, `__COLUMNS`, `__ROWORDER` or `_FIRSTCOLUMN` environment variables. See [Flags For `export`](#flags-for-export) for details.
 
 ```text
 Flags:
@@ -316,6 +401,105 @@ Global Flags:
 
 The list of file formats written is set through the top-level `files` option in the configuration file, see below.
 
+## Command Line Reference
+
+```text
+dv2email [FLAGS]
+dv2email export [FLAGS]
+dv2email help [COMMAND]
+```
+
+With no command, `dv2email` fetches the selected Dataview(s) and sends them as an email. The `export` command writes them to local files instead. Use `-h` or `--help` with any command to see its flags.
+
+### Order Of Precedence
+
+When the same item can be set in more than one place, `dv2email` uses the first of these that is set:
+
+1. Command line flags.
+
+2. Environment variables, including those set by the Gateway for Actions and Effects, such as `_SUBJECT` or `_VARIABLEPATH`.
+
+3. `DV2EMAIL_` prefixed environment variables, see [Environment Variables For Settings](#environment-variables-for-settings).
+
+4. Configuration files, see [File locations](#file-locations).
+
+5. Built-in defaults.
+
+There are two exceptions:
+
+* `_VARIABLEPATH` overrides the Dataview selection flags `--entity`, `--sampler`, `--type` and `--dataview`, which are ignored when it is set.
+
+* The `export` command does not read the `_FIRSTCOLUMN`, `__HEADLINES`, `__ROWS`, `__COLUMNS` or `__ROWORDER` environment variables. It uses its own flags, then the configuration file settings.
+
+An empty flag value is treated as not set, so `--subject ""` does not clear a subject set in the environment or configuration. The exception is `--type ""`, see below.
+
+### Flags For All Commands
+
+These flags can be used with `dv2email` and with `dv2email export`.
+
+| Flag                | Description |
+| ------------------- | ----------- |
+| `-f`, `--config FILE` | Read only `FILE`, instead of searching for `dv2email.yaml` in the usual [File locations](#file-locations). |
+| `-E`, `--entity NAME` | Select Dataviews on the Managed Entity `NAME`. |
+| `-S`, `--sampler NAME` | Select Dataviews in the Sampler `NAME`. |
+| `-T`, `--type NAME` | Select Dataviews in Samplers of type `NAME`. Only used together with `--sampler`. Use `--type ""` to select Samplers that have no type. If `--type` is not given then Samplers with any type, or no type, are selected. |
+| `-D`, `--dataview NAME` | Select Dataviews called `NAME`. |
+| `-h`, `--help` | Show the help for the command and exit. |
+
+The four selection flags build a path of the form `//managedEntity[(@name="ENTITY")]/sampler[(@name="SAMPLER")][(@type="TYPE")]/dataview[(@name="DATAVIEW")]`. A flag that is not given leaves that part of the path unrestricted, so each matching Dataview on the Gateway is processed.
+
+> ⚠️ If `_VARIABLEPATH` is not set and none of the selection flags are given then every Dataview on the Gateway is selected.
+
+These selection flags are ignored if the `_VARIABLEPATH` environment variable is set, which the Gateway does for every Action and Effect. Unset it, or run `dv2email` as a Command, to select Dataviews with flags.
+
+### Flags For Sending Email
+
+These flags are only accepted by `dv2email` when sending an email, not by `export`.
+
+| Flag                    | Environment Variable | Description |
+| ----------------------- | -------------------- | ----------- |
+| `-t`, `--to "ADDR, ..."`  | `_TO`      | Recipients, as a comma-separated list of email addresses. |
+| `-c`, `--cc "ADDR, ..."`  | `_CC`      | Copy recipients, as a comma-separated list of email addresses. |
+| `-b`, `--bcc "ADDR, ..."` | `_BCC`     | Blind copy recipients, as a comma-separated list of email addresses. |
+| `-s`, `--subject "TEXT"`  | `_SUBJECT` | The subject of the email. |
+| `-v`, `--version`         |            | Show the version and exit. |
+| `-i`, `--inline-css`      |            | Deprecated and has no effect. It is accepted so that existing command lines still work. |
+
+Each flag overrides the environment variable in the same row, which in turn overrides the `email.to`, `email.cc`, `email.bcc` and `email.subject` configuration settings. For example, an Action or Effect can use its own subject instead of the one the Gateway passes in `_SUBJECT`:
+
+```bash
+dv2email --subject "Disk space is running low"
+```
+
+There is no flag for the sender. Use the `_FROM` environment variable or the `email.from` setting.
+
+The headline, row and column filters and the first column name come from the `__HEADLINES`, `__ROWS`, `__COLUMNS`, `__ROWORDER` and `_FIRSTCOLUMN` environment variables, each a comma-separated list, and then from the configuration file. There are no flags for them when sending email. See [Filters, Ordering and First Column](#filters-ordering-and-first-column).
+
+### Flags For `export`
+
+These flags are only accepted by `dv2email export`. Each one applies to every selected Dataview and replaces the matching configuration file setting.
+
+| Flag                     | Configuration Setting | Description |
+| ------------------------ | --------------------- | ----------- |
+| `--dir DIRECTORY`        |                       | Write files to `DIRECTORY`, which is created if needed. Defaults to the current directory. |
+| `-N`, `--rowname NAME`   | `first-column`        | Use `NAME` as the name of the first column, instead of `rowname`. |
+| `-H`, `--headlines LIST` | `headline-filter`     | Keep only the headlines that match one of the comma-separated patterns. Headlines are not reordered. |
+| `-R`, `--rows LIST`      | `row-filter`          | Keep only the rows whose name matches one of the comma-separated patterns. |
+| `-O`, `--order COLUMN[+\|-]` | `row-order`       | Sort rows by the values in `COLUMN`, ascending with `+` (the default) or descending with `-`. Use the first column name, or `rowname`, to sort by row name. Only the first column given is used. |
+| `-C`, `--columns LIST`   | `column-filter`       | Keep only the columns that match one of the comma-separated patterns. The first column is always kept. Columns are not reordered, use the `column-order` setting for that. |
+
+Patterns are shell-style wildcards, as described in [Filters, Ordering and First Column](#filters-ordering-and-first-column). The file formats written are set by the `files` setting.
+
+For example, to write the CPU Dataview from one Managed Entity, sorted by highest utilisation first, into `/tmp/reports`:
+
+```bash
+dv2email export -E server1 -S CPU -D CPU --order "percentUtilisation-" --dir /tmp/reports
+```
+
+### Hidden Flags
+
+* `-d`, `--debug` turns on debug logging. It is not shown in the help output.
+
 ## Configuration Reference
 
 ### File locations
@@ -327,6 +511,8 @@ The `dv2email` program will look in three locations for a `dv2email.yaml` file a
 2. `${HOME}/.config/geneos` - the user's `geneos` configuration directory. This is the user running the program, which again will be typically the Gateway user.
 
 3. `${PWD}` - Working directory of process - i.e. where you are when you run it, not the installation directory (`pwd`). This is normally the same as the working directory of the Gateway running it.
+
+If the `--config`/`-f` flag is given then only that file is read, instead of the three above. Settings in `DV2EMAIL_` environment variables override all files, see [Environment Variables For Settings](#environment-variables-for-settings).
 
 Additionally there is support for "defaults" files for all the above. You can have `dv2email.defaults.yaml` files in any of the above directories and these are read before the main configurations but after built-in defaults. They make a good option for complex templates that would otherwise pollute the visibility of other configuration options.
 
@@ -374,6 +560,8 @@ The configuration is in three parts; Gateway connectivity, EMail server connecti
     ```bash
     geneos login gateway:MyGateway -u readonly
     ```
+
+    If there is no credential for `gateway:MyGateway` then a credential stored for plain `gateway` is used. If `name` is not set then only a `gateway` credential is looked for. See [How Credentials Are Matched](#how-credentials-are-matched).
 
 * `email`
 
